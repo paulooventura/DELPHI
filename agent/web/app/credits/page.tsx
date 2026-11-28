@@ -127,6 +127,19 @@ export default function CreditsPage() {
         </li>
       </ul>
 
+      <h2 style={h2}>Guide voice</h2>
+      <ul>
+        <li>
+          The Pythia&apos;s narration is generated ahead of time with{" "}
+          <Out href="https://huggingface.co/hexgrad/Kokoro-82M">Kokoro-82M</Out> (Apache-2.0) and its American
+          female voice <i>af_bella</i>, with{" "}
+          <Out href="https://github.com/hexgrad/misaki">Misaki</Out> (Apache-2.0) for pronunciation. The clips are
+          bundled in the app; nothing is sent to a voice service while you use it. Kokoro training audio includes
+          Koniwa tnc (<Out href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</Out>) and SIWIS (
+          <Out href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</Out>).
+        </li>
+      </ul>
+
       <h2 style={h2}>Open-source software</h2>
       <p>
         Pneuma Mundi is built with Next.js, React, Capacitor and many other open-source projects.{" "}

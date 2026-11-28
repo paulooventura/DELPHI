@@ -449,35 +449,105 @@ html.chorus-embed .onyx-root {
 }
 .onyx-splash-enter:focus { outline: none; }
 
-/* First-run pilgrim guide: a solid panel over the lower part of the held frame. */
-.onyx-pilgrim-live { display: contents; }
-.onyx-pilgrim {
+/* First-run pilgrim guide: the same step-cut gem box, centred in the held frame.
+   Shell clips to the gem; scrolling lives in .onyx-pilgrim-body so the frame stays put. */
+.onyx-pilgrim-live {
   position: absolute;
-  left: max(12px, env(safe-area-inset-left, 0px));
-  right: max(12px, env(safe-area-inset-right, 0px));
-  bottom: max(14px, calc(10px + env(safe-area-inset-bottom, 0px)));
+  inset: 0;
   z-index: 47;
-  max-width: 560px;
-  margin: 0 auto;
-  max-height: min(68%, 620px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 20px 20px 18px;
-  border: 1px solid rgba(232, 214, 176, 0.28);
-  border-radius: 14px;
-  background: #0d0b10;
-  color: #f3ede2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px));
+  pointer-events: none;
+}
+.onyx-pilgrim {
+  --cut: 14px;
+  --gem: 272 42% 38%;
+  --steps: 9px;
+  position: relative;
+  width: min(100%, 560px);
+  max-height: min(78%, 620px);
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 26px 24px 20px;
+  border: 0;
+  border-radius: 0;
+  color: #f6f2ff;
   font-family: var(--font-text);
   font-size: var(--type-body);
   line-height: 1.5;
-  text-align: left;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
+  background:
+    linear-gradient(125deg, rgba(255, 255, 255, 0.28) 0%, transparent 22%),
+    linear-gradient(180deg, hsl(var(--gem) / 0.55) 0%, hsl(268 24% 8%) 72%);
+  clip-path: polygon(
+    var(--cut) 0,
+    calc(100% - var(--cut)) 0,
+    100% var(--cut),
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    var(--cut) 100%,
+    0 calc(100% - var(--cut)),
+    0 var(--cut)
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -28px 48px rgba(0, 0, 0, 0.4);
+  filter: drop-shadow(0 16px 36px rgba(0, 0, 0, 0.5));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   animation: onyx-pilgrim-in 520ms ease both;
 }
-/* The cake sits low in its frame; its box opens above it so the offering stays in view. */
-.onyx-pilgrim.onyx-pilgrim-top {
-  top: max(14px, calc(10px + env(safe-area-inset-top, 0px)));
-  bottom: auto;
+/* Concentric step-cut bezel, identical to the other gem boxes. */
+.onyx-pilgrim::before {
+  content: "";
+  position: absolute;
+  inset: var(--steps);
+  pointer-events: none;
+  clip-path: polygon(
+    calc(var(--cut) * 0.7) 0,
+    calc(100% - var(--cut) * 0.7) 0,
+    100% calc(var(--cut) * 0.7),
+    100% calc(100% - var(--cut) * 0.7),
+    calc(100% - var(--cut) * 0.7) 100%,
+    calc(var(--cut) * 0.7) 100%,
+    0 calc(100% - var(--cut) * 0.7),
+    0 calc(var(--cut) * 0.7)
+  );
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.34),
+    inset 0 0 0 5px hsl(var(--gem) / 0.18),
+    inset 0 0 0 6px rgba(255, 255, 255, 0.12),
+    inset 0 0 0 11px rgba(0, 0, 0, 0.22);
+}
+.onyx-pilgrim::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--steps) + 9px);
+  pointer-events: none;
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.28), transparent 42%),
+    radial-gradient(120% 80% at 50% 40%, hsl(var(--gem) / 0.35), transparent 62%);
+  clip-path: polygon(
+    calc(var(--cut) * 0.55) 0,
+    calc(100% - var(--cut) * 0.55) 0,
+    100% calc(var(--cut) * 0.55),
+    100% calc(100% - var(--cut) * 0.55),
+    calc(100% - var(--cut) * 0.55) 100%,
+    calc(var(--cut) * 0.55) 100%,
+    0 calc(100% - var(--cut) * 0.55),
+    0 calc(var(--cut) * 0.55)
+  );
+  mix-blend-mode: soft-light;
+}
+.onyx-pilgrim-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 @keyframes onyx-pilgrim-in {
   from { opacity: 0; transform: translateY(10px); }
@@ -488,18 +558,20 @@ html.chorus-embed .onyx-root {
   margin: 0 0 14px;
   padding: 0 0 14px;
   border-bottom: 1px solid rgba(232, 214, 176, 0.18);
+  text-align: center;
 }
 .onyx-pilgrim-intro-title {
   font-family: var(--font-text);
   font-size: var(--type-title);
-  color: #f7e9c8;
+  color: #f6f2ff;
   margin-bottom: 4px !important;
 }
 .onyx-pilgrim-count {
   font-size: var(--type-small);
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #cbbd9f;
+  text-align: center;
+  color: #d3c8ef;
 }
 .onyx-pilgrim-title {
   margin: 4px 0 10px;
@@ -507,51 +579,165 @@ html.chorus-embed .onyx-root {
   font-size: var(--type-title);
   font-weight: 500;
   line-height: 1.25;
-  color: #fbf3e2;
+  text-align: center;
+  color: #f6f2ff;
 }
 .onyx-pilgrim-label {
   margin-top: 10px !important;
   font-size: var(--type-small);
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #d9c38f;
+  text-align: center;
+  color: #d3c8ef;
 }
 .onyx-pilgrim-text { margin-top: 2px !important; }
 .onyx-pilgrim-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 10px 16px;
   margin-top: 16px;
 }
+/* The guide's CTA is a step-cut gem stone, like every other action in the house. */
 .onyx-pilgrim-cta {
+  --cut: 10px;
+  --gem: 272 54% 46%;
+  --steps: 6px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   min-height: 48px;
   padding: 12px 26px;
-  border: 1.5px solid #e9d7a8;
-  border-radius: 999px;
-  background: #4a3a1c;
+  border: 0;
+  border-radius: 0;
+  color: #f6f2ff;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
+  background:
+    linear-gradient(125deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.08) 16%, transparent 34%),
+    linear-gradient(180deg, hsl(var(--gem) / 0.42) 0%, transparent 36%),
+    linear-gradient(90deg, hsl(var(--gem) / 0.22), transparent 18%, transparent 82%, hsl(var(--gem) / 0.28)),
+    linear-gradient(180deg, hsl(var(--gem) / 0.92) 0%, hsl(var(--gem) / 0.38) 46%, hsl(268 28% 7%) 100%);
+  clip-path: polygon(
+    var(--cut) 0,
+    calc(100% - var(--cut)) 0,
+    100% var(--cut),
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    var(--cut) 100%,
+    0 calc(100% - var(--cut)),
+    0 var(--cut)
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -14px 28px rgba(0, 0, 0, 0.45),
+    inset 10px 0 18px hsl(var(--gem) / 0.18);
+  filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.48));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transition: filter 180ms ease, transform 180ms ease;
   font: inherit;
   font-size: var(--type-body);
   font-weight: 600;
   letter-spacing: 0.04em;
+  text-align: center;
   cursor: pointer;
+}
+.onyx-pilgrim-cta::before {
+  content: "";
+  position: absolute;
+  inset: var(--steps);
+  pointer-events: none;
+  clip-path: polygon(
+    calc(var(--cut) * 0.7) 0,
+    calc(100% - var(--cut) * 0.7) 0,
+    100% calc(var(--cut) * 0.7),
+    100% calc(100% - var(--cut) * 0.7),
+    calc(100% - var(--cut) * 0.7) 100%,
+    calc(var(--cut) * 0.7) 100%,
+    0 calc(100% - var(--cut) * 0.7),
+    0 calc(var(--cut) * 0.7)
+  );
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.34),
+    inset 0 0 0 5px hsl(var(--gem) / 0.18),
+    inset 0 0 0 6px rgba(255, 255, 255, 0.12),
+    inset 0 0 0 11px rgba(0, 0, 0, 0.22);
+}
+.onyx-pilgrim-cta::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--steps) + 9px);
+  pointer-events: none;
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.28), transparent 42%),
+    radial-gradient(120% 80% at 50% 40%, hsl(var(--gem) / 0.35), transparent 62%);
+  clip-path: polygon(
+    calc(var(--cut) * 0.55) 0,
+    calc(100% - var(--cut) * 0.55) 0,
+    100% calc(var(--cut) * 0.55),
+    100% calc(100% - var(--cut) * 0.55),
+    calc(100% - var(--cut) * 0.55) 100%,
+    calc(var(--cut) * 0.55) 100%,
+    0 calc(100% - var(--cut) * 0.55),
+    0 calc(var(--cut) * 0.55)
+  );
+  mix-blend-mode: soft-light;
+}
+.onyx-pilgrim-cta:is(:hover, :focus-visible) {
+  transform: translateY(-1px);
+  filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.52)) brightness(1.12);
+  outline: none;
+}
+.onyx-pilgrim-cta:active {
+  transform: translateY(1px) scale(0.99);
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.4)) brightness(0.94);
 }
 .onyx-pilgrim-skip {
   min-height: 44px;
   padding: 10px 4px;
   border: 0;
   background: transparent;
-  color: #d8cfbf;
+  color: #d3c8ef;
   font: inherit;
   font-size: var(--type-body);
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
 }
+/* Quiet voice switch: same cut frame, smaller and calmer than the main stone. */
+.onyx-pilgrim-voice {
+  --cut: 6px;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid rgba(232, 214, 176, 0.3);
+  border-radius: 0;
+  background: rgba(20, 16, 32, 0.7);
+  clip-path: polygon(
+    var(--cut) 0,
+    calc(100% - var(--cut)) 0,
+    100% var(--cut),
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    var(--cut) 100%,
+    0 calc(100% - var(--cut)),
+    0 var(--cut)
+  );
+  font: inherit;
+  font-size: var(--type-caption);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.onyx-pilgrim-voice[aria-pressed="false"] { opacity: 0.6; }
 .onyx-pilgrim-cta:focus-visible,
-.onyx-pilgrim-skip:focus-visible {
-  outline: 2px solid #fbf3e2;
+.onyx-pilgrim-skip:focus-visible,
+.onyx-pilgrim-voice:focus-visible {
+  outline: 2px solid #f6f2ff;
   outline-offset: 3px;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -5328,4 +5514,70 @@ html[data-sky="twilight"] .onyx-overlay-close {
   font-size: 9px;
   opacity: 0.55;
   letter-spacing: 0.06em;
+}
+
+/* Guide read-along: the word being spoken sits at the bottom of the screen. */
+.onyx-guide-transcript {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  z-index: 48;
+  pointer-events: none;
+  text-align: center;
+}
+.onyx-guide-transcript p {
+  margin: 0;
+  font-family: var(--font-text);
+  font-size: var(--type-small);
+  line-height: 1.5;
+  color: rgba(211, 208, 226, 0.34);
+  text-shadow: 0 1px 5px #000, 0 0 12px #000;
+}
+.onyx-guide-transcript .pm-word-past { color: rgba(238, 236, 251, 0.8); }
+.onyx-guide-transcript .pm-word-now {
+  color: #f4e9c8;
+  font-weight: 600;
+  text-shadow: 0 0 12px rgba(216, 185, 128, 0.65), 0 1px 4px #000;
+}
+
+/* Key-frame loop: the held last frame gives way to the film's own moments while
+   the Pythia is still speaking (or the box is still open). */
+.onyx-guide-keyframes {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+.onyx-guide-keyframes::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 45%, transparent 30%, rgba(6, 5, 10, 0.42) 100%);
+}
+.onyx-keyframe {
+  position: absolute;
+  inset: -6%;
+  background-position: center;
+  background-size: cover;
+  opacity: 0;
+  transform-origin: 50% 50%;
+  will-change: opacity, transform;
+  animation: pythia-keyframe-loop 12s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+.onyx-keyframe-1 { animation-delay: 0s; }
+.onyx-keyframe-2 { animation-delay: -3s; }
+.onyx-keyframe-3 { animation-delay: -6s; }
+.onyx-keyframe-4 { animation-delay: -9s; }
+@keyframes pythia-keyframe-loop {
+  0% { opacity: 0; transform: scale(1.02); }
+  6% { opacity: 1; }
+  18% { opacity: 1; transform: scale(1.1) translate3d(1.5%, -1%, 0); }
+  25% { opacity: 0; transform: scale(1.12); }
+  100% { opacity: 0; transform: scale(1.02); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .onyx-keyframe { animation: none; }
+  .onyx-keyframe-1 { opacity: 1; transform: none; }
 }

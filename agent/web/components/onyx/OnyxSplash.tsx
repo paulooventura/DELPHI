@@ -22,7 +22,17 @@ import {
   type OpeningPlan,
   type OpeningStep,
 } from "../../lib/openingSequence";
-import { PILGRIM_INTRO, PILGRIM_STEPS } from "../../lib/lore/pilgrimGuide";
+import { PILGRIM_INTRO, PILGRIM_STEPS, type PilgrimStep } from "../../lib/lore/pilgrimGuide";
+import { GuideFilmLoop } from "./GuideFilmLoop";
+import { GuideTranscript, loadWordTiming, type GuideWordTiming } from "./GuideTranscript";
+import {
+  guideVoiceEnabled,
+  guideVoiceSupported,
+  preloadGuideVoice,
+  setGuideVoiceEnabled,
+  speakGuideLine,
+  stopGuideVoice,
+} from "../../lib/guideVoice";
 
 /**
  * Boot: Historical → Pythia → stairs → the cake offering (void), then the Allow gate
@@ -77,6 +87,12 @@ const ENTER_ARM_MS = 650;
 const BEGIN_TO_SKIP_MS = 1200;
 const PREVIEW_SRC = `${CLIPS[0]!.video}&preview=1`;
 
+/** Spoken form of one box: the title, then what pilgrims did, then what it means here. */
+function guideScript(step: PilgrimStep): string {
+  // The bundled takes speak without labels; the device fallback matches them.
+  return `${step.title}. ${step.then} ${step.now}`;
+}
+
 export function OnyxSplash({
   onEnter,
   onPrimeAccess,
@@ -88,10 +104,14 @@ export function OnyxSplash({
   endsAtGate?: boolean;
 }) {
   const [guideOn] = useState(pilgrimGuideWanted);
+  /** Narration preference: kind, soft-spoken, and the person's to switch off. */
+  const [voiceOn, setVoiceOn] = useState(guideVoiceEnabled);
+  const [voiceAvailable] = useState(guideVoiceSupported);
   const planRef = useRef<OpeningPlan>({ guide: guideOn, needsGate: endsAtGate });
   planRef.current.needsGate = endsAtGate;
   /** Which film's pilgrim box is open over its last frame, or null. */
   const [guideIdx, setGuideIdx] = useState<number | null>(null);
+  const [wordTiming, setWordTiming] = useState<GuideWordTiming | null>(null);
   const guideIdxRef = useRef<number | null>(null);
   const guideArmedAt = useRef(0);
   const ctaRef = useRef<HTMLButtonElement | null>(null);
@@ -547,6 +567,7 @@ export function OnyxSplash({
   };
 
   const closeGuide = () => {
+    stopGuideVoice();
     guideIdxRef.current = null;
     setGuideIdx(null);
   };
@@ -710,6 +731,38 @@ export function OnyxSplash({
     if (guideIdx != null) ctaRef.current?.focus({ preventScroll: true });
   }, [guideIdx]);
 
+  /** The guide speaks itself when a box opens; leaving it or hiding the app silences it. */
+  useEffect(() => {
+    if (guideIdx == null || !voiceOn) return;
+    const step = PILGRIM_STEPS.find(s => s.id === CLIPS[guideIdx]?.id);
+    if (!step) return;
+    const lineId = `guide.0${step.step}.pythia`;
+    preloadGuideVoice([lineId]);
+    const timer = window.setTimeout(() => {
+      void speakGuideLine(lineId, guideScript(step));
+    }, 500);
+    const onVis = () => {
+      if (document.visibilityState === "hidden") stopGuideVoice();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVis);
+      stopGuideVoice();
+    };
+  }, [guideIdx, voiceOn]);
+
+  /** Word timings for the read-along; a missing file simply leaves it hidden. */
+  useEffect(() => {
+    const step = guideIdx != null ? PILGRIM_STEPS.find(s => s.id === CLIPS[guideIdx]?.id) : undefined;
+    if (!step) return;
+    let alive = true;
+    void loadWordTiming(`guide.0${step.step}.pythia`).then(t => {
+      if (alive) setWordTiming(t);
+    });
+    return () => { alive = false; };
+  }, [guideIdx]);
+
   useEffect(() => {
     if (!needTap) skipAllowedAt.current = Math.max(skipAllowedAt.current, Date.now() + BEGIN_TO_SKIP_MS);
   }, [needTap]);
@@ -740,6 +793,10 @@ export function OnyxSplash({
             onPlaying={() => setVideoReady(true)}
             onEnded={onVideoEnded}
           />
+          <GuideFilmLoop
+            clip={(guideIdx != null ? CLIPS[guideIdx]?.id : undefined) ?? "historical"}
+            active={guideIdx != null}
+          />
         </div>
 
         <div className={`onyx-dimmer${onCake ? " off" : ""}`} aria-hidden />
@@ -763,31 +820,78 @@ export function OnyxSplash({
               data-pilgrim-step={guideStep.step}
               onPointerDown={e => e.stopPropagation()}
             >
-              {guideStep.step === 1 ? (
-                <div className="onyx-pilgrim-intro">
-                  <p className="onyx-pilgrim-intro-title">{PILGRIM_INTRO.title}</p>
-                  <p>{PILGRIM_INTRO.body}</p>
+              <div className="onyx-pilgrim-body">
+                {guideStep.step === 1 ? (
+                  <div className="onyx-pilgrim-intro">
+                    <p className="onyx-pilgrim-intro-title">{PILGRIM_INTRO.title}</p>
+                    <p>{PILGRIM_INTRO.body}</p>
+                  </div>
+                ) : null}
+                <p className="onyx-pilgrim-count">
+                  Step {guideStep.step} of {PILGRIM_STEPS.length}
+                </p>
+                <h2 id="onyx-pilgrim-title" className="onyx-pilgrim-title">{guideStep.title}</h2>
+                <p className="onyx-pilgrim-label">Then</p>
+                <p className="onyx-pilgrim-text">{guideStep.then}</p>
+                <p className="onyx-pilgrim-label">Now</p>
+                <p className="onyx-pilgrim-text">{guideStep.now}</p>
+                <div className="onyx-pilgrim-actions">
+                  <button ref={ctaRef} type="button" className="onyx-pilgrim-cta" onClick={onGuideNext}>
+                    {guideStep.cta}
+                  </button>
+                  {voiceAvailable ? (
+                    <button
+                      type="button"
+                      className="onyx-pilgrim-voice"
+                      aria-pressed={voiceOn}
+                      aria-label={voiceOn ? "Turn guide voice off" : "Turn guide voice on"}
+                      onClick={() => {
+                        const next = !voiceOn;
+                        setVoiceOn(next);
+                        setGuideVoiceEnabled(next);
+                        if (!next) stopGuideVoice();
+                        else void speakGuideLine(`guide.0${guideStep.step}.pythia`, guideScript(guideStep));
+                      }}
+                    >
+                      <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden>
+                        <path d="M2 6h3l4-3v10L5 10H2z" fill="currentColor" />
+                        {voiceOn ? (
+                          <path
+                            d="M11 5c1.2 1.1 1.2 4.9 0 6M13.2 3c2.2 2.2 2.2 7.8 0 10"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.2"
+                            strokeLinecap="round"
+                          />
+                        ) : (
+                          <path
+                            d="M11 5l4 6M15 5l-4 6"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.2"
+                            strokeLinecap="round"
+                          />
+                        )}
+                      </svg>
+                      <span>{voiceOn ? "Voice on" : "Voice off"}</span>
+                    </button>
+                  ) : null}
+                  <button type="button" className="onyx-pilgrim-skip" onClick={skipGuide}>
+                    Skip the guide
+                  </button>
                 </div>
-              ) : null}
-              <p className="onyx-pilgrim-count">
-                Step {guideStep.step} of {PILGRIM_STEPS.length}
-              </p>
-              <h2 id="onyx-pilgrim-title" className="onyx-pilgrim-title">{guideStep.title}</h2>
-              <p className="onyx-pilgrim-label">Then</p>
-              <p className="onyx-pilgrim-text">{guideStep.then}</p>
-              <p className="onyx-pilgrim-label">Now</p>
-              <p className="onyx-pilgrim-text">{guideStep.now}</p>
-              <div className="onyx-pilgrim-actions">
-                <button ref={ctaRef} type="button" className="onyx-pilgrim-cta" onClick={onGuideNext}>
-                  {guideStep.cta}
-                </button>
-                <button type="button" className="onyx-pilgrim-skip" onClick={skipGuide}>
-                  Skip the guide
-                </button>
               </div>
             </section>
           ) : null}
         </div>
+
+        {guideStep ? (
+          <GuideTranscript
+            lineId={`guide.0${guideStep.step}.pythia`}
+            timing={wordTiming?.id === `guide.0${guideStep.step}.pythia` ? wordTiming : null}
+            active={voiceOn && voiceAvailable}
+          />
+        ) : null}
 
         <p
           className={`onyx-splash-tap${needTap && videoReady && !veilOn ? " on" : ""}`}

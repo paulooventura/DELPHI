@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
 };
 
-const UPDATED = "13 November 2026";
+const UPDATED = "28 November 2026";
 
 const h2 = { fontSize: "1.05rem", margin: "2rem 0 0.5rem", color: "#e8e4f4", fontWeight: 500 } as const;
 
@@ -41,6 +41,11 @@ export default function PrivacyPage() {
         <li>The sky, orrery and clock math. Your live location is used on the device to draw your sky.</li>
         <li>Place search and the name of the place you&apos;re in: both use a list of towns built into the app, so what you type and where you are aren&apos;t sent anywhere.</li>
         <li>For offline use: the satellite orbits last downloaded, and the map pieces you&apos;ve viewed (up to 60 MB; the oldest are dropped first).</li>
+        <li>
+          The Pythia&apos;s guide narration is a recording bundled in the app. If a recording is missing, your
+          device&apos;s own voice reads the guide. Nothing you read or type is sent to a voice service; the Voice
+          switch turns narration off at once.
+        </li>
       </ul>
 
       <h2 style={h2}>Sent to our servers, used only to answer the request</h2>
