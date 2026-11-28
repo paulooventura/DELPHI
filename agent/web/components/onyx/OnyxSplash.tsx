@@ -115,6 +115,8 @@ export function OnyxSplash({
   const [guideIdx, setGuideIdx] = useState<number | null>(null);
   const [wordTiming, setWordTiming] = useState<GuideWordTiming | null>(null);
   const [voiceProgress, setVoiceProgress] = useState<GuideProgress | null>(null);
+  const [guideLeaving, setGuideLeaving] = useState(false);
+  const guideLeaveTimer = useRef<number | null>(null);
   const guideIdxRef = useRef<number | null>(null);
   const guideArmedAt = useRef(0);
   const ctaRef = useRef<HTMLButtonElement | null>(null);
@@ -553,6 +555,7 @@ export function OnyxSplash({
       }
       guideIdxRef.current = step.idx;
       guideArmedAt.current = Date.now() + GUIDE_ARM_MS;
+      setGuideLeaving(false);
       setGuideIdx(step.idx);
       return;
     }
@@ -569,10 +572,22 @@ export function OnyxSplash({
     showEnter();
   };
 
-  const closeGuide = () => {
+  /** Let the gem leave on its own axis before the next film starts under it. */
+  const closeGuide = (animated = false) => {
     stopGuideVoice();
     guideIdxRef.current = null;
-    setGuideIdx(null);
+    if (guideLeaveTimer.current != null) window.clearTimeout(guideLeaveTimer.current);
+    if (!animated) {
+      setGuideLeaving(false);
+      setGuideIdx(null);
+      return;
+    }
+    setGuideLeaving(true);
+    guideLeaveTimer.current = window.setTimeout(() => {
+      guideLeaveTimer.current = null;
+      setGuideLeaving(false);
+      setGuideIdx(null);
+    }, 320);
   };
 
   const skip = () => {
@@ -584,22 +599,28 @@ export function OnyxSplash({
   /** The box's button: the next film starts in this gesture; after the cake, into the gate or home. */
   const onGuideNext = () => {
     const idx = guideIdxRef.current;
-    if (idx == null || Date.now() < guideArmedAt.current) return;
+    if (idx == null || guideLeaving || Date.now() < guideArmedAt.current) return;
     const step = afterGuide(idx, planRef.current);
-    closeGuide();
-    if (step.kind === "end") {
-      markPilgrimGuideSeen();
-      finish(true);
-      return;
-    }
-    runStep(step, true);
+    closeGuide(true);
+    window.setTimeout(() => {
+      if (entered.current) return;
+      if (step.kind === "end") {
+        markPilgrimGuideSeen();
+        finish(true);
+        return;
+      }
+      runStep(step, true);
+    }, 320);
   };
 
   const skipGuide = () => {
     if (guideIdxRef.current != null && Date.now() < guideArmedAt.current) return;
+    if (guideLeaving) return;
     markPilgrimGuideSeen();
-    closeGuide();
-    finish(true);
+    closeGuide(true);
+    window.setTimeout(() => {
+      if (!entered.current) finish(true);
+    }, 320);
   };
 
   const unlock = () => {
@@ -760,6 +781,10 @@ export function OnyxSplash({
     setVoiceProgress(p.playing && p.id ? { elapsed: p.elapsed, duration: p.duration } : null);
   }), []);
 
+  useEffect(() => () => {
+    if (guideLeaveTimer.current != null) window.clearTimeout(guideLeaveTimer.current);
+  }, []);
+
   /** Word timings for the read-along; a missing file simply leaves it hidden. */
   useEffect(() => {
     const step = guideIdx != null ? PILGRIM_STEPS.find(s => s.id === CLIPS[guideIdx]?.id) : undefined;
@@ -805,6 +830,7 @@ export function OnyxSplash({
           <GuideFilmLoop
             clip={(guideIdx != null ? CLIPS[guideIdx]?.id : undefined) ?? "historical"}
             active={guideIdx != null}
+            leaving={guideLeaving}
           />
         </div>
 
@@ -824,7 +850,7 @@ export function OnyxSplash({
         <div className="onyx-pilgrim-live" aria-live="polite">
           {guideStep ? (
             <section
-              className={`onyx-pilgrim${guideStep.id === "void" ? " onyx-pilgrim-top" : ""}`}
+              className={`onyx-pilgrim${guideStep.id === "void" ? " onyx-pilgrim-top" : ""}${guideLeaving ? " onyx-pilgrim-out" : ""}`}
               aria-labelledby="onyx-pilgrim-title"
               data-pilgrim-step={guideStep.step}
               data-voice={voiceOn ? "on" : "off"}

@@ -321,7 +321,7 @@ html.chorus-embed .onyx-root {
   object-fit: cover;
   background: #000;
   opacity: 0;
-  transition: opacity 720ms ease;
+  transition: opacity 900ms cubic-bezier(0.22, 0.61, 0.36, 1);
   filter: grayscale(0.4) contrast(1.12) brightness(0.82) saturate(1.1);
   animation: onyx-slowpush 12s ease-out forwards;
 }
@@ -377,7 +377,7 @@ html.chorus-embed .onyx-root {
   background: #000;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 720ms ease;
+  transition: opacity 900ms cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 .onyx-splash-veil.on { opacity: 1; }
 
@@ -518,7 +518,7 @@ html.chorus-embed .onyx-root {
   -webkit-backdrop-filter: blur(20px) saturate(120%) brightness(0.62);
           backdrop-filter: blur(20px) saturate(120%) brightness(0.62);
   filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.55));
-  animation: onyx-pilgrim-in 620ms ease both;
+  animation: onyx-pilgrim-in 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 /* Five concentric planes: the step cut, kept off the text. */
 .onyx-pilgrim::before {
@@ -586,6 +586,14 @@ html.chorus-embed .onyx-root {
 @keyframes onyx-pilgrim-in {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
+}
+/* The gem leaves on the same axis it arrived on; the next film rises under it. */
+.onyx-pilgrim.onyx-pilgrim-out {
+  animation: onyx-pilgrim-out 320ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+@keyframes onyx-pilgrim-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(-8px) scale(0.98); }
 }
 .onyx-pilgrim p { margin: 0; }
 .onyx-pilgrim-count {
@@ -5577,7 +5585,8 @@ html[data-sky="twilight"] .onyx-overlay-close {
    Gold, a hairline stroke and a glow add weight without changing glyph metrics. */
 .onyx-pilgrim .pm-word {
   color: var(--ink);
-  transition: color 140ms linear, text-shadow 140ms linear;
+  transition: color 160ms cubic-bezier(0.2, 0.7, 0.2, 1),
+              text-shadow 160ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 .onyx-pilgrim .pm-word-past { color: var(--gem-ink-soft); }
 .onyx-pilgrim .pm-word-now {
@@ -5597,6 +5606,7 @@ html[data-sky="twilight"] .onyx-overlay-close {
 }
 @media (prefers-reduced-motion: reduce) {
   .onyx-pilgrim { animation: none; }
+  .onyx-pilgrim.onyx-pilgrim-out { animation: none; opacity: 0; }
   .onyx-pilgrim .pm-word { transition: none; }
 }
 
@@ -5608,7 +5618,9 @@ html[data-sky="twilight"] .onyx-overlay-close {
   z-index: 2;
   overflow: hidden;
   pointer-events: none;
+  transition: opacity 320ms cubic-bezier(0.4, 0, 0.2, 1);
 }
+.onyx-guide-keyframes[data-leaving="true"] { opacity: 0; }
 .onyx-guide-keyframes::after {
   content: "";
   position: absolute;
