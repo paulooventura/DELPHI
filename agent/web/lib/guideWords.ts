@@ -12,3 +12,29 @@ export function activeWordIndex(words: readonly TimedWord[], at: number): number
   }
   return index;
 }
+
+/** Where each displayed field starts in the single spoken line (title → then → now). */
+export type ReadalongPart = { text: string; start: number };
+
+export function readalongParts(parts: readonly string[]): ReadalongPart[] {
+  let cursor = 0;
+  return parts.map(text => {
+    const part = { text, start: cursor };
+    cursor += (text.match(/\S+/g) || []).length;
+    return part;
+  });
+}
+
+/** Load a line's word map; a missing file simply leaves the words unhighlighted. */
+export async function loadWordTiming(lineId: string): Promise<GuideWordTiming | null> {
+  if (typeof fetch !== "function") return null;
+  try {
+    const file = `/voice/${lineId.replace(/\./g, "-")}.words.json`;
+    const res = await fetch(file, { cache: "force-cache" });
+    if (!res.ok) return null;
+    const data = await res.json() as GuideWordTiming;
+    return Array.isArray(data.words) && data.words.length ? data : null;
+  } catch {
+    return null;
+  }
+}

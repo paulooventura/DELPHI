@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeWordIndex, type TimedWord } from "./guideWords";
+import { activeWordIndex, readalongParts, type TimedWord } from "./guideWords";
 
 const words: TimedWord[] = [
   { w: "Arriving", s: 0, e: 0.8 },
@@ -20,5 +20,15 @@ describe("activeWordIndex", () => {
 
   it("holds the last word after the line ends", () => {
     expect(activeWordIndex(words, 99)).toBe(3);
+  });
+});
+
+describe("readalongParts", () => {
+  it("offsets title, then and now into one continuous spoken line", () => {
+    expect(readalongParts(["Arriving at Delphi", "Pilgrims travelled", "You arrived too"])).toEqual([
+      { text: "Arriving at Delphi", start: 0 },
+      { text: "Pilgrims travelled", start: 3 },
+      { text: "You arrived too", start: 5 },
+    ]);
   });
 });
