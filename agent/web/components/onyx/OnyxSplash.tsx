@@ -24,6 +24,7 @@ import {
 } from "../../lib/openingSequence";
 import { PILGRIM_STEPS, type PilgrimStep } from "../../lib/lore/pilgrimGuide";
 import { GuideFilmLoop } from "./GuideFilmLoop";
+import { GuideSlowFilm } from "./GuideSlowFilm";
 import { GuideReadalong, type GuideProgress } from "./GuideReadalong";
 import { loadWordTiming, type GuideWordTiming } from "../../lib/guideWords";
 import {
@@ -116,6 +117,7 @@ export function OnyxSplash({
   const [wordTiming, setWordTiming] = useState<GuideWordTiming | null>(null);
   const [voiceProgress, setVoiceProgress] = useState<GuideProgress | null>(null);
   const [guideLeaving, setGuideLeaving] = useState(false);
+  const [slowReady, setSlowReady] = useState(false);
   const guideLeaveTimer = useRef<number | null>(null);
   const guideIdxRef = useRef<number | null>(null);
   const guideArmedAt = useRef(0);
@@ -377,13 +379,13 @@ export function OnyxSplash({
     dryGainRef.current = dry;
   };
 
-  /** Remount video on this clip’s silent mp4; audio follows after play(). */
-  const goToClip = (idx: number, endOnLoad = false) => {
+  /** Fade through black between films: veil first, then the swap, then veil away. */
+  const goToClip = (idx: number, endOnLoad = false, immediate = false) => {
     if (entered.current || idx < 0 || idx >= CLIPS.length) return;
     const clip = CLIPS[idx];
     if (!clip) return;
 
-    if (!endOnLoad) killAudioHard(clip.audio);
+    if (!endOnLoad) dissolveAudioOut();
     endOnLoadRef.current = endOnLoad;
     bedWantedRef.current = !endOnLoad;
     const session = ++sessionRef.current;
@@ -399,8 +401,14 @@ export function OnyxSplash({
     setVeilOn(true);
     setVideoReady(false);
     guardUntil.current = Date.now() + UNLOCK_GUARD_MS;
-    setFilmSrc(`${clip.video}&i=${idx}&s=${session}`);
-    setVideoKey(k => k + 1);
+
+    const swap = () => {
+      if (sessionRef.current !== session || entered.current) return;
+      setFilmSrc(`${clip.video}&i=${idx}&s=${session}`);
+      setVideoKey(k => k + 1);
+    };
+    if (immediate) swap();
+    else window.setTimeout(swap, 420); // the veil is well up before the picture changes
   };
 
   /** After each remount: mute → play THIS picture → start THIS bed only. */
@@ -641,7 +649,7 @@ export function OnyxSplash({
       }
     }
 
-    goToClip(0);
+    goToClip(0, false, true);
     unlockingRef.current = false;
   };
 
@@ -829,8 +837,14 @@ export function OnyxSplash({
           />
           <GuideFilmLoop
             clip={(guideIdx != null ? CLIPS[guideIdx]?.id : undefined) ?? "historical"}
+            active={guideIdx != null && !slowReady}
+            leaving={guideLeaving}
+          />
+          <GuideSlowFilm
+            clip={(guideIdx != null ? CLIPS[guideIdx]?.id : undefined) ?? "historical"}
             active={guideIdx != null}
             leaving={guideLeaving}
+            onReadyChange={setSlowReady}
           />
         </div>
 
