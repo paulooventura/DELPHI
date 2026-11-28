@@ -82,5 +82,14 @@ export function pilgrimGuideWanted(): boolean {
   } catch {
     replay = false;
   }
-  return replay || !hasSeenPilgrimGuide();
+  // A direct link can force the walk in any browser, without clearing local data.
+  let forced = false;
+  if (typeof window !== "undefined") {
+    try {
+      forced = new URLSearchParams(window.location.search).get("guide") === "1";
+    } catch {
+      forced = false;
+    }
+  }
+  return forced || replay || !hasSeenPilgrimGuide();
 }

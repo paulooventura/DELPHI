@@ -100,4 +100,11 @@ describe("pilgrim guide flag", () => {
     markPilgrimGuideSeen();
     expect(pilgrimGuideWanted()).toBe(false);
   });
+
+  it("?guide=1 forces the walk in a browser that has already seen it", () => {
+    markPilgrimGuideSeen();
+    expect(pilgrimGuideWanted()).toBe(false);
+    vi.stubGlobal("window", { location: { search: "?guide=1" } });
+    expect(pilgrimGuideWanted()).toBe(true);
+  });
 });
