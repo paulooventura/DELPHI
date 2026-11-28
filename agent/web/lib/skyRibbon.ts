@@ -12,7 +12,10 @@ export const SKY_RIBBON_TICKS = [
 
 export const SKY_RIBBON_WRAP = ["N", "·", "NE", "·", "E"] as const;
 
-export const SKY_RIBBON_DIRS = [...SKY_RIBBON_TICKS, ...SKY_RIBBON_WRAP] as const;
+/** Copies before N: without these, W / NW land off the right edge near north. */
+export const SKY_RIBBON_LEAD = SKY_RIBBON_TICKS.slice(-4);
+
+export const SKY_RIBBON_DIRS = [...SKY_RIBBON_LEAD, ...SKY_RIBBON_TICKS, ...SKY_RIBBON_WRAP] as const;
 
 export const SKY_RIBBON_PERIOD = SKY_RIBBON_TICKS.length;
 export const SKY_RIBBON_TICK_PX = 44;
@@ -29,4 +32,16 @@ export function skyRibbonTranslateX(azDeg: number, barWidth: number, tickPx = SK
   const az = normalizeHeading(azDeg);
   const periodPx = SKY_RIBBON_PERIOD * tickPx;
   return barWidth / 2 - tickPx / 2 - (az / 360) * periodPx;
+}
+
+/**
+ * Transform for the rendered strip: the leading copies shift every DOM tick by
+ * SKY_RIBBON_LEAD positions, so the element must start that much further left.
+ */
+export function skyRibbonElementTranslateX(
+  azDeg: number,
+  barWidth: number,
+  tickPx = SKY_RIBBON_TICK_PX,
+): number {
+  return skyRibbonTranslateX(azDeg, barWidth, tickPx) - SKY_RIBBON_LEAD.length * tickPx;
 }

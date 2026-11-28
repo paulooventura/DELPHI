@@ -74,7 +74,7 @@ const WORLD_NORTH: Vec3 = [0, 1, 0];
 /**
  * Roll-free projection basis with frame-to-frame continuity.
  *
- * Away from zenith/nadir: rebuild from WORLD_UP × view every frame and pick the
+ * Away from zenith/nadir: rebuild from view × WORLD_UP every frame and pick the
  * upright sign (screen-up toward world-up). That construction is continuous
  * through the horizon by itself — no prev-right matching (which reintroduced
  * phone roll / diagonal sky) and no second flip fight (old 180° snap).
@@ -104,7 +104,9 @@ export function buildStableViewBasis(viewEnu: Vec3, prev?: ViewBasis | null): Vi
       tLen < 1e-4
         ? prev.right
         : [transported[0] / tLen, transported[1] / tLen, transported[2] / tLen];
-    up = cross(view, right);
+    // Screen basis is right-handed: right × view = up. Facing north that puts
+    // east on screen-right, the same direction the compass ribbon scrolls.
+    up = cross(right, view);
     let uLen = Math.hypot(up[0], up[1], up[2]);
     if (uLen < 1e-6) {
       up = prev.up;
@@ -116,7 +118,7 @@ export function buildStableViewBasis(viewEnu: Vec3, prev?: ViewBasis | null): Vi
       right = [-right[0], -right[1], -right[2]];
     }
   } else {
-    right = cross(WORLD_UP, view);
+    right = cross(view, WORLD_UP);
     let rLen = Math.hypot(right[0], right[1], right[2]);
     if (rLen < 1e-3) {
       right = cross(WORLD_NORTH, view);
@@ -129,7 +131,7 @@ export function buildStableViewBasis(viewEnu: Vec3, prev?: ViewBasis | null): Vi
     } else {
       right = [right[0] / rLen, right[1] / rLen, right[2] / rLen];
     }
-    up = cross(view, right);
+    up = cross(right, view);
     let uLen = Math.hypot(up[0], up[1], up[2]);
     if (uLen < 1e-6) {
       up = WORLD_UP;
@@ -162,7 +164,7 @@ export function buildViewBasis(viewEnu: Vec3, rollDeg = 0, prev?: ViewBasis | nu
     v[1] * c + (k[2] * v[0] - k[0] * v[2]) * s + k[1] * kd * (1 - c),
     v[2] * c + (k[0] * v[1] - k[1] * v[0]) * s + k[2] * kd * (1 - c),
   ]);
-  const up = normalize(cross(view, right));
+  const up = normalize(cross(right, view));
   return { view, right, up };
 }
 

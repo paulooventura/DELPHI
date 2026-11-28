@@ -20,7 +20,7 @@ import type { SkyWeatherSlot } from "../../lib/cosmic/skyWeather";
 import { pulseHaptic } from "../../lib/haptics";
 import { meanLookAzAlt } from "../../lib/orientationCalibration";
 import { altAzToEnu, enuToAltAz } from "../../lib/sphericalView";
-import { SKY_RIBBON_DIRS, skyRibbonTranslateX } from "../../lib/skyRibbon";
+import { SKY_RIBBON_DIRS, skyRibbonElementTranslateX } from "../../lib/skyRibbon";
 import { ChamberHeader } from "./ChamberHeader";
 import { cardinalFromHeading } from "./onyxCopy";
 import { SkyOrrery } from "./SkyOrrery";
@@ -278,7 +278,7 @@ export function OnyxSky({
       const look = view ? enuToAltAz(view) : { az: headingDeg, alt: pitchDeg };
       const el = ribbonRef.current;
       const bar = el?.parentElement?.clientWidth || 390;
-      const x = skyRibbonTranslateX(look.az, bar).toFixed(1);
+      const x = skyRibbonElementTranslateX(look.az, bar).toFixed(1);
       if (el && x !== shownX) {
         shownX = x;
         el.style.transform = `translateX(${x}px)`;
