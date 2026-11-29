@@ -6,6 +6,7 @@ import {
   hasPrimedDeviceAccess,
   markAccessThisSession,
   markDeviceAccessPrimed,
+  primeDeviceAccess,
   requestDeviceAccessPermissions,
 } from "./deviceAccess";
 
@@ -91,5 +92,22 @@ describe("deviceAccess — ask on open gesture", () => {
     localStorage.clear();
     markDeviceAccessPrimed();
     expect(accessChoice()).toBe("continue");
+  });
+
+  it("primes once per round: concurrent primes share a single ask", async () => {
+    let orientationAsks = 0;
+    vi.stubGlobal(
+      "DeviceOrientationEvent",
+      class {
+        static requestPermission = async () => {
+          orientationAsks += 1;
+          return "granted";
+        };
+      },
+    );
+    const [a, b] = await Promise.all([primeDeviceAccess(), primeDeviceAccess()]);
+    expect(a).toBe(b);
+    expect(orientationAsks).toBe(1);
+    expect(hasAccessThisSession()).toBe(true);
   });
 });

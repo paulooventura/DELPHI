@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PILGRIM_INTRO, PILGRIM_STEPS } from "./pilgrimGuide";
+import { OMPHALOS_ROOMS, PILGRIM_INTRO, PILGRIM_STEPS, notePilgrimGateHandoff, omphalosTourScript, pilgrimGateCta, takeOmphalosHomeTour, wantOmphalosHomeTour } from "./pilgrimGuide";
 
 const BANNED = /\b(beta|predict(s|ed|ion)?|destiny|fate|you will|pay|payment|price|purchase)\b/i;
 
@@ -23,5 +23,26 @@ describe("pilgrim guide", () => {
     for (const text of all) expect(text.replace(/not a prediction/g, "")).not.toMatch(BANNED);
     const reading = PILGRIM_STEPS.find(s => s.id === "void")!.now;
     expect(reading).toMatch(/not a prediction/);
+  });
+
+  it("hands the accept gate the offering step's cta after the guided intro", () => {
+    notePilgrimGateHandoff("Begin");
+    expect(pilgrimGateCta()).toBe("Begin");
+    notePilgrimGateHandoff(null);
+    expect(pilgrimGateCta()).toBe("Begin");
+  });
+
+  it("arms and consumes the omphalos room tour once", () => {
+    expect(takeOmphalosHomeTour()).toBe(false);
+    wantOmphalosHomeTour();
+    expect(takeOmphalosHomeTour()).toBe(true);
+    expect(takeOmphalosHomeTour()).toBe(false);
+  });
+
+  it("tells where every omphalos room sits", () => {
+    expect(OMPHALOS_ROOMS.map(r => r.name)).toEqual(["Aether", "Heliodrome", "Agon", "Mouseion", "Psyche"]);
+    const script = omphalosTourScript();
+    expect(script).toContain("Aether");
+    expect(script).toContain("Psyche");
   });
 });

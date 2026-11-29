@@ -33,6 +33,8 @@ import {
   type DistillPrefs,
 } from "../../lib/lore/distillPrefs";
 import { byId } from "../../lib/lore/qualia";
+import { omphalosTourScript, pilgrimGateCta, takeOmphalosHomeTour } from "../../lib/lore/pilgrimGuide";
+import { speakGuide } from "../../lib/guideVoice";
 import type { RingSelectHandler } from "../CosmicClockWheel";
 import type { LiveAttitude } from "../CelestialSkyView";
 import { AtlasPanel } from "../AtlasPanel";
@@ -488,6 +490,19 @@ export function OnyxApp({
   const homeReady = bootReady && !showAccessGate && !showSplash;
   void onRingSelect;
 
+  // Post-intro: once the pilgrim is inside the Omphalos room, the narrator keeps
+  // guiding — where every chamber sits, in the compass's own words.
+  const omphalosTourSpokenRef = useRef(false);
+  useEffect(() => {
+    if (!homeReady || mode !== "home") return;
+    if (!takeOmphalosHomeTour()) return;
+    if (omphalosTourSpokenRef.current) return;
+    omphalosTourSpokenRef.current = true;
+    const script = omphalosTourScript();
+    if (!script) return;
+    void speakGuide(script, "omphalos.tour");
+  }, [homeReady, mode]);
+
   useEffect(() => {
     if (!bootReady) return;
     trackScreen(showSplash ? "splash" : showAccessGate ? "gate" : TRACK_SCREEN[mode]);
@@ -690,6 +705,7 @@ export function OnyxApp({
             : undefined
         }
         busy={accessBusy}
+        ctaLabel={pilgrimGateCta()}
       />
     );
   }

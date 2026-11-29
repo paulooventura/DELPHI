@@ -22,7 +22,7 @@ import {
   type OpeningPlan,
   type OpeningStep,
 } from "../../lib/openingSequence";
-import { PILGRIM_STEPS, type PilgrimStep } from "../../lib/lore/pilgrimGuide";
+import { PILGRIM_STEPS, notePilgrimGateHandoff, type PilgrimStep, wantOmphalosHomeTour } from "../../lib/lore/pilgrimGuide";
 import { GuideFilmLoop } from "./GuideFilmLoop";
 import { GuideSlowFilm } from "./GuideSlowFilm";
 import { GuideReadalong, type GuideProgress } from "./GuideReadalong";
@@ -600,7 +600,13 @@ export function OnyxSplash({
 
   const skip = () => {
     if (planRef.current.guide) markPilgrimGuideSeen();
+    const skipIdx = guideIdxRef.current;
+    const fromStep = skipIdx != null ? PILGRIM_STEPS.find(s => s.id === CLIPS[skipIdx]?.id) : undefined;
     closeGuide();
+    if (planRef.current.guide && fromStep) {
+      notePilgrimGateHandoff(fromStep.cta);
+      wantOmphalosHomeTour();
+    }
     runStep(skipTo(planRef.current), true);
   };
 
@@ -609,6 +615,14 @@ export function OnyxSplash({
     const idx = guideIdxRef.current;
     if (idx == null || guideLeaving || Date.now() < guideArmedAt.current) return;
     const step = afterGuide(idx, planRef.current);
+    if (step.kind === "end") {
+      const fromStep = PILGRIM_STEPS.find(s => s.id === CLIPS[idx]?.id);
+      if (fromStep) {
+        // The guided intro's final step handed into the accept gate / the home.
+        notePilgrimGateHandoff(fromStep.cta);
+        wantOmphalosHomeTour();
+      }
+    }
     closeGuide(true);
     window.setTimeout(() => {
       if (entered.current) return;
@@ -624,6 +638,12 @@ export function OnyxSplash({
   const skipGuide = () => {
     if (guideIdxRef.current != null && Date.now() < guideArmedAt.current) return;
     if (guideLeaving) return;
+    const skipIdx = guideIdxRef.current;
+    const fromStep = skipIdx != null ? PILGRIM_STEPS.find(s => s.id === CLIPS[skipIdx]?.id) : undefined;
+    if (guideIdxRef.current != null && fromStep) {
+      notePilgrimGateHandoff(fromStep.cta);
+      wantOmphalosHomeTour();
+    }
     markPilgrimGuideSeen();
     closeGuide(true);
     window.setTimeout(() => {

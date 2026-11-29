@@ -41,12 +41,15 @@ export function DeviceAccessGate({
   onLater,
   busy = false,
   fromCake = false,
+  ctaLabel = "Continue",
 }: {
   onAllow: () => void;
   onLater?: () => void;
   busy?: boolean;
   /** The opening just ended on the cake film: hold its last frame, its bed has played. */
   fromCake?: boolean;
+  /** The step that handed into the accept (the guided intro's offering): "Begin". */
+  ctaLabel?: string;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const srcRef = useRef<AudioBufferSourceNode | null>(null);
@@ -236,7 +239,7 @@ export function DeviceAccessGate({
               draggable={false}
             />
             <span className={`onyx-access-cta-label${phraseOn ? " on" : ""}`}>
-              {busy ? "Requesting…" : "Continue"}
+              {busy ? "Requesting…" : ctaLabel}
             </span>
           </span>
         </button>

@@ -11,7 +11,7 @@ import {
   accessChoice,
   hasAccessThisSession,
   markAccessThisSession,
-  requestDeviceAccessPermissions,
+  primeDeviceAccess as primeDeviceAccessOnce,
   setAccessChoice,
 } from "../lib/deviceAccess";
 import { resetOrientationCalibration, restoreOrientationCalibration, describeSkyPose, skyPoseHintMessage, getCompassYawOffsetDeg, compassNeedsPortraitLock, type SkyPoseHint } from "../lib/sphericalView";
@@ -870,7 +870,9 @@ export default function Home() {
     primingAccessRef.current = true;
     setAccessBusy(true);
     try {
-      await requestDeviceAccessPermissions();
+      // ONE accept round: the deduped prime asks location + sensors exactly once,
+      // then marks the session so the gate never has to ask again this open.
+      await primeDeviceAccessOnce();
       setNeedsAccessGate(false);
       void captureSensors();
       void startOrientationWatch();

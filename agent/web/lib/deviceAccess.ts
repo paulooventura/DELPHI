@@ -114,3 +114,19 @@ export async function requestDeviceAccessPermissions(): Promise<DeviceAccessGran
   markAccessThisSession();
   return { location, orientation, motion };
 }
+
+let primeInFlight: Promise<DeviceAccessGrants> | null = null;
+
+/**
+ * The ONE accept round for the opening (splash → gate → Enter → home).
+ * Concurrent callers — the gate's Continue and the splash's Enter-with-access —
+ * share a single permission ask instead of stacking a second round on top.
+ */
+export function primeDeviceAccess(): Promise<DeviceAccessGrants> {
+  if (!primeInFlight) {
+    primeInFlight = requestDeviceAccessPermissions().finally(() => {
+      primeInFlight = null;
+    });
+  }
+  return primeInFlight;
+}

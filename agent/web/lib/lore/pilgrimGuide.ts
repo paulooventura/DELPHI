@@ -63,3 +63,78 @@ export const PILGRIM_STEPS: readonly PilgrimStep[] = [
     cta: "Begin",
   },
 ];
+
+// ── Guided-intro → accept handoff ────────────────────────────────────────────
+
+/**
+ * The accept that follows the guided intro comes from the offering step, so the
+ * permission screen echoes the pilgrim's own button instead of a generic "Continue".
+ */
+let gateHandoffCta: string | null = null;
+
+/** Remember whose step handed into the accept gate / the home. */
+export function notePilgrimGateHandoff(cta: string | null): void {
+  gateHandoffCta = cta;
+}
+
+/** The accept CTA for the gate: the handoff step's cta, or the offering's "Begin". */
+export function pilgrimGateCta(): string {
+  const last = PILGRIM_STEPS[PILGRIM_STEPS.length - 1];
+  return gateHandoffCta ?? last?.cta ?? "Begin";
+}
+
+// ── After the offering: the Omphalos room tour ─────────────────────────────────
+
+/** One room of the Omphalos (home) the narrator points out after the guided intro. */
+export type OmphalosRoomGuide = {
+  id: string;
+  name: string;
+  line: string;
+};
+
+export const OMPHALOS_ROOMS: readonly OmphalosRoomGuide[] = [
+  {
+    id: "aether",
+    name: "Aether",
+    line: "Aether, the living sky, is the upper door of the compass.",
+  },
+  {
+    id: "heliodrome",
+    name: "Heliodrome",
+    line: "Heliodrome, the clocks of the world, is the right door.",
+  },
+  {
+    id: "agon",
+    name: "Agon",
+    line: "Agon, the gathering, is the lower door, Show Thyself.",
+  },
+  {
+    id: "mouseion",
+    name: "Mouseion",
+    line: "Mouseion, the library, is the left door, the studies.",
+  },
+  {
+    id: "psyche",
+    name: "Psyche",
+    line: "Psyche, your own chart, is the centre, kept private here.",
+  },
+];
+
+/** The spoken tour that keeps guiding once the pilgrim is inside the Omphalos room. */
+export function omphalosTourScript(): string {
+  return OMPHALOS_ROOMS.map(r => `${r.name}. ${r.line}`).join(" ");
+}
+
+let homeTourWanted = false;
+
+/** Arm the post-intro Omphalos room tour for the next time the home is ready. */
+export function wantOmphalosHomeTour(): void {
+  homeTourWanted = true;
+}
+
+/** Take the armed tour; one arm per opening, consumed on the way into the home. */
+export function takeOmphalosHomeTour(): boolean {
+  const wanted = homeTourWanted;
+  homeTourWanted = false;
+  return wanted;
+}
