@@ -1,7 +1,7 @@
 "use client";
 
 import type { CastSymbolSpec, Stroke } from "../../lib/cast/realms";
-import { GOLD, INK } from "../../lib/cast/realms";
+import { GOLD, INK, TAROT } from "../../lib/cast/realms";
 
 export function CoinFace({ yang, size = 56 }: { yang: boolean; size?: number }) {
   const gold = GOLD;
@@ -64,6 +64,26 @@ export function CastSymbol({
       {spec.kind === "orisha-emblem" ? <OrishaEmblem id={spec.id} gold={gold} ink={ink} /> : null}
       {spec.kind === "tarot-major" ? <TarotMajorArt id={spec.id} numeral={spec.numeral} gold={gold} /> : null}
       {spec.kind === "tarot-suit" ? <SuitGlyph suit={spec.suit} rank={spec.rank} gold={gold} /> : null}
+      {spec.kind === "tarot-rune" ? (
+        <g>
+          <rect x={0} y={0} width={100} height={100} fill={TAROT.paper} />
+          <g transform="translate(10,8) scale(0.8)">
+            <Rune strokes={spec.strokes} gold={gold} />
+          </g>
+        </g>
+      ) : null}
+      {spec.kind === "tarot-hexagram" ? (
+        <g>
+          <rect x={0} y={0} width={100} height={100} fill={TAROT.paper} />
+          <Lines pattern={spec.pattern} gold={gold} />
+        </g>
+      ) : null}
+      {spec.kind === "tarot-orisha" ? (
+        <g>
+          <rect x={0} y={0} width={100} height={100} fill={TAROT.paper} />
+          <OrishaEmblem id={spec.id} gold={gold} ink={ink} />
+        </g>
+      ) : null}
     </svg>
   );
 }

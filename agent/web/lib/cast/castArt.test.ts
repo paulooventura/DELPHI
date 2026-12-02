@@ -18,6 +18,12 @@ describe("cast art slots", () => {
     expect(cowrieArtSrc(false)).toBe("/cast/orisha/cowrie-closed.png");
   });
 
+  it("maps tarot-style divination faces into the tarot tree", () => {
+    expect(castArtSrc("tarot-rune", "fehu")).toBe("/cast/tarot/runes/fehu.webp");
+    expect(castArtSrc("tarot-iching", "ix-07")).toBe("/cast/tarot/iching/07.webp");
+    expect(castArtSrc("tarot-orisha", "or-oshun")).toBe("/cast/tarot/orisha/oshun.webp");
+  });
+
   it("tries webp, then png for majors", () => {
     expect(castArtSrcs("tarot-major", "ta-maj-XIII")).toEqual([
       "/cast/tarot/major/13-death.webp",
@@ -35,6 +41,9 @@ describe("cast art slots", () => {
 
   it("flags tarot systems for full-bleed faces", () => {
     expect(isTarotSystem("tarot-minor")).toBe(true);
+    expect(isTarotSystem("tarot-rune")).toBe(true);
+    expect(isTarotSystem("tarot-iching")).toBe(true);
+    expect(isTarotSystem("tarot-orisha")).toBe(true);
     expect(isTarotSystem("rune-cast")).toBe(false);
   });
 

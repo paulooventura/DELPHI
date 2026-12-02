@@ -33,7 +33,9 @@ import {
   type DistillPrefs,
 } from "../../lib/lore/distillPrefs";
 import { byId } from "../../lib/lore/qualia";
-import { pilgrimGateCta } from "../../lib/lore/pilgrimGuide";
+import { omphalosTourScript, pilgrimGateCta, takeOmphalosHomeTour } from "../../lib/lore/pilgrimGuide";
+import { demoChamberById, takeDemoGate, type DemoChamberId } from "../../lib/lore/demoGuides";
+import { speakGuide } from "../../lib/guideVoice";
 import { clearPronaosReplay, pronaosReplayWanted, requestPilgrimGuideReplay } from "../../lib/openingSequence";
 import { ensureLaunchEpoch } from "../../lib/launchSession";
 import type { RingSelectHandler } from "../CosmicClockWheel";
@@ -48,6 +50,7 @@ import { OnyxSky } from "./OnyxSky";
 import { OnyxSkySplash } from "./OnyxSkySplash";
 import { OnyxAgonSplash } from "./OnyxAgonSplash";
 import { OnyxPsycheSplash } from "./OnyxPsycheSplash";
+import { DemoGate } from "./DemoGate";
 import { OnyxSplash } from "./OnyxSplash";
 import { OnyxYou } from "./OnyxYou";
 import { OnyxCast } from "./OnyxCast";
@@ -405,6 +408,8 @@ export function OnyxApp({
     }
   });
   const [agonSplashPending, setAgonSplashPending] = useState(false);
+  /** Demo gate — narrated preview before a demo chamber (Agon / Heliodrome / Studies). */
+  const [demoGate, setDemoGate] = useState<DemoChamberId | null>(null);
   /** Psyche film — once per tab session, first intentional open of You. */
   const [youIntro, setYouIntro] = useState(() => {
     ensureLaunchEpoch();
@@ -746,7 +751,16 @@ export function OnyxApp({
 
   const jumpDoor = (door: ChamberDoor) => {
     if (door === "tonal") return openTonal();
-    if (door === "studies") return openStudies();
+    if (door === "studies") {
+      // Demo gate: narrated preview before the Studies demo.
+      setDemoGate("studies");
+      return;
+    }
+    if (door === "rings") {
+      // Demo gate: narrated preview before the Heliodrome demo.
+      setDemoGate("heliodrome");
+      return;
+    }
     if (door === "sky") onEnterSky?.();
     if (door === "you") setYouExpandCast(false);
     travel(door);
@@ -764,6 +778,28 @@ export function OnyxApp({
   const chamber = (el: ReactNode) => (
     <ChamberNavContext.Provider value={nav}>{el}</ChamberNavContext.Provider>
   );
+
+  if (demoGate) {
+    const chamber = demoChamberById(demoGate);
+    if (chamber) {
+      const enterDemo = () => {
+        takeDemoGate();
+        setDemoGate(null);
+        if (chamber.id === "studies") openStudies();
+        else if (chamber.id === "heliodrome") travel("rings");
+      };
+      return (
+        <DemoGate
+          chamber={chamber}
+          onAllow={enterDemo}
+          onSkip={() => {
+            takeDemoGate();
+            setDemoGate(null);
+          }}
+        />
+      );
+    }
+  }
 
   if (mode === "sky") {
     if (skyIntro) {

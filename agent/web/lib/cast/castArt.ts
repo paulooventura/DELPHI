@@ -80,6 +80,20 @@ export function castArtSrcs(system: string, id: string): string[] {
       `/cast/tarot/${m[1]}/suit.png`,
     ];
   }
+  if (system === "tarot-rune") {
+    const file = id.replace(/^ru-/, "");
+    return file ? [`/cast/tarot/runes/${file}.webp`] : [];
+  }
+  if (system === "tarot-iching") {
+    const m = /^ix-?(\d{1,2})$/.exec(id);
+    const n = m ? Number(m[1]) : 0;
+    if (n < 1 || n > 64) return [];
+    return [`/cast/tarot/iching/${String(n).padStart(2, "0")}.webp`];
+  }
+  if (system === "tarot-orisha") {
+    const file = id.replace(/^or-/, "");
+    return file ? [`/cast/tarot/orisha/${file}.webp`] : [];
+  }
   const primary = castArtSrc(system, id);
   if (!primary) return [];
   const full = fullCardArtSrc(system, id);
@@ -120,7 +134,14 @@ export function mayaPlateSrc(dayIndex: number): string | null {
 }
 
 export function isTarotSystem(system: string): boolean {
-  return system === "tarot-major" || system === "tarot-minor";
+  return (
+    system === "tarot" ||
+    system === "tarot-major" ||
+    system === "tarot-minor" ||
+    system === "tarot-rune" ||
+    system === "tarot-iching" ||
+    system === "tarot-orisha"
+  );
 }
 
 /** True when this entry has a full-bleed card plate (all tarot, plus set-2 plates). */
@@ -137,6 +158,20 @@ export function castArtSrc(system: string, id: string): string | null {
     const m = /^ta-(wands|cups|swords|pentacles)-(.+)$/.exec(id);
     if (!m) return null;
     return `/cast/tarot/${m[1]}/${m[2]}.webp`;
+  }
+  if (system === "tarot-rune") {
+    const file = id.replace(/^ru-/, "");
+    return file ? `/cast/tarot/runes/${file}.webp` : null;
+  }
+  if (system === "tarot-iching") {
+    const m = /^ix-?(\d{1,2})$/.exec(id);
+    const n = m ? Number(m[1]) : 0;
+    if (n < 1 || n > 64) return null;
+    return `/cast/tarot/iching/${String(n).padStart(2, "0")}.webp`;
+  }
+  if (system === "tarot-orisha") {
+    const file = id.replace(/^or-/, "");
+    return file ? `/cast/tarot/orisha/${file}.webp` : null;
   }
   if (system === "rune-cast") {
     const file = RUNE_FILES[id];

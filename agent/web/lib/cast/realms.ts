@@ -14,6 +14,21 @@ export type Stroke = readonly Pt[];
 export const GOLD = "#e9d6a8";
 export const INK = "#0c0818";
 
+/**
+ * B-night tarot dialect (T357 / T389 / ME9b22153) — the palette of the tarot-style
+ * divination faces: flat woodblock on night paper, one gold focal, calm ground.
+ */
+export const TAROT = {
+  paper: "#1E1B27",
+  onyx: "#0C0C11",
+  mica: "#B9B3A8",
+  usuzumi: "#8C8580",
+  prussian: "#23466B",
+  indigo: "#8FA8C0",
+  light: "#A99CFF",
+  gold: "#C9A24A",
+} as const;
+
 /** King Wen hexagrams — bit 0 = bottom line. */
 export const ICHING_LINES: readonly string[] = [
   "111111", "000000", "100010", "010001", "111010", "010111", "010000", "000010",
@@ -89,6 +104,9 @@ export type CastSymbolSpec =
   | { kind: "orisha-emblem"; id: string }
   | { kind: "tarot-major"; id: string; numeral: string }
   | { kind: "tarot-suit"; suit: "Wands" | "Cups" | "Swords" | "Pentacles"; rank?: string }
+  | { kind: "tarot-rune"; strokes: Stroke[] }
+  | { kind: "tarot-hexagram"; pattern: string }
+  | { kind: "tarot-orisha"; id: string }
   | { kind: "empty" };
 
 export function symbolForCastEntry(system: string, id: string, glyph?: string): CastSymbolSpec {
@@ -130,6 +148,23 @@ export function symbolForCastEntry(system: string, id: string, glyph?: string): 
         m[1] === "swords" ? "Swords" : "Pentacles";
       return { kind: "tarot-suit", suit, rank: m[2] };
     }
+  }
+  if (system === "tarot-rune") {
+    const idx = RUNE_IDS.indexOf(id as (typeof RUNE_IDS)[number]);
+    if (idx >= 0) return { kind: "tarot-rune", strokes: RUNE_STROKES[idx]! };
+    return { kind: "empty" };
+  }
+  if (system === "tarot-iching") {
+    const m = /^ix-?(\d{1,2})$/.exec(id);
+    const n = m ? Number(m[1]) : 0;
+    const idx = n - 1;
+    if (n >= 1 && idx >= 0 && idx < ICHING_LINES.length) {
+      return { kind: "tarot-hexagram", pattern: ICHING_LINES[idx]! };
+    }
+    return { kind: "empty" };
+  }
+  if (system === "tarot-orisha") {
+    return { kind: "tarot-orisha", id };
   }
   return { kind: "empty" };
 }
