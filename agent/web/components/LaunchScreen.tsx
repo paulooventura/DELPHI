@@ -4,7 +4,8 @@ import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { OracleLogo } from "./oracle/OracleLogo";
 import { SplashRings } from "./oracle/SplashRings";
 import { reversePlaceLabel, useLaunchSequence } from "../hooks/useLaunchSequence";
-import { LAUNCH_KEY, markLaunchedThisSession, readLaunchLoad, shouldPlaySplash } from "../lib/launchSession";
+import { LAUNCH_KEY, ensureLaunchEpoch, markLaunchedThisSession, readLaunchLoad, shouldPlaySplash } from "../lib/launchSession";
+import { pilgrimGuideWanted } from "../lib/openingSequence";
 
 function formatSplashDate(d: Date): string {
   return d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }).toUpperCase();
@@ -89,7 +90,12 @@ export function useShowLaunch(): [boolean, () => void, boolean] {
 
   useLayoutEffect(() => {
     try {
-      setShow(shouldPlaySplash(readLaunchLoad()));
+      ensureLaunchEpoch();
+      // The pilgrim's films are the new pilgrim's walk (or an asked-for replay). A returning
+      // pilgrim opens straight into the Omphalos; each chamber's own film still plays once.
+      const play = shouldPlaySplash(readLaunchLoad()) && pilgrimGuideWanted();
+      if (!play) markLaunchedThisSession();
+      setShow(play);
     } catch {
       setShow(true);
     }

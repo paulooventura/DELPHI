@@ -19,6 +19,8 @@ type ChannelState = {
   /** Linear gain target when not ducked (1 = full channel). */
   nominal: number;
   duckMul: number;
+  /** Resting level a plain unduck returns to (1 = full); set by holdDuck. */
+  restMul: number;
 };
 
 type BusRuntime = {
@@ -81,6 +83,7 @@ function buildBus(ctx: AudioContext): BusRuntime {
       gain,
       nominal: id === "ticks" || id === "bed" ? 1 : 0,
       duckMul: 1,
+      restMul: 1,
     };
   }
 
@@ -142,7 +145,7 @@ export function duck(
 ): void {
   if (!bus) return;
   const ch = bus.channels[channel];
-  ch.duckMul = Math.max(AUDIO_BUS.SILENCE, dbToMul(-Math.abs(db)));
+  ch.duckMul = Math.max(AUDIO_BUS.SILENCE, Math.min(ch.restMul, dbToMul(-Math.abs(db))));
   applyChannelLevel(ch, bus.ctx, ms);
 }
 
@@ -152,7 +155,23 @@ export function unduck(
 ): void {
   if (!bus) return;
   const ch = bus.channels[channel];
-  ch.duckMul = 1;
+  ch.duckMul = ch.restMul;
+  applyChannelLevel(ch, bus.ctx, ms);
+}
+
+/**
+ * Hold a channel at a resting duck (e.g. the chord under the opening films) that later
+ * duck/unduck pairs return to; `db = 0` releases it back to full.
+ */
+export function holdDuck(
+  channel: AudioBusChannel,
+  db: number,
+  ms: number = AUDIO_BUS.DUCK_ATTACK_MS,
+): void {
+  if (!bus) return;
+  const ch = bus.channels[channel];
+  ch.restMul = db === 0 ? 1 : Math.max(AUDIO_BUS.SILENCE, dbToMul(-Math.abs(db)));
+  ch.duckMul = ch.restMul;
   applyChannelLevel(ch, bus.ctx, ms);
 }
 

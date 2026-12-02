@@ -79,3 +79,35 @@ export function markLaunchedThisSession(): void {
     /* private mode */
   }
 }
+
+/** Each chamber's own entry film: shown once per app launch, again after a real reopen. */
+export const PAGE_SPLASH_KEYS = [
+  "delphi-sky-intro-seen",
+  "delphi-agon-intro-seen",
+  "delphi-you-intro-seen",
+  "delphi-orrery-intro-seen",
+  "delphi-studies-intro-seen-v1",
+] as const;
+
+let launchEpochRead = false;
+
+/**
+ * Once per page load, before any chamber reads its seen-key: a real app open (fresh visit,
+ * reload, cold start) clears the chamber films so each plays once in this launch. A return
+ * from Studies / Tonal or Back keeps them, so the same launch never replays one.
+ */
+export function ensureLaunchEpoch(): void {
+  if (launchEpochRead || typeof window === "undefined") return;
+  launchEpochRead = true;
+  try {
+    if (!shouldPlaySplash(readLaunchLoad())) return;
+    for (const key of PAGE_SPLASH_KEYS) sessionStorage.removeItem(key);
+  } catch {
+    /* private mode: every film reads as unseen anyway */
+  }
+}
+
+/** Test hook: forget that this page load was read. */
+export function resetLaunchEpochForTest(): void {
+  launchEpochRead = false;
+}

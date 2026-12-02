@@ -370,6 +370,16 @@ html.chorus-embed .onyx-root {
 /* *-g.mp4 films carry the filter, .onyx-grade and .onyx-tint baked in; re-bake if those change.
    A CSS filter or blend layer over a playing video forces a full repaint every frame. */
 .onyx-film-graded video { filter: none; }
+/* Splash crossfade: the outgoing film's last frame, laid out exactly like the boot films. */
+.onyx-film-ghost {
+  position: absolute; top: 50%; left: 50%;
+  min-width: 100%; min-height: 100%;
+  width: auto; height: auto;
+  transform: translate(-50%, -50%);
+  object-fit: cover;
+  display: none;
+}
+.onyx-film-ghost.on { display: block; }
 
 /* Pure black boot/exit veil — no imagery. */
 .onyx-splash-veil {
@@ -5168,7 +5178,7 @@ html[data-sky="twilight"] .onyx-overlay-close {
   position: absolute; bottom: max(26px, env(safe-area-inset-bottom, 0px)); margin: 0;
   font-size: var(--type-caption); letter-spacing: 0.24em; color: var(--onyx-ink-quiet); opacity: 0.6;
 }
-.onyx-pronaos-cross { position: relative; width: 230px; height: 190px; }
+.onyx-pronaos-cross { position: relative; width: min(300px, 88vw); height: 190px; }
 .onyx-pronaos-arm {
   position: absolute; font-size: var(--type-caption); letter-spacing: 0.24em; text-transform: uppercase;
   color: var(--onyx-ink-quiet); opacity: 0.35; transition: opacity 420ms ease, text-shadow 420ms ease;
@@ -5691,4 +5701,30 @@ html[data-sky="twilight"] .onyx-overlay-close {
 @media (prefers-reduced-motion: reduce) {
   .onyx-keyframe { animation: none; }
   .onyx-keyframe-1 { opacity: 1; transform: none; }
+}
+
+/* ── Wide screens: tablet and desktop (Paulo, 2026-12-02) ─────────────────────────────
+   The 402×872 phone frame left most of a PC or tablet black. From 700px wide the app
+   fills the window; chamber content sits in one centred column so lines stay readable.
+   The opening films are portrait with their titles baked in, so in landscape they keep
+   the portrait frame (cropping them to 16:9 would cut the titles). */
+@media (min-width: 700px) {
+  .onyx-device {
+    width: 100vw;
+    height: 100dvh;
+    box-shadow: none;
+  }
+  .onyx-overlay {
+    padding-inline: max(12px, calc((100% - 760px) / 2));
+  }
+  .onyx-device-scroll > .onyx-overlay,
+  .onyx-device > .onyx-overlay {
+    scrollbar-gutter: stable both-edges;
+  }
+}
+@media (min-width: 700px) and (orientation: landscape) {
+  .onyx-device.onyx-splash-only {
+    width: min(100vw, calc(100dvh * 0.5625), 520px);
+    height: 100dvh;
+  }
 }
