@@ -12,6 +12,22 @@ export function OnyxAbout() {
         <div className="onyx-overlay">
           <p className="onyx-layer-lead">Integrity of the reading</p>
 
+          <div className="onyx-about-replay-block">
+            <p className="onyx-about-replay-lede">
+              Walk the four opening films again with the emerald gem and Pythia&apos;s voice.
+            </p>
+            <button
+              type="button"
+              className="onyx-about-replay"
+              onClick={() => {
+                requestPilgrimGuideReplay();
+                window.location.assign("/");
+              }}
+            >
+              Walk the pilgrim&apos;s way again
+            </button>
+          </div>
+
           <div className="onyx-about-block">
             <p>
               Calendar readings are computed from real astronomical positions to the arcminute.
@@ -75,18 +91,6 @@ export function OnyxAbout() {
               Credits &amp; data
             </a>{" "}
             · the open data, software and type the app is built on.
-          </p>
-          <p className="onyx-layer-meta">
-            <button
-              type="button"
-              className="onyx-about-replay"
-              onClick={() => {
-                requestPilgrimGuideReplay();
-                window.location.assign("/");
-              }}
-            >
-              Walk the pilgrim&apos;s way again
-            </button>
           </p>
           <UsageOptIn />
         </div>

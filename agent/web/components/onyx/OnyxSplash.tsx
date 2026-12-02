@@ -28,8 +28,8 @@ import { GuideSlowFilm } from "./GuideSlowFilm";
 import { GuideReadalong, type GuideProgress } from "./GuideReadalong";
 import { loadWordTiming, type GuideWordTiming } from "../../lib/guideWords";
 import {
+  guideNarrationAvailable,
   guideVoiceEnabled,
-  guideVoiceSupported,
   preloadGuideVoice,
   setGuideVoiceEnabled,
   speakGuideLine,
@@ -109,7 +109,7 @@ export function OnyxSplash({
   const [guideOn] = useState(pilgrimGuideWanted);
   /** Narration preference: kind, soft-spoken, and the person's to switch off. */
   const [voiceOn, setVoiceOn] = useState(guideVoiceEnabled);
-  const [voiceAvailable] = useState(guideVoiceSupported);
+  const [voiceAvailable] = useState(guideNarrationAvailable);
   const planRef = useRef<OpeningPlan>({ guide: guideOn, needsGate: endsAtGate });
   planRef.current.needsGate = endsAtGate;
   /** Which film's pilgrim box is open over its last frame, or null. */

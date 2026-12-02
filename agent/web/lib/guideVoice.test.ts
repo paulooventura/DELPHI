@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { guideClipUrl, normalizeGuideText } from "./guideVoice";
+import { guideClipUrl, guideNarrationAvailable, normalizeGuideText } from "./guideVoice";
 
 describe("guideClipUrl", () => {
   it("maps a stable line id to its bundled asset", () => {
@@ -11,6 +11,12 @@ describe("guideClipUrl", () => {
   it("never lets a line id escape the voice folder", () => {
     expect(guideClipUrl("../secret")).toBe("/voice/secret.m4a");
     expect(guideClipUrl("chamber/aether what?")).toBe("/voice/chamber-aether-what.m4a");
+  });
+});
+
+describe("guideNarrationAvailable", () => {
+  it("is false without a window", () => {
+    expect(guideNarrationAvailable()).toBe(false);
   });
 });
 

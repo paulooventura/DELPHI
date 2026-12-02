@@ -100,6 +100,16 @@ export function guideVoiceSupported(): boolean {
   );
 }
 
+/** True when a bundled clip or on-device speech can narrate (clips do not need speechSynthesis). */
+export function guideNarrationAvailable(): boolean {
+  if (typeof window === "undefined") return false;
+  if (guideVoiceSupported()) return true;
+  const Ctor =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  return !!Ctor;
+}
+
 export function guideVoiceEnabled(): boolean {
   try {
     return localStorage.getItem(VOICE_KEY) !== "off";
@@ -297,6 +307,17 @@ export async function speakGuideLine(id: string, text: string): Promise<boolean>
   if (!guideVoiceEnabled() || !text.trim()) return false;
   stopGuideVoice();
   const generation = speakGeneration;
+
+  // Unlock / resume first so the bundled m4a can decode and play (not silent TTS fallback).
+  const ctx = getClockAudio();
+  if (ctx?.state === "suspended") {
+    try {
+      await ctx.resume();
+    } catch {
+      /* autoplay policy — clip play will try again */
+    }
+  }
+  if (generation !== speakGeneration) return false;
 
   const buffer = await loadGuideClip(id);
   if (generation !== speakGeneration) return false;

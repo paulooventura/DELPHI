@@ -35,6 +35,7 @@ import {
 import { byId } from "../../lib/lore/qualia";
 import { omphalosTourScript, pilgrimGateCta, takeOmphalosHomeTour } from "../../lib/lore/pilgrimGuide";
 import { speakGuide } from "../../lib/guideVoice";
+import { requestPilgrimGuideReplay } from "../../lib/openingSequence";
 import type { RingSelectHandler } from "../CosmicClockWheel";
 import type { LiveAttitude } from "../CelestialSkyView";
 import { AtlasPanel } from "../AtlasPanel";
@@ -956,6 +957,11 @@ export function OnyxApp({
   const pickTreasury = (id: TreasuryPick) => {
     if (id === "welcome") {
       setPronaosOpen(true);
+      return;
+    }
+    if (id === "pilgrim") {
+      requestPilgrimGuideReplay();
+      window.location.assign("/");
       return;
     }
     if (id === "time") {

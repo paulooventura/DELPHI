@@ -41,7 +41,8 @@ export function skipTo(plan: OpeningPlan): OpeningStep {
   return { kind: "end", end: openingEnd(plan.needsGate) };
 }
 
-export const PILGRIM_GUIDE_KEY = "pneuma-pilgrim-guide-v1";
+/** v2: re-offer the emerald+voice walk once after the 2026-12-02 ship (old installs had v1=seen). */
+export const PILGRIM_GUIDE_KEY = "pneuma-pilgrim-guide-v2";
 const PILGRIM_REPLAY_KEY = "pneuma-pilgrim-guide-replay";
 
 export function hasSeenPilgrimGuide(): boolean {
