@@ -8,8 +8,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DELPHI_BUILD } from "../../lib/buildStamp";
-import { speakGuide, speakGuideLine, stopGuideVoice } from "../../lib/guideVoice";
-import { agonGuideLine } from "../../lib/lore/demoGuides";
 
 const FADE_MS = 720;
 /** Hard cap if `ended` never fires (stalled decode / odd duration). */
@@ -39,18 +37,8 @@ export function OnyxAgonSplash({ onEnter }: { onEnter: () => void }) {
     });
   }, []);
 
-  // Demo gate narration: the Agon voice guide speaks the chamber's preview while the
-  // entry film rolls. Bundled Pythia clip when it exists, on-device speech otherwise.
-  useEffect(() => {
-    let cancelled = false;
-    void speakGuideLine("agon.guide", agonGuideLine("open")).then(ok => {
-      if (!cancelled && !ok) void speakGuide(agonGuideLine("open"), "agon.guide");
-    });
-    return () => {
-      cancelled = true;
-      stopGuideVoice();
-    };
-  }, []);
+  // Agon's spoken guide plays once Agon itself opens (public/agon-guide.js), so a shared
+  // /agon link and this door hear the same Pythia clip, never two voices at once.
 
   useEffect(() => {
     if (!videoReady) return;
