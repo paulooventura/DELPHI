@@ -1,0 +1,51 @@
+/* Treasury: calm, centred panels (Atlas, Why this chord). Reuses onyx tokens. */
+.tr-atlas { max-width: 520px; margin: 0 auto; text-align: center; }
+.tr-center { text-align: center; }
+.tr-lede { margin: 0 0 var(--space-3, 12px); font-size: var(--type-small, 14px); color: var(--onyx-ink-soft, #cbbd9f); }
+.tr-blurb { margin: var(--space-2, 8px) 0 var(--space-3, 12px); min-height: 2.6em; }
+.tr-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.tr-chip {
+  padding: 6px 12px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(169, 156, 255, 0.28); background: rgba(12, 10, 24, 0.7);
+  color: rgba(226, 232, 240, 0.85); font-size: var(--type-caption, 12px); letter-spacing: 0.03em;
+}
+.tr-chip.on { border-color: rgba(169, 156, 255, 0.7); background: rgba(140, 124, 255, 0.22); color: #f4f0ff; }
+.tr-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; text-align: left; }
+.tr-row { border-radius: 10px; border: 1px solid rgba(140, 124, 255, 0.2); background: rgba(120, 108, 200, 0.06); }
+.tr-row.on { border-color: color-mix(in srgb, var(--sys-color, #a99cff) 55%, transparent); background: rgba(140, 124, 255, 0.12); }
+.tr-row-head { display: flex; align-items: stretch; gap: 4px; }
+.tr-row-main {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; cursor: pointer;
+  padding: 10px 6px 10px 12px; background: none; border: 0; color: #fbf3e2; text-align: left;
+}
+.tr-row-icon { font-size: 1.2rem; width: 1.6rem; text-align: center; flex: none; }
+.tr-row-text { flex: 1; min-width: 0; display: grid; }
+.tr-row-text .onyx-layer-meta { margin: 0; }
+.tr-row-title { font-size: var(--type-body, 15px); font-weight: 500; overflow-wrap: anywhere; }
+.tr-row-caret { color: var(--onyx-ink-quiet, #9a8f78); font-size: 0.8rem; }
+.tr-switch {
+  flex: none; align-self: center; margin-right: 10px; min-width: 48px; min-height: 32px; cursor: pointer;
+  border-radius: 999px; border: 1px solid rgba(169, 156, 255, 0.28); background: transparent;
+  color: var(--onyx-ink-quiet, #9a8f78); font-size: var(--type-caption, 12px);
+}
+.tr-switch.on { border-color: rgba(169, 156, 255, 0.7); background: rgba(140, 124, 255, 0.25); color: #f4f0ff; }
+.tr-detail { padding: 2px 14px 12px 40px; font-size: var(--type-caption, 12px); line-height: 1.45; color: rgba(226, 232, 240, 0.85); }
+.tr-detail p { margin: 6px 0 0; }
+.tr-units { margin: 6px 0 0; padding-left: 1rem; }
+.tr-units li { margin: 3px 0; }
+.tr-more {
+  display: block; margin: var(--space-3, 12px) auto 0; padding: 6px 16px; cursor: pointer;
+  background: none; border: 0; color: var(--onyx-ink-soft, #cbbd9f); font-size: var(--type-caption, 12px);
+  letter-spacing: 0.12em; text-transform: uppercase;
+}
+.tr-more-body { display: grid; gap: var(--space-2, 8px); justify-items: center; margin-top: var(--space-2, 8px); }
+.tr-ayan { display: flex; align-items: center; gap: 8px; font-size: var(--type-caption, 12px); color: var(--onyx-ink-soft, #cbbd9f); }
+
+/* Why this chord */
+.tr-why { max-width: 520px; margin: 0 auto; text-align: center; }
+.tr-why-says { font-family: var(--font-voice); font-size: var(--type-title, 20px); line-height: 1.4; color: var(--onyx-ink-bright, #fbf3e2); margin: 8px 0 14px; }
+.tr-why-voices { list-style: none; margin: 0 0 var(--space-3, 12px); padding: 0; display: grid; gap: 4px; }
+.tr-why-voice { padding: 8px 10px; border-radius: 8px; background: rgba(120, 108, 200, 0.07); font-size: var(--type-body, 15px); color: var(--onyx-ink-bright, #fbf3e2); }
+.tr-why-voice span { display: block; font-size: var(--type-caption, 12px); color: var(--onyx-ink-soft, #cbbd9f); }
+.tr-why-more { cursor: pointer; margin-top: var(--space-2, 8px); font-size: var(--type-caption, 12px); letter-spacing: 0.12em; text-transform: uppercase; color: var(--onyx-ink-soft, #cbbd9f); }
+.tr-why-more-body { text-align: left; }
