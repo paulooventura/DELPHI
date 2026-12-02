@@ -86,14 +86,37 @@ export function castArtSrcs(system: string, id: string): string[] {
   return full ? [full, primary] : [primary];
 }
 
-/** Full 2:3 card plates (Paulo's set-2 dialect) for non-tarot systems; others use the emblem PNG. */
-const FULL_CARD_ART = new Set(["rune-cast:ru-fehu", "iching-hexagram:ix-1"]);
-
+/**
+ * Full 2:3 card plates in the tarot's night-paper style, drawn from each sign's defining data
+ * (scripts/make_cast_plates.py): every rune stave, all 64 hexagrams, the eight Orisha.
+ */
 export function fullCardArtSrc(system: string, id: string): string | null {
-  if (!FULL_CARD_ART.has(`${system}:${id}`)) return null;
-  if (system === "rune-cast") return `/cast/runes/${id.slice(3)}.webp`;
-  if (system === "iching-hexagram") return `/cast/iching/${id.slice(3).padStart(2, "0")}.webp`;
+  if (system === "rune-cast") {
+    const file = RUNE_FILES[id];
+    return file ? `/cast/runes/${file}.webp` : null;
+  }
+  if (system === "iching-hexagram") {
+    const m = /^ix-(\d+)$/.exec(id);
+    const n = m ? Number(m[1]) : 0;
+    return n >= 1 && n <= 64 ? `/cast/iching/${String(n).padStart(2, "0")}.webp` : null;
+  }
+  if (system === "orisha-cast") {
+    const file = ORISHA_FILES[id];
+    return file ? `/cast/orisha/plate-${file}.webp` : null;
+  }
   return null;
+}
+
+/** The 20 Maya day signs (Imix … Ajaw), plate art ready for a Maya Cast tradition. */
+const MAYA_DAY_FILES = [
+  "imix", "ik", "akbal", "kan", "chikchan", "kimi", "manik", "lamat", "muluk", "ok",
+  "chuen", "eb", "ben", "ix", "men", "kib", "kaban", "etznab", "kawak", "ajaw",
+] as const;
+
+export function mayaPlateSrc(dayIndex: number): string | null {
+  if (!Number.isFinite(dayIndex)) return null;
+  const i = ((Math.trunc(dayIndex) % 20) + 20) % 20;
+  return `/cast/maya/${String(i).padStart(2, "0")}-${MAYA_DAY_FILES[i]}.webp`;
 }
 
 export function isTarotSystem(system: string): boolean {

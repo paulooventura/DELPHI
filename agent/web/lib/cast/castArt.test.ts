@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { castArtSrc, castArtSrcs, coinArtSrc, cowrieArtSrc, isTarotSystem } from "./castArt";
+import {
+  castArtSrc,
+  castArtSrcs,
+  coinArtSrc,
+  cowrieArtSrc,
+  hasFullBleedArt,
+  isTarotSystem,
+  mayaPlateSrc,
+} from "./castArt";
 
 describe("cast art slots", () => {
   it("maps majors, runes, orisha, and coins", () => {
@@ -28,5 +36,19 @@ describe("cast art slots", () => {
   it("flags tarot systems for full-bleed faces", () => {
     expect(isTarotSystem("tarot-minor")).toBe(true);
     expect(isTarotSystem("rune-cast")).toBe(false);
+  });
+
+  it("gives every rune, hexagram and Orisha its full plate, emblem as fallback", () => {
+    expect(castArtSrcs("rune-cast", "ru-algiz")).toEqual(["/cast/runes/algiz.webp", "/cast/runes/algiz.png"]);
+    expect(castArtSrcs("iching-hexagram", "ix-29")[0]).toBe("/cast/iching/29.webp");
+    expect(castArtSrcs("orisha-cast", "or-oshun")[0]).toBe("/cast/orisha/plate-oshun.webp");
+    for (let n = 1; n <= 64; n += 1) expect(hasFullBleedArt("iching-hexagram", `ix-${n}`)).toBe(true);
+    expect(hasFullBleedArt("iching-hexagram", "ix-65")).toBe(false);
+  });
+
+  it("names the Maya day-sign plates", () => {
+    expect(mayaPlateSrc(0)).toBe("/cast/maya/00-imix.webp");
+    expect(mayaPlateSrc(19)).toBe("/cast/maya/19-ajaw.webp");
+    expect(mayaPlateSrc(-1)).toBe("/cast/maya/19-ajaw.webp");
   });
 });
