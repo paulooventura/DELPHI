@@ -34,6 +34,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/studies", destination: "/portal.html" },
       { source: "/tonal", destination: "/portal.html" },
+      { source: "/agon", destination: "/portal.html" },
       { source: "/portal", destination: "/portal.html" },
     ];
   },

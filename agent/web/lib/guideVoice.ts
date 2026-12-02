@@ -183,12 +183,14 @@ function playGuideClip(buffer: AudioBuffer, id: string): boolean {
     fadeIn("media", 180, 1);
     duck("bed", GUIDE_DUCK_DB, 300);
     duck("splash", GUIDE_DUCK_DB, 300);
+    duck("chord", GUIDE_DUCK_DB, 300);
     source.onended = () => {
       if (activeClip === source) activeClip = null;
       stopProgress();
       fadeOut("media", 420);
       unduck("bed", 420);
       unduck("splash", 420);
+    unduck("chord", 420);
     };
     activeClip = source;
     source.start(0);
@@ -199,6 +201,7 @@ function playGuideClip(buffer: AudioBuffer, id: string): boolean {
     fadeOut("media", 240);
     unduck("bed", 240);
     unduck("splash", 240);
+    unduck("chord", 240);
     return false;
   }
 }
@@ -255,6 +258,7 @@ export function stopGuideVoice(): void {
   fadeOut("media", 240);
   unduck("bed", 240);
   unduck("splash", 240);
+    unduck("chord", 240);
 }
 
 /**
@@ -280,11 +284,13 @@ export function speakGuide(text: string, id: string | null = null): boolean {
       stopProgress();
       unduck("bed", 400);
       unduck("splash", 400);
+    unduck("chord", 400);
     };
     line.onend = release;
     line.onerror = release;
     duck("bed", GUIDE_DUCK_DB, 300);
     duck("splash", GUIDE_DUCK_DB, 300);
+    duck("chord", GUIDE_DUCK_DB, 300);
     window.speechSynthesis.speak(line);
     const spoken = normalizeGuideText(text);
     // Device voices have no shared clock: pace the transcript at ~145 words/minute.
@@ -294,6 +300,7 @@ export function speakGuide(text: string, id: string | null = null): boolean {
   } catch {
     unduck("bed", 240);
     unduck("splash", 240);
+    unduck("chord", 240);
     return false;
   }
 }

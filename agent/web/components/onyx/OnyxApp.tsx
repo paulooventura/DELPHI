@@ -36,7 +36,8 @@ import { byId } from "../../lib/lore/qualia";
 import { omphalosTourScript, pilgrimGateCta, takeOmphalosHomeTour } from "../../lib/lore/pilgrimGuide";
 import { demoChamberById, takeDemoGate, type DemoChamberId } from "../../lib/lore/demoGuides";
 import { speakGuide } from "../../lib/guideVoice";
-import { requestPilgrimGuideReplay } from "../../lib/openingSequence";
+import { clearPronaosReplay, pronaosReplayWanted, requestPilgrimGuideReplay } from "../../lib/openingSequence";
+import { ensureLaunchEpoch } from "../../lib/launchSession";
 import type { RingSelectHandler } from "../CosmicClockWheel";
 import type { LiveAttitude } from "../CelestialSkyView";
 import { AtlasPanel } from "../AtlasPanel";
@@ -59,6 +60,8 @@ import { OnyxOrrery } from "./OnyxOrrery";
 import { OnyxStarfield } from "./OnyxStarfield";
 import { DeviceAccessGate } from "./DeviceAccessGate";
 import { TreasurySheet, type TreasuryPick } from "./TreasurySheet";
+import { StoreGateSheet } from "./StoreGateSheet";
+import { chamberOpen, storeGateState } from "../../lib/store/storeGate";
 import { OnyxPronaos, hasBeenWelcomed, markWelcomed } from "./OnyxPronaos";
 import { ChamberHeader, ChamberNavContext, type ChamberDoor, type ChamberNav, type CompassLit } from "./ChamberHeader";
 import { trackEvent, trackScreen } from "../../lib/telemetry/client";
@@ -328,9 +331,20 @@ export function OnyxApp({
   /** Re-arm Web Audio after Allow / when entering Heliodrome. */
   onArmAudio?: () => void;
 }) {
-  const [mode, setModeState] = useState<OnyxMode>(modeFromSearch);
+  const [mode, setModeState] = useState<OnyxMode>(() => {
+    const start = modeFromSearch();
+    return chamberOpen(start) ? start : "home";
+  });
+  /** Store gate (off unless STORE_GATE.enabled / ?gate=1): a locked chamber opens this sheet. */
+  const [gateOpen, setGateOpen] = useState(false);
+  const locked = (target: OnyxMode | "studies") => {
+    if (chamberOpen(target)) return false;
+    setGateOpen(true);
+    return true;
+  };
   const setMode = (next: OnyxMode) => {
     if (next === mode) return;
+    if (locked(next)) return;
     setModeState(next);
     pushMode(next);
   };
@@ -348,12 +362,13 @@ export function OnyxApp({
   /** The opening ran in this load, so the gate holds on the cake's last frame. */
   const [openingPlayed, setOpeningPlayed] = useState(false);
   /** First-run welcome over the live home; once per device (localStorage pm-welcomed). */
-  const [pronaosOpen, setPronaosOpen] = useState(() => !hasBeenWelcomed());
+  const [pronaosOpen, setPronaosOpen] = useState(() => !hasBeenWelcomed() || pronaosReplayWanted());
   /** Set while history unwinds to the Omphalos entry; popstate then pushes this mode. */
   const pendingJump = useRef<OnyxMode | null>(null);
   /** Sideways jumps unwind to home first, so Back from the new chamber always names its real parent. */
   const travel = (target: OnyxMode) => {
     if (target === mode) return;
+    if (locked(target)) return;
     const s = readHistoryState();
     if (!s || s.depth === 0) {
       setModeState(target);
@@ -373,6 +388,7 @@ export function OnyxApp({
   const [homeSnap, setHomeSnap] = useState<MomentSnapshot | null>(null);
   /** Aether plate — once per tab session, first time we open the sky map. */
   const [skyIntro, setSkyIntro] = useState(() => {
+    ensureLaunchEpoch();
     try {
       return sessionStorage.getItem("delphi-sky-intro-seen") !== "1";
     } catch {
@@ -381,6 +397,7 @@ export function OnyxApp({
   });
   /** Agon film — once per tab session, first time we open Show Thyself. */
   const [agonIntro, setAgonIntro] = useState(() => {
+    ensureLaunchEpoch();
     try {
       return sessionStorage.getItem("delphi-agon-intro-seen") !== "1";
     } catch {
@@ -392,6 +409,7 @@ export function OnyxApp({
   const [demoGate, setDemoGate] = useState<DemoChamberId | null>(null);
   /** Psyche film — once per tab session, first intentional open of You. */
   const [youIntro, setYouIntro] = useState(() => {
+    ensureLaunchEpoch();
     try {
       return sessionStorage.getItem("delphi-you-intro-seen") !== "1";
     } catch {
@@ -405,6 +423,7 @@ export function OnyxApp({
   const [vaultEpoch, setVaultEpoch] = useState(0);
 
   const openStudies = () => {
+    if (locked("studies")) return;
     window.location.href = "/studies";
   };
   const openTonal = () => {
@@ -495,19 +514,6 @@ export function OnyxApp({
   const homeReady = bootReady && !showAccessGate && !showSplash;
   void onRingSelect;
 
-  // Post-intro: once the pilgrim is inside the Omphalos room, the narrator keeps
-  // guiding — where every chamber sits, in the compass's own words.
-  const omphalosTourSpokenRef = useRef(false);
-  useEffect(() => {
-    if (!homeReady || mode !== "home") return;
-    if (!takeOmphalosHomeTour()) return;
-    if (omphalosTourSpokenRef.current) return;
-    omphalosTourSpokenRef.current = true;
-    const script = omphalosTourScript();
-    if (!script) return;
-    void speakGuide(script, "omphalos.tour");
-  }, [homeReady, mode]);
-
   useEffect(() => {
     if (!bootReady) return;
     trackScreen(showSplash ? "splash" : showAccessGate ? "gate" : TRACK_SCREEN[mode]);
@@ -515,7 +521,9 @@ export function OnyxApp({
 
   // Snapshot locks when home opens or when the user returns — not on the clock tick.
   useEffect(() => {
-    if (!homeReady || mode !== "home") return;
+    if (!homeReady) return;
+    // Home locks a fresh reading; a chamber opened directly (Why this chord) needs one too.
+    if (mode !== "home" && homeSnap) return;
     const jd = jdFromDate(new Date());
     const resolved = resolveMoment(jd, lat, lon);
     setHomeSnap(takeSnapshot(resolved.entries, lat, lon));
@@ -990,11 +998,7 @@ export function OnyxApp({
   }
 
   const pickTreasury = (id: TreasuryPick) => {
-    if (id === "welcome") {
-      setPronaosOpen(true);
-      return;
-    }
-    if (id === "pilgrim") {
+    if (id === "welcome" || id === "pilgrim") {
       requestPilgrimGuideReplay();
       window.location.assign("/");
       return;
@@ -1036,10 +1040,18 @@ export function OnyxApp({
     <>
       {homeScreen}
       {mode === "tools" && <TreasurySheet onClose={goBack} onPick={pickTreasury} />}
+      {gateOpen && (
+        <StoreGateSheet
+          state={storeGateState()}
+          onClose={() => setGateOpen(false)}
+          onUnlocked={() => setGateOpen(false)}
+        />
+      )}
       {mode === "home" && homeReady && pronaosOpen && (
         <OnyxPronaos
           onDone={meet => {
             markWelcomed();
+            clearPronaosReplay();
             setPronaosOpen(false);
             if (meet) openYou(false);
           }}

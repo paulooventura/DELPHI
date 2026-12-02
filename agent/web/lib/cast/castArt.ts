@@ -95,7 +95,19 @@ export function castArtSrcs(system: string, id: string): string[] {
     return file ? [`/cast/tarot/orisha/${file}.webp`] : [];
   }
   const primary = castArtSrc(system, id);
-  return primary ? [primary] : [];
+  if (!primary) return [];
+  const full = fullCardArtSrc(system, id);
+  return full ? [full, primary] : [primary];
+}
+
+/** Full 2:3 card plates (Paulo's set-2 dialect) for non-tarot systems; others use the emblem PNG. */
+const FULL_CARD_ART = new Set(["rune-cast:ru-fehu", "iching-hexagram:ix-1"]);
+
+export function fullCardArtSrc(system: string, id: string): string | null {
+  if (!FULL_CARD_ART.has(`${system}:${id}`)) return null;
+  if (system === "rune-cast") return `/cast/runes/${id.slice(3)}.webp`;
+  if (system === "iching-hexagram") return `/cast/iching/${id.slice(3).padStart(2, "0")}.webp`;
+  return null;
 }
 
 export function isTarotSystem(system: string): boolean {
@@ -107,6 +119,11 @@ export function isTarotSystem(system: string): boolean {
     system === "tarot-iching" ||
     system === "tarot-orisha"
   );
+}
+
+/** True when this entry has a full-bleed card plate (all tarot, plus set-2 plates). */
+export function hasFullBleedArt(system: string, id: string): boolean {
+  return isTarotSystem(system) || fullCardArtSrc(system, id) !== null;
 }
 
 export function castArtSrc(system: string, id: string): string | null {

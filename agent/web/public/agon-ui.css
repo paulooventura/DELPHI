@@ -1,0 +1,63 @@
+/* Agon: the app's own material (onyx tokens, Bodoni / Manrope / Geist Mono, violet catch-light, gemstone artwork)
+   plus the standalone /agon page (html.agon-solo). Loaded by portal.html after the main styles. */
+:root{
+  --ag-base:#070709;--ag-void:#030304;--ag-lit:#15141d;--ag-light:#8a7bff;--ag-light-core:#a99cff;
+  --ag-edge:rgba(140,124,255,.20);--ag-edge-bright:rgba(140,124,255,.40);
+  --ag-ink-bright:#eeecfb;--ag-ink:#d3d0e2;--ag-ink-soft:#8f8ca3;
+}
+/* ground: a pool of violet light in the stone, same as the app */
+#screen-tonal{background:radial-gradient(140% 100% at 50% -10%,var(--ag-lit) 0%,var(--ag-base) 55%,var(--ag-void) 100%)}
+#screen-tonal .kicker,#screen-tonal .ttagline{color:var(--ag-light-core)}
+#screen-tonal h1.ttitle{color:var(--ag-ink-bright)}
+#screen-tonal .tsub{color:var(--ag-ink)}
+
+/* the four enrol boxes: glass with the gemstone showing through */
+#screen-tonal .evccard{
+  position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;
+  background:
+    linear-gradient(180deg,rgba(7,7,9,.42) 0%,rgba(7,7,9,.78) 62%,rgba(3,3,4,.92) 100%),
+    radial-gradient(120% 90% at 20% 0%,rgba(138,123,255,.38),transparent 60%),
+    url("/allow-access-gem.jpg") center 35%/cover!important;
+  box-shadow:inset 0 1px 1px rgba(160,146,255,.34),inset 0 0 0 1px var(--ag-edge-bright),inset 0 -14px 30px rgba(0,0,0,.55),0 10px 26px rgba(0,0,0,.4)!important;
+  color:var(--ag-ink-bright);
+}
+#screen-tonal .evccard h4{font-family:"Bodoni Moda",serif;font-weight:500;font-size:1.15rem;letter-spacing:.01em}
+#screen-tonal .evccard p{color:var(--ag-ink)}
+
+/* share button */
+.agshare{display:flex;flex-direction:column;align-items:center;gap:6px;margin:6px 0 0}
+#screen-tonal .agsharebtn{
+  font:600 12px/1 "Geist Mono",ui-monospace,monospace;letter-spacing:.2em;text-transform:uppercase;color:var(--ag-ink-bright);
+  min-height:44px;padding:0 22px;cursor:pointer;--cut:8px;
+}
+#screen-tonal .agsharebtn.done{filter:brightness(1.3)}
+.agsharehint{font:400 11px/1.2 "Geist Mono",ui-monospace,monospace;letter-spacing:.08em;color:var(--ag-ink-soft)}
+
+/* ---- /agon: standalone, centred, one screen ---- */
+html.agon-solo .backhome,html.agon-solo .pmhead-right{display:none!important}
+html.agon-solo .screen-mast{padding:0 16px}
+html.agon-solo .screen-mast-sub{display:inline}
+html.agon-solo #agcrumbs,html.agon-solo .agforkmore{display:none!important}
+html.agon-solo #screen-tonal{overflow-y:auto;-webkit-overflow-scrolling:touch}
+html.agon-solo #tonal-root{min-height:calc(100dvh - 68px);display:flex;align-items:center;justify-content:center}
+html.agon-solo #tonal-root .twrap{width:100%;max-width:960px;margin:0 auto;padding:4px 16px max(28px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center}
+html.agon-solo #tonal-root .tfork{width:100%;display:flex;flex-direction:column;align-items:center;text-align:center}
+html.agon-solo .agenrollfirst{width:100%;margin:22px auto 16px}
+html.agon-solo .agshare{margin-top:2px}
+@media (max-width:520px){
+  html.agon-solo #tonal-root{align-items:flex-start}
+  html.agon-solo .screen-mast-sub{display:none}
+  html.agon-solo #tonal-root .tfork{padding-top:6px}
+  html.agon-solo #screen-tonal h1.ttitle{font-size:40px}
+}
+@media (max-height:520px) and (orientation:landscape){
+  html.agon-solo #screen-tonal .evccard p{display:none}
+  html.agon-solo .agenrollfirst{margin:10px auto 8px;grid-template-columns:repeat(4,1fr);gap:8px}
+  html.agon-solo #screen-tonal .evccard{padding:10px}
+  html.agon-solo #screen-tonal h1.ttitle{font-size:32px}
+  html.agon-solo #screen-tonal .ttagline{margin-top:2px}
+  html.agon-solo #screen-tonal .tsub{margin-top:4px;font-size:12px}
+  html.agon-solo #tonal-root{min-height:calc(100dvh - 54px)}
+  html.agon-solo .agsharehint{display:none}
+}
+.agpriv{font:400 11px/1 "Geist Mono",ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--ag-ink-soft);text-decoration:underline;text-underline-offset:3px;margin-top:6px}

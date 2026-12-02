@@ -67,10 +67,33 @@ export function markPilgrimGuideSeen(): void {
   }
 }
 
-/** About → "Walk the pilgrim's way again": the next opening in this tab shows the guide. */
+const PRONAOS_REPLAY_KEY = "pneuma-pronaos-replay";
+
+/**
+ * About / Treasury → "Walk the pilgrim's way again": the next opening in this tab shows the
+ * guided films, then the narrated Pronaos over the Omphalos — the whole new-pilgrim walk.
+ */
 export function requestPilgrimGuideReplay(): void {
   try {
     sessionStorage.setItem(PILGRIM_REPLAY_KEY, "1");
+    sessionStorage.setItem(PRONAOS_REPLAY_KEY, "1");
+  } catch {
+    /* private mode */
+  }
+}
+
+/** A replay asked for the Pronaos too (cleared when the Pronaos closes). */
+export function pronaosReplayWanted(): boolean {
+  try {
+    return sessionStorage.getItem(PRONAOS_REPLAY_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function clearPronaosReplay(): void {
+  try {
+    sessionStorage.removeItem(PRONAOS_REPLAY_KEY);
   } catch {
     /* private mode */
   }

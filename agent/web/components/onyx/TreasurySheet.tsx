@@ -2,6 +2,7 @@
 
 import { PmDialog } from "./PmDialog";
 
+// "time", "oracle" and "welcome" stay in the union for callers; they are no longer listed.
 export type TreasuryPick =
   | "atlas"
   | "time"
@@ -13,21 +14,18 @@ export type TreasuryPick =
   | "pilgrim";
 
 const ITEMS: { id: TreasuryPick; name: string; note: string }[] = [
-  { id: "atlas", name: "Atlas", note: "World cycle calendars, side by side" },
-  { id: "time", name: "Time units", note: "Helek · ghaṭi · kè · .beat" },
+  { id: "atlas", name: "Atlas", note: "World calendars and time units, in one place" },
   { id: "senses", name: "Senses", note: "What your device can feel right now" },
   { id: "decompose", name: "Why this chord", note: "What the moment is made of" },
   { id: "about", name: "About", note: "How we know what we show, and your privacy" },
-  { id: "oracle", name: "Oracle", note: "The maker's links" },
   {
     id: "pilgrim",
     name: "Walk the pilgrim's way again",
-    note: "Emerald gem · Pythia's voice · the four films",
+    note: "The four films with the Pythia's voice, then the Omphalos tour",
   },
-  { id: "welcome", name: "Replay the welcome", note: "The Pronaos, from the top" },
 ];
 
-/** Treasury — the secondary tools, in the shared dialog over the Omphalos. */
+/** Treasury: the secondary tools, in the shared dialog over the Omphalos. */
 export function TreasurySheet({ onClose, onPick }: { onClose: () => void; onPick: (id: TreasuryPick) => void }) {
   return (
     <PmDialog title="Treasury" size="m" onClose={onClose} closeLabel="Back to the Omphalos">

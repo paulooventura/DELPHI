@@ -1,0 +1,60 @@
+/* Orrery (mode=sky): controls fold into one small translucent dock so the sky is the picture. */
+
+/* Closed dock: two small round buttons, bottom right, faint until touched. */
+.onyx-orr > .onyx-orr-mini {
+  position: absolute; z-index: 3; right: 10px;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  display: flex; gap: 2px; padding: 2px;
+  border-radius: 22px;
+  background: rgba(6, 6, 12, 0.28);
+  opacity: 0.4;
+  transition: opacity 180ms ease;
+}
+.onyx-orr > .onyx-orr-mini:hover,
+.onyx-orr > .onyx-orr-mini:focus-within { opacity: 0.95; }
+.onyx-orr > .onyx-orr-mini[data-open="true"] { opacity: 0; pointer-events: none; }
+.onyx-orr-mini-btn {
+  /* 40px touch target, 16px glyph */
+  width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 50%; background: transparent; color: var(--onyx-ink-soft, #c8c6dc);
+  cursor: pointer; padding: 0;
+}
+.onyx-orr-mini-btn:hover { background: rgba(120, 108, 200, 0.18); }
+.onyx-orr-mini-btn:focus-visible,
+.onyx-orr-dock-close:focus-visible { outline: 1.5px solid var(--onyx-edge-bright, #b4a8ff); outline-offset: 1px; }
+
+/* The panel becomes the expanded dock: a translucent sheet that slides up on demand. */
+.onyx-orr > .onyx-orr-panel.onyx-orr-dock {
+  left: auto; right: 0; width: min(100%, 440px);
+  max-height: 68vh; max-height: 68dvh; overflow-y: auto; overscroll-behavior: contain;
+  border-radius: 14px 0 0 0;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: rgba(6, 6, 14, 0.8);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  transform: translateY(calc(100% + 24px)); visibility: hidden;
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 220ms;
+}
+.onyx-orr > .onyx-orr-panel.onyx-orr-dock.is-open {
+  transform: none; visibility: visible; transition-delay: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .onyx-orr > .onyx-orr-panel.onyx-orr-dock { transition: none; }
+}
+@media (max-width: 520px) {
+  .onyx-orr > .onyx-orr-panel.onyx-orr-dock { width: 100%; border-radius: 14px 14px 0 0; }
+}
+.onyx-orr-dock-close {
+  align-self: center; width: 56px; height: 40px; margin: -6px 0 -4px; border: 0; background: transparent;
+  color: var(--onyx-ink-soft, #c8c6dc); opacity: 0.7; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.onyx-orr-dock-close:hover { opacity: 1; }
+/* Expanded controls: comfortable touch targets. */
+.onyx-orr-dock .onyx-orr-chip { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; }
+.onyx-orr-dock .onyx-orr-find input { min-height: 40px; }
+
+/* Header: present but quiet until touched. */
+.onyx-orr > .onyx-orr-head { opacity: 0.55; transition: opacity 180ms ease; }
+.onyx-orr > .onyx-orr-head:hover,
+.onyx-orr > .onyx-orr-head:focus-within { opacity: 1; }
+.onyx-orr > .onyx-orr-head .onyx-orr-chip { background: rgba(6, 6, 10, 0.25); }

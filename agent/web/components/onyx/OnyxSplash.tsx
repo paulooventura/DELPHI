@@ -142,6 +142,9 @@ export function OnyxSplash({
   const audioCache = useRef<Map<string, AudioBuffer>>(new Map());
   const holdTimer = useRef<number | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  /** The outgoing film's last frame, held under the next film while it fades in. */
+  const ghostRef = useRef<HTMLCanvasElement | null>(null);
+  const [ghostOn, setGhostOn] = useState(false);
   const fileBedRef = useRef<HTMLAudioElement | null>(null);
   /** Invalidates stale load/play/audio handlers. */
   const sessionRef = useRef(0);
@@ -379,7 +382,28 @@ export function OnyxSplash({
     dryGainRef.current = dry;
   };
 
-  /** Fade through black between films: veil first, then the swap, then veil away. */
+  /** Copy the film's current frame onto the ghost canvas; false when there is no frame. */
+  const holdGhostFrame = (): boolean => {
+    const v = videoRef.current;
+    const c = ghostRef.current;
+    if (!v || !c || v.readyState < 2 || !v.videoWidth || !v.videoHeight) return false;
+    try {
+      c.width = v.videoWidth;
+      c.height = v.videoHeight;
+      const g = c.getContext("2d");
+      if (!g) return false;
+      g.drawImage(v, 0, 0, c.width, c.height);
+      setGhostOn(true);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  /**
+   * Crossfade between films: the outgoing last frame stays under the next film while it
+   * fades in. Without a frame to hold (first film, a jump to the cake), fade through black.
+   */
   const goToClip = (idx: number, endOnLoad = false, immediate = false) => {
     if (entered.current || idx < 0 || idx >= CLIPS.length) return;
     const clip = CLIPS[idx];
@@ -396,9 +420,10 @@ export function OnyxSplash({
           stallTimer.current = null;
           if (sessionRef.current === session && !entered.current) clipFinished();
         }, STALL_MS);
+    const crossfade = !immediate && !endOnLoad && holdGhostFrame();
     clipIdxRef.current = idx;
     setClipIdx(idx);
-    setVeilOn(true);
+    if (!crossfade) setVeilOn(true);
     setVideoReady(false);
     guardUntil.current = Date.now() + UNLOCK_GUARD_MS;
 
@@ -407,7 +432,7 @@ export function OnyxSplash({
       setFilmSrc(`${clip.video}&i=${idx}&s=${session}`);
       setVideoKey(k => k + 1);
     };
-    if (immediate) swap();
+    if (immediate || crossfade) swap();
     else window.setTimeout(swap, 420); // the veil is well up before the picture changes
   };
 
@@ -775,6 +800,13 @@ export function OnyxSplash({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // The next film has faded in over the held frame: let the ghost go.
+  useEffect(() => {
+    if (!ghostOn || !videoReady) return;
+    const t = window.setTimeout(() => setGhostOn(false), 1100);
+    return () => window.clearTimeout(t);
+  }, [ghostOn, videoReady]);
+
   useEffect(() => {
     if (atEnd && !veilOn) enterRef.current?.focus({ preventScroll: true });
   }, [atEnd, veilOn]);
@@ -841,6 +873,7 @@ export function OnyxSplash({
     >
       <div className="onyx-device onyx-splash-only">
         <div className="onyx-film onyx-film-graded">
+          <canvas ref={ghostRef} className={`onyx-film-ghost${ghostOn ? " on" : ""}`} aria-hidden />
           <video
             key={unlocked ? `clip-${clipIdx}-${videoKey}` : "preview"}
             ref={videoRef}

@@ -125,7 +125,7 @@ type Sel =
   | { kind: "moon" }
   | { kind: "quake"; i: number };
 /** Each night step's fill; stacked over every step, deep night ≈ 0.62. */
-const NIGHT_STEP_OPACITY = 1 - Math.pow(0.38, 1 / NIGHT_STEPS.length);
+const NIGHT_STEP_OPACITY = 1 - Math.pow(0.58, 1 / NIGHT_STEPS.length);
 const NIGHT_EVERY_MS = 60_000;
 type WreckSet = { fetchedAt: string; source: string; cats: string[]; rows: Array<[number, number, number, number | null, number | null, string, number | null]> };
 /** [label, value, dimmed]: dimmed rows are shown greyed as unsure. */
@@ -388,12 +388,43 @@ export default function EarthMap({
           id: "seafloor",
           type: "raster",
           source: "seafloor",
-          paint: { "raster-saturation": -0.85, "raster-brightness-max": 0.42, "raster-contrast": 0.18, "raster-opacity": 0.85 },
+          paint: { "raster-saturation": -0.5, "raster-brightness-min": 0.08, "raster-brightness-max": 0.8, "raster-contrast": 0.3, "raster-opacity": 0.9 },
         },
         "water",
       );
-      map.setPaintProperty("water", "fill-color", "rgb(8, 22, 52)");
-      map.setPaintProperty("water", "fill-opacity", 0.55);
+      map.setPaintProperty("water", "fill-color", "rgb(16, 46, 92)");
+      map.setPaintProperty("water", "fill-opacity", 0.7);
+      // Brightened night palette: the stock "dark" style is near-black (land rgb 12), so sea, land,
+      // coasts and borders barely read. Lift each in the same cool indigo family.
+      const lift = (id: string, prop: string, value: string | number) => {
+        if (map.getLayer(id)) map.setPaintProperty(id, prop, value);
+      };
+      lift("background", "background-color", "rgb(44, 54, 84)");
+      lift("landcover_wood", "fill-color", "rgb(48, 74, 78)");
+      lift("landuse_park", "fill-color", "rgb(48, 74, 78)");
+      lift("landuse_residential", "fill-color", "rgb(58, 66, 98)");
+      lift("landcover_glacier", "fill-color", "rgb(196, 208, 236)");
+      lift("landcover_ice_shelf", "fill-color", "rgb(150, 164, 200)");
+      lift("boundary_state", "line-color", "rgb(112, 124, 170)");
+      lift("boundary_country_z0-4", "line-color", "rgb(168, 180, 224)");
+      lift("boundary_country_z5-", "line-color", "rgb(168, 180, 224)");
+      lift("waterway", "line-color", "rgb(16, 46, 92)");
+      lift("highway_minor", "line-color", "#4a5576");
+      lift("highway_major_inner", "line-color", "#5a6688");
+      lift("highway_major_subtle", "line-color", "#6a7698");
+      const waterSource = (map.getStyle().layers.find(l => l.id === "water") as { source?: string } | undefined)?.source;
+      if (waterSource) {
+        map.addLayer(
+          {
+            id: "coast-line",
+            type: "line",
+            source: waterSource,
+            "source-layer": "water",
+            paint: { "line-color": "rgb(150, 190, 255)", "line-opacity": 0.6, "line-width": ["interpolate", ["linear"], ["zoom"], 0, 0.6, 8, 1.2, 14, 1.8] },
+          },
+          firstSymbol,
+        );
+      }
 
       const empty = fc([]);
       map.addSource("night", { type: "geojson", data: empty });
@@ -680,7 +711,7 @@ export default function EarthMap({
       for (const id of ["planes", "plane-labels", "trails"]) map.setLayoutProperty(id, "visibility", vis(L.aircraft && today));
       for (const id of ["sat-footprints", "sat-footprint-edge", "sat-tracks", "sat-points", "sat-names"]) map.setLayoutProperty(id, "visibility", vis(L.satellites && today));
       map.setLayoutProperty("seafloor", "visibility", vis(L.seafloor && today));
-      map.setPaintProperty("water", "fill-opacity", L.seafloor ? 0.55 : 1);
+      map.setPaintProperty("water", "fill-opacity", L.seafloor ? 0.55 : 0.85);
       for (const id of ["wrecks", "wreck-names"]) map.setLayoutProperty(id, "visibility", vis(L.wrecks && today));
       for (const b of baseLabels) if (map.getLayer(b.id)) map.setLayoutProperty(b.id, "visibility", deep ? "none" : b.vis);
       if (L.wrecks && !wrecksRef.current) loadWrecks();

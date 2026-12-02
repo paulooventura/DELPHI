@@ -43,11 +43,14 @@ import {
 import { audibleHeliodromeLanes } from "../lib/heliodromeLaneVoice";
 import { computeOrreryState } from "../lib/lore/orreryLanes";
 import { HOME_LAT, HOME_LON } from "../lib/observerHome";
-import { AUDIO_BUS } from "../lib/audioBus";
+import { AUDIO_BUS, holdDuck } from "../lib/audioBus";
 import { hasAccessThisSession } from "../lib/deviceAccess";
 import { startOmphalosBed, stopOmphalosBed } from "../lib/omphalosBed";
 
 export type ClockObserver = { lat: number; lon: number };
+
+/** The NOW-Chord sits this far under the opening films' own beds, then rises at the home. */
+const OPENING_CHORD_DUCK_DB = 6;
 
 /** Allow access granted in this tab, or a Chorus embed (no gate there). */
 function soundAllowedThisSession(): boolean {
@@ -139,8 +142,28 @@ export function useClockSfx(
       const t = ev.target as HTMLElement | null;
       if (t?.closest?.(".onyx-stone-track")) return;
       if (document.visibilityState === "hidden") return;
-      // Sound starts at Allow access (page.tsx arms it there), never on a stray tap.
-      if (!soundAllowedThisSession() || holdRef.current) return;
+      // During the opening films the first tap starts only the Heliodrome NOW-Chord, under
+      // the film beds, so one voice runs from app open through every splash and chamber.
+      // Ticks, marks and the home bed still wait for the home (page.tsx arms them there).
+      if (holdRef.current) {
+        if (!enabledRef.current) return;
+        window.removeEventListener("pointerdown", unlock);
+        window.removeEventListener("keydown", unlock);
+        const ctx = getClockAudio();
+        if (!ctx) return;
+        const goChord = () => {
+          if (!alive || !enabledRef.current || document.visibilityState === "hidden") return;
+          unparkClockAudio();
+          unmuteClockAudio();
+          void startHeliodromeChord().then(() => {
+            if (holdRef.current) holdDuck("chord", OPENING_CHORD_DUCK_DB, 400);
+          });
+        };
+        if (ctx.state === "suspended") void ctx.resume().then(goChord).catch(() => {});
+        else goChord();
+        return;
+      }
+      if (!soundAllowedThisSession()) return;
       window.removeEventListener("pointerdown", unlock);
       window.removeEventListener("keydown", unlock);
       // Resume in the gesture turn — do not wait on an outer await first.
@@ -220,7 +243,6 @@ export function useClockSfx(
       // Drive NOW-Chord every frame app-wide (freeze / Aulos duck handled inside tick).
       if (
         enabledRef.current &&
-        !holdRef.current &&
         document.visibilityState !== "hidden" &&
         isHeliodromeChordWanted() &&
         getClockAudio()?.state === "running"
@@ -294,6 +316,11 @@ export function useClockSfx(
       // right after Allow access. Mute only when enabled flips off (above).
     };
   }, [enabled]);
+
+  // The opening ended: the chord rises from under the film beds to its full level.
+  useEffect(() => {
+    if (!hold) holdDuck("chord", 0, 1200);
+  }, [hold]);
 
   const enable = useCallback(() => {
     const ctx = getClockAudio();
