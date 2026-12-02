@@ -299,7 +299,8 @@ export function OnyxOrrery({
 
         const first = Math.floor((-startX - cellW) / cellW);
         const last = Math.ceil((w - startX) / cellW) + 1;
-        const underLine = mod(Math.floor((nowX - startX) / cellW), n);
+        const underK = Math.floor((nowX - startX) / cellW);
+        const underLine = mod(underK, n);
         const centerOnly = CENTER_ONLY.has(lane.id);
         const gemH = Math.max(2, laneH - gemPadY * 2);
 
@@ -323,7 +324,9 @@ export function OnyxOrrery({
             const x = startX + k * cellW;
             if (x + cellW < 0 || x > w) continue;
             const cell = lane.cells[ci]!;
-            const atNow = ci === underLine;
+            // Only the one box physically under the now-line is lit; short repeating
+            // lanes (Prāṇa = 6 cells) otherwise light every repeat across the row.
+            const atNow = k === underK;
 
             if (isMs) {
               drawGemCell(ctx, x + 2, y0 + gemPadY, cellW - 4, gemH, lane.speedT, true, true);

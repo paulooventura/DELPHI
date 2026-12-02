@@ -75,6 +75,7 @@ import { PneumaWhen } from "./PneumaWhen";
 import { createOrreryGl, type OrreryGl } from "./orreryGl";
 import { pulseHaptic } from "../../lib/haptics";
 import { OrreryShellTools } from "./OrreryShellTools";
+import "./sky-dec2.css";
 import { createOrreryWhoosh } from "../../lib/orreryWhoosh";
 import type { SatWorkerIn, SatWorkerOut } from "./satWorker";
 import type { MapSat } from "./EarthMap";
@@ -601,6 +602,8 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
   const [starNames, setStarNames] = useState<Array<{ name: string; i: number }>>([]);
   const [layers, setLayers] = useState<Record<LayerId, boolean>>(ALL_LAYERS);
   const [layersOpen, setLayersOpen] = useState(false);
+  // Controls start folded into one small dock so the sky is the main thing.
+  const [dockOpen, setDockOpen] = useState(false);
   const [selected, setSelected] = useState<Sel | null>(null);
   const [measure, setMeasure] = useState<{ on: boolean; a: Sel | null; b: Sel | null }>({ on: false, a: null, b: null });
   const [card, setCard] = useState<Card | null>(null);
@@ -2519,7 +2522,56 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
         </PmPanel>
       ) : null}
 
-      <div className="onyx-orr-panel">
+      <div className="onyx-orr-mini" data-open={dockOpen ? "true" : "false"}>
+        <button
+          type="button"
+          className="onyx-orr-mini-btn"
+          aria-label={playing ? "Pause" : "Play"}
+          title={playing ? "Pause" : "Play"}
+          onClick={() => {
+            if (playing && !galaxy) holdAt(simMsRef.current, "orrery");
+            setPlaying(p => !p);
+          }}
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor">
+            {playing ? <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /> : <path d="M8 5l11 7-11 7z" />}
+          </svg>
+        </button>
+        <button
+          type="button"
+          className="onyx-orr-mini-btn"
+          aria-label="Orrery controls"
+          title="Controls"
+          aria-expanded={dockOpen}
+          aria-controls="onyx-orr-dock"
+          onClick={() => setDockOpen(true)}
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+            <circle cx="16" cy="7" r="2" />
+            <circle cx="8" cy="17" r="2" />
+          </svg>
+        </button>
+      </div>
+      <div
+        id="onyx-orr-dock"
+        className={`onyx-orr-panel onyx-orr-dock${dockOpen ? " is-open" : ""}`}
+        role="region"
+        aria-label="Orrery controls"
+        aria-hidden={!dockOpen}
+        inert={!dockOpen}
+        onKeyDown={e => {
+          if (e.key === "Escape" && dockOpen) {
+            e.stopPropagation();
+            setDockOpen(false);
+          }
+        }}
+      >
+        <button type="button" className="onyx-orr-dock-close" onClick={() => setDockOpen(false)} aria-label="Hide controls">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
         <div className="onyx-orr-row onyx-orr-tools">
           <button
             type="button"
