@@ -1,0 +1,152 @@
+"""Cut the Pythia guide clips (Kokoro-82M ONNX q8, af_bella) for Pneuma Mundi.
+
+Settings follow HOMEBASE/staging/delphi/PYTHIA-VOICE.md section 6.3, with one fix (Dec 2 2026):
+IPA overrides carry the stress mark on the vowel (dˈɛlfI), the way misaki writes its own words.
+A stress mark at the start of a word (ˈdɛlfI) was voiced as a schwa: "a Delphi", "a Pythia".
+
+usage: python make_guide_voice.py <out_dir> [id ...]
+"""
+import json, os, re, subprocess, sys, difflib
+import numpy as np, soundfile as sf, onnxruntime as ort
+from misaki import en
+
+M = r"I:/PVP/homebase-index/models/kokoro-onnx"
+SR = 24000
+SPEED = 0.92
+GAP = 0.70
+POST = ("asetrate=24000*0.917004,aresample=24000,atempo=1.090508,highpass=f=75,"
+        "bass=g=2.5:f=140:w=0.7,equalizer=f=6500:t=q:w=1.2:g=-2.0,"
+        "acompressor=threshold=-22dB:ratio=2.5:attack=20:release=180:knee=6")
+
+IPA = {
+    "Delphi": "dˈɛlfI", "Parnassus": "pɑɹnˈæsəs", "Pneuma": "nˈumə", "Castalian": "kæstˈAliən",
+    "Pythia": "pˈɪθiə", "pelanos": "pˈɛlənɑs", "Aether": "ˈiθəɹ", "Heliodrome": "hˈiliədɹˌOm",
+    "Mouseion": "mjuzˈiən", "Agon": "ˈæɡɑn", "Psyche": "sˈIki", "Omphalos": "ˈɑmfəlɑs",
+}
+
+# id -> list of segments (each spoken with GAP silence between). Displayed text = " ".join(segments).
+LINES = {
+    "guide.01.pythia": [
+        "Arriving at Delphi.",
+        "Pilgrims travelled for days, by road or by sea, to reach Delphi on the slopes of Parnassus. The oracle spoke only on set days, it's said once a month, so many waited their turn.",
+        "You've arrived too: Pneuma is a living map of the sky and of time.",
+    ],
+    "guide.02.pythia": [
+        "The Castalian spring.",
+        "Before going up, pilgrims purified themselves at the Castalian spring, washing their hands and hair. It's said the Pythia bathed there too before she spoke.",
+        "Pause here. A clear mind and one honest question are all you need to bring.",
+    ],
+    "guide.03.pythia": [
+        "The Sacred Way.",
+        "The Sacred Way wound uphill past treasuries and gifts from many cities to the temple of Apollo. At its entrance was carved: Know thyself.",
+        "Pneuma's chambers line your way: Aether's sky, Heliodrome's clock, Mouseion's learning, Agon's gathering, and Psyche, your own chart, kept on this device.",
+    ],
+    "guide.04.pythia": [
+        "The offering.",
+        "To consult the oracle, pilgrims offered a sacred cake, the pelanos, at the altar as their fee. A goat was sprinkled with cold water; if it trembled, the day was right and the question could be asked.",
+        "Here you bring attention and a question, nothing more. A Cast reading is a mirror to reflect with, not a prediction.",
+    ],
+    "pronaos.1.pythia": [
+        "This is the Omphalos, the centre of the world.",
+        "Above it, carved at Delphi: Know thyself.",
+    ],
+    "pronaos.2.pythia": [
+        "The gem is a compass.",
+        "Above, Aether, the living sky. To the right, Heliodrome, the clocks of the world. Below, Agon, the gathering. To the left, Mouseion, the library.",
+        "Hold the gem and drag toward a door, or tap a silver bow.",
+    ],
+    "pronaos.3.pythia": [
+        "Tap the centre to meet yourself.",
+        "Psyche reads who you are. What you enter stays on this device, unless you turn on encrypted backup.",
+    ],
+}
+
+
+def mark(text):
+    for word, ipa in IPA.items():
+        text = re.sub(rf"\b{word}\b", f"[{word}](/{ipa}/)", text)
+    return text
+
+
+def main():
+    out = sys.argv[1]
+    ids = sys.argv[2:] or list(LINES)
+    vocab = json.load(open(f"{M}/base/config.json", encoding="utf-8"))["vocab"]
+    voice = np.fromfile(f"{M}/voices/af_bella.bin", dtype=np.float32).reshape(-1, 1, 256)
+    sess = ort.InferenceSession(f"{M}/onnx/model_quantized.onnx")
+    g2p = en.G2P(trf=False, british=False, fallback=None)
+    from faster_whisper import WhisperModel
+    asr = WhisperModel("base.en", device="cpu", compute_type="int8", local_files_only=True)
+    report = []
+    for lid in ids:
+        segs = LINES[lid]
+        audio = []
+        for i, seg in enumerate(segs):
+            ps, _ = g2p(mark(seg))
+            if "❓" in ps:
+                raise SystemExit(f"{lid}: unknown word in {ps!r}")
+            toks = [vocab[c] for c in ps if c in vocab]
+            assert len(toks) <= 510, (lid, len(toks))
+            ref = voice[len(toks)]
+            wav = sess.run(None, {"input_ids": np.array([[0, *toks, 0]], dtype=np.int64),
+                                  "style": ref, "speed": np.array([SPEED], dtype=np.float32)})[0][0]
+            if i:
+                audio.append(np.zeros(int(GAP * SR), dtype=np.float32))
+            audio.append(wav.astype(np.float32))
+        raw = os.path.join(out, "_raw.wav")
+        sf.write(raw, np.concatenate(audio), SR)
+        stem = lid.replace(".", "-")
+        dst = os.path.join(out, f"{stem}.m4a")
+        # Two-pass loudnorm to -20 LUFS / -1 dBTP: every clip lands at the same level.
+        p1 = subprocess.run(["ffmpeg", "-hide_banner", "-y", "-i", raw, "-af",
+                             POST + ",loudnorm=I=-20:TP=-1.5:LRA=11:print_format=json", "-f", "null", "-"],
+                            capture_output=True, text=True).stderr
+        m = json.loads(p1[p1.rindex("{"):p1.rindex("}") + 1])
+        ln = (f"loudnorm=I=-20:TP=-1.5:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
+              f"measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
+        subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", raw, "-af", POST + "," + ln,
+                        "-ar", "48000", "-ac", "1", "-c:a", "aac", "-b:a", "64k", dst], check=True)
+        chk = subprocess.run(["ffmpeg", "-hide_banner", "-i", dst, "-af", "ebur128=peak=true", "-f", "null", "-"],
+                             capture_output=True, text=True).stderr
+        lufs = re.findall(r"I:\s+(-?[\d.]+) LUFS", chk)[-1]
+        peak = re.findall(r"Peak:\s+(-?[\d.]+) dBFS", chk)[-1]
+        # Word timings: Whisper timestamps mapped onto the displayed words.
+        text = " ".join(segs)
+        shown = text.split()
+        segs_asr, info = asr.transcribe(dst, word_timestamps=True, language="en")
+        heard = [w for s in segs_asr for w in s.words]
+        norm = lambda w: re.sub(r"[^a-z']", "", w.lower())
+        sm = difflib.SequenceMatcher(a=[norm(w) for w in shown], b=[norm(w.word) for w in heard], autojunk=False)
+        times = [None] * len(shown)
+        for tag, a0, a1, b0, b1 in sm.get_opcodes():
+            if tag == "equal" or (tag == "replace" and a1 - a0 == b1 - b0):
+                for k in range(a1 - a0):
+                    times[a0 + k] = (heard[b0 + k].start, heard[b0 + k].end)
+        # Fill gaps by interpolating between known neighbours.
+        dur = float(info.duration)
+        i = 0
+        while i < len(times):
+            if times[i] is None:
+                j = i
+                while j < len(times) and times[j] is None:
+                    j += 1
+                lo = times[i - 1][1] if i else 0.0
+                hi = times[j][0] if j < len(times) else dur
+                step = (hi - lo) / (j - i)
+                for k in range(i, j):
+                    times[k] = (lo + step * (k - i), lo + step * (k - i + 1))
+                i = j
+            i += 1
+        words = [{"w": re.sub(r"^[^\w']+|[^\w']+$", "", w) or w, "s": round(t[0], 2), "e": round(t[1], 2)}
+                 for w, t in zip(shown, times)]
+        json.dump({"id": lid, "text": text, "duration": round(dur, 3), "words": words},
+                  open(os.path.join(out, f"{stem}.words.json"), "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+        matched = sum(1 for tag, a0, a1, *_ in sm.get_opcodes() if tag == "equal" for _ in range(a1 - a0))
+        heard_txt = " ".join(w.word.strip() for w in heard)
+        report.append(f"{stem}: {dur:.2f}s  {lufs} LUFS  peak {peak} dBFS  words {matched}/{len(shown)} matched\n  heard: {heard_txt}")
+        os.remove(raw)
+    print("\n".join(report))
+
+
+if __name__ == "__main__":
+    main()
