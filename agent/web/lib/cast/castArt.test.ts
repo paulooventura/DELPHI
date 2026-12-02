@@ -5,6 +5,7 @@ import {
   coinArtSrc,
   cowrieArtSrc,
   hasFullBleedArt,
+  hexagramNumber,
   isTarotSystem,
   mayaPlateSrc,
 } from "./castArt";
@@ -18,10 +19,11 @@ describe("cast art slots", () => {
     expect(cowrieArtSrc(false)).toBe("/cast/orisha/cowrie-closed.png");
   });
 
-  it("maps tarot-style divination faces into the tarot tree", () => {
-    expect(castArtSrc("tarot-rune", "fehu")).toBe("/cast/tarot/runes/fehu.webp");
-    expect(castArtSrc("tarot-iching", "ix-07")).toBe("/cast/tarot/iching/07.webp");
-    expect(castArtSrc("tarot-orisha", "or-oshun")).toBe("/cast/tarot/orisha/oshun.webp");
+  it("gives tarot-style divination faces the night-paper plates", () => {
+    expect(castArtSrc("tarot-rune", "fehu")).toBe("/cast/runes/fehu.webp");
+    expect(castArtSrc("tarot-iching", "ix-07")).toBe("/cast/iching/07.webp");
+    expect(castArtSrc("tarot-orisha", "or-oshun")).toBe("/cast/orisha/plate-oshun.webp");
+    expect(castArtSrcs("tarot-rune", "ru-algiz")).toEqual(["/cast/runes/algiz.webp"]);
   });
 
   it("tries webp, then png for majors", () => {
@@ -59,5 +61,17 @@ describe("cast art slots", () => {
     expect(mayaPlateSrc(0)).toBe("/cast/maya/00-imix.webp");
     expect(mayaPlateSrc(19)).toBe("/cast/maya/19-ajaw.webp");
     expect(mayaPlateSrc(-1)).toBe("/cast/maya/19-ajaw.webp");
+  });
+
+  it("reads the lore's real hexagram ids (ic-hex-NN), so every hexagram gets its plate", () => {
+    expect(hexagramNumber("ic-hex-01")).toBe(1);
+    expect(hexagramNumber("ic-hex-64")).toBe(64);
+    expect(hexagramNumber("ix-7")).toBe(7);
+    expect(hexagramNumber("ic-hex-65")).toBeNull();
+    expect(castArtSrcs("iching-hexagram", "ic-hex-29")[0]).toBe("/cast/iching/29.webp");
+    expect(castArtSrcs("tarot-iching", "ic-hex-29")).toEqual(["/cast/iching/29.webp"]);
+    for (let n = 1; n <= 64; n += 1) {
+      expect(hasFullBleedArt("iching-hexagram", `ic-hex-${String(n).padStart(2, "0")}`)).toBe(true);
+    }
   });
 });

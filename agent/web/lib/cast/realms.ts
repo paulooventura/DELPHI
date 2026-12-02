@@ -8,6 +8,8 @@
  *   Tarot    -> majors art-led (numeral); minors suit glyph
  */
 
+import { hexagramNumber } from "./castArt";
+
 export type Pt = readonly [number, number];
 export type Stroke = readonly Pt[];
 
@@ -115,8 +117,7 @@ export function symbolForCastEntry(system: string, id: string, glyph?: string): 
     return pattern ? { kind: "trigram", pattern } : { kind: "empty" };
   }
   if (system === "iching-hexagram") {
-    const m = /^ix-(\d+)$/.exec(id);
-    const idx = m ? Number(m[1]) - 1 : -1;
+    const idx = (hexagramNumber(id) ?? 0) - 1;
     if (idx >= 0 && idx < ICHING_LINES.length) {
       return { kind: "hexagram", pattern: ICHING_LINES[idx]! };
     }
@@ -155,10 +156,8 @@ export function symbolForCastEntry(system: string, id: string, glyph?: string): 
     return { kind: "empty" };
   }
   if (system === "tarot-iching") {
-    const m = /^ix-?(\d{1,2})$/.exec(id);
-    const n = m ? Number(m[1]) : 0;
-    const idx = n - 1;
-    if (n >= 1 && idx >= 0 && idx < ICHING_LINES.length) {
+    const idx = (hexagramNumber(id) ?? 0) - 1;
+    if (idx >= 0 && idx < ICHING_LINES.length) {
       return { kind: "tarot-hexagram", pattern: ICHING_LINES[idx]! };
     }
     return { kind: "empty" };

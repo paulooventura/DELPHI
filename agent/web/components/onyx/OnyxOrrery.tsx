@@ -24,6 +24,7 @@ import { setHeliodromeHiddenLanes } from "../../lib/heliodromeLaneVoice";
 import { OnyxHeliodromeFilm } from "./OnyxHeliodromeFilm";
 import { ChamberHeader } from "./ChamberHeader";
 import { MayaNumeral } from "./MayaNumeral";
+import { mayaPlateSrc } from "../../lib/cast/castArt";
 import {
   CENTER_ONLY_LANE_IDS,
   ORRERY_LANE_GROUPS,
@@ -686,6 +687,21 @@ export function OnyxOrrery({
                       {expanded.cells[expanded.index]!.glyph}
                     </p>
                   )}
+                  {expanded.id === "tzolkin" && mayaPlateSrc(expanded.index) ? (
+                    <figure className="onyx-orrery-teach-art onyx-orrery-teach-plate">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={mayaPlateSrc(expanded.index)!}
+                        alt={`Day sign ${expanded.cells[expanded.index]?.label ?? ""}`}
+                        width={120}
+                        height={180}
+                      />
+                      <figcaption>
+                        Today&apos;s day sign, {expanded.cells[expanded.index]?.label}: one of the twenty that walk
+                        with the thirteen tones.
+                      </figcaption>
+                    </figure>
+                  ) : null}
                   {mayaTone(expanded) ? (
                     <figure className="onyx-orrery-teach-art">
                       <MayaNumeral n={mayaTone(expanded)!} size={72} />

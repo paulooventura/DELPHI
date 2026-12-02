@@ -66,6 +66,16 @@ const RUNE_FILES: Record<string, string> = {
   "ru-othala": "othala",
 };
 
+/**
+ * King Wen number (1–64) from a hexagram id. The lore uses `ic-hex-01` … `ic-hex-64`
+ * (lib/lore/qualia.ts); older callers and tests use `ix-1` / `ix-01`. Null for anything else.
+ */
+export function hexagramNumber(id: string): number | null {
+  const m = /^(?:ic-hex-|ix-?)(\d{1,2})$/.exec(id);
+  const n = m ? Number(m[1]) : 0;
+  return n >= 1 && n <= 64 ? n : null;
+}
+
 export function castArtSrcs(system: string, id: string): string[] {
   if (system === "tarot-major") {
     const file = TAROT_MAJOR_FILES[id];
@@ -80,19 +90,10 @@ export function castArtSrcs(system: string, id: string): string[] {
       `/cast/tarot/${m[1]}/suit.png`,
     ];
   }
-  if (system === "tarot-rune") {
-    const file = id.replace(/^ru-/, "");
-    return file ? [`/cast/tarot/runes/${file}.webp`] : [];
-  }
-  if (system === "tarot-iching") {
-    const m = /^ix-?(\d{1,2})$/.exec(id);
-    const n = m ? Number(m[1]) : 0;
-    if (n < 1 || n > 64) return [];
-    return [`/cast/tarot/iching/${String(n).padStart(2, "0")}.webp`];
-  }
-  if (system === "tarot-orisha") {
-    const file = id.replace(/^or-/, "");
-    return file ? [`/cast/tarot/orisha/${file}.webp`] : [];
+  // Tarot-dialect faces of the other traditions use the same night-paper plates.
+  if (system === "tarot-rune" || system === "tarot-iching" || system === "tarot-orisha") {
+    const src = castArtSrc(system, id);
+    return src ? [src] : [];
   }
   const primary = castArtSrc(system, id);
   if (!primary) return [];
@@ -110,9 +111,8 @@ export function fullCardArtSrc(system: string, id: string): string | null {
     return file ? `/cast/runes/${file}.webp` : null;
   }
   if (system === "iching-hexagram") {
-    const m = /^ix-(\d+)$/.exec(id);
-    const n = m ? Number(m[1]) : 0;
-    return n >= 1 && n <= 64 ? `/cast/iching/${String(n).padStart(2, "0")}.webp` : null;
+    const n = hexagramNumber(id);
+    return n ? `/cast/iching/${String(n).padStart(2, "0")}.webp` : null;
   }
   if (system === "orisha-cast") {
     const file = ORISHA_FILES[id];
@@ -159,20 +159,11 @@ export function castArtSrc(system: string, id: string): string | null {
     if (!m) return null;
     return `/cast/tarot/${m[1]}/${m[2]}.webp`;
   }
-  if (system === "tarot-rune") {
-    const file = id.replace(/^ru-/, "");
-    return file ? `/cast/tarot/runes/${file}.webp` : null;
-  }
+  if (system === "tarot-rune") return fullCardArtSrc("rune-cast", id.startsWith("ru-") ? id : `ru-${id}`);
   if (system === "tarot-iching") {
-    const m = /^ix-?(\d{1,2})$/.exec(id);
-    const n = m ? Number(m[1]) : 0;
-    if (n < 1 || n > 64) return null;
-    return `/cast/tarot/iching/${String(n).padStart(2, "0")}.webp`;
+    return fullCardArtSrc("iching-hexagram", id);
   }
-  if (system === "tarot-orisha") {
-    const file = id.replace(/^or-/, "");
-    return file ? `/cast/tarot/orisha/${file}.webp` : null;
-  }
+  if (system === "tarot-orisha") return fullCardArtSrc("orisha-cast", id.startsWith("or-") ? id : `or-${id}`);
   if (system === "rune-cast") {
     const file = RUNE_FILES[id];
     return file ? `/cast/runes/${file}.png` : null;
@@ -182,9 +173,8 @@ export function castArtSrc(system: string, id: string): string | null {
     return file ? `/cast/orisha/${file}.png` : null;
   }
   if (system === "iching-hexagram") {
-    const m = /^ix-(\d+)$/.exec(id);
-    if (!m) return null;
-    return `/cast/iching/${m[1].padStart(2, "0")}.png`;
+    const n = hexagramNumber(id);
+    return n ? `/cast/iching/${String(n).padStart(2, "0")}.png` : null;
   }
   return null;
 }
