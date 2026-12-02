@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { STORE_GATE, chamberOpen, grantPurchase, startTrial, storeGateState } from "./storeGate";
+import { STORE_GATE, chamberOpen, grantPurchase, previewFor, storeGateState } from "./storeGate";
 
 const mem = new Map<string, string>();
 beforeEach(() => {
@@ -11,30 +11,30 @@ beforeEach(() => {
   };
 });
 
-describe("store gate", () => {
-  it("is off by default, so every chamber opens", () => {
+describe("store gate (demo: Agon, Heliodrome, Studies)", () => {
+  it("is off by default, so every room opens", () => {
     expect(STORE_GATE.enabled).toBe(false);
     expect(chamberOpen("sky", storeGateState(0, ""))).toBe(true);
   });
 
-  it("locks chambers but not the demo once on", () => {
+  it("the demo opens the Heliodrome, the Studies and the Omphalos only", () => {
     const s = storeGateState(0, "?gate=1");
-    expect(chamberOpen("sky", s)).toBe(false);
-    expect(chamberOpen("home", s)).toBe(true);
-    expect(s.trialAvailable).toBe(true);
+    for (const open of ["home", "rings", "studies", "about"]) expect(chamberOpen(open, s)).toBe(true);
+    for (const locked of ["sky", "you", "cast", "atlas", "senses", "decompose"]) {
+      expect(chamberOpen(locked, s)).toBe(false);
+    }
+    expect(s.trialAvailable).toBe(false);
   });
 
-  it("opens for the trial window, then closes", () => {
-    startTrial(1000);
-    const day = 86_400_000;
-    expect(chamberOpen("sky", storeGateState(1000 + day, "?gate=1"))).toBe(true);
-    const after = storeGateState(1000 + (STORE_GATE.trialDays + 1) * day, "?gate=1");
-    expect(after.trialAvailable).toBe(false);
-    expect(chamberOpen("sky", after)).toBe(false);
+  it("each locked room has its narrated preview", () => {
+    expect(previewFor("sky")).toBe("aether");
+    expect(previewFor("you")).toBe("psyche");
+    expect(previewFor("cast")).toBe("cast");
+    expect(previewFor("atlas")).toBe("instruments");
   });
 
   it("a purchase opens everything", () => {
     grantPurchase();
-    expect(chamberOpen("rings", storeGateState(0, "?gate=1"))).toBe(true);
+    expect(chamberOpen("sky", storeGateState(0, "?gate=1"))).toBe(true);
   });
 });

@@ -59,6 +59,33 @@ LINES = {
         "Tap the centre to meet yourself.",
         "Psyche reads who you are. What you enter stays on this device, unless you turn on encrypted backup.",
     ],
+    # Store demo: what a locked room holds, ending on the choice (Paulo, 2026-12-02).
+    "preview.aether.pythia": [
+        "Aether, the living sky.",
+        "Hold up your phone and the real heavens appear where they truly are: planets, stars, satellites and aircraft, named as you point. Pull back into the Orrery to watch the solar system turn, or fly down to the Earth itself.",
+        "Aether opens with the full temple.",
+    ],
+    "preview.psyche.pythia": [
+        "Psyche, your own chart.",
+        "Enter the day and place you were born, and the moment you arrived is read across the world's calendars, folded into the chord of now. It stays on your device.",
+        "Psyche opens with the full temple.",
+    ],
+    "preview.cast.pythia": [
+        "The divinations.",
+        "Draw from the tarot, toss the coins of the I Ching, pull a rune, or cast the cowries of the Orisha, each by true chance and each in its own way. A cast is a mirror to reflect with, not a prediction.",
+        "The divinations open with the full temple.",
+    ],
+    "preview.instruments.pythia": [
+        "The Treasury's instruments.",
+        "The Atlas of the world's calendars, the senses of your device, and why this chord sounds as it does.",
+        "They open with the full temple.",
+    ],
+    # Agon: how to find your way, on first entry (also from a shared /agon link).
+    "agon.guide.pythia": [
+        "Welcome to Agon, the gathering.",
+        "Venues, promoters, backers and crew show themselves here. Choose the box that fits you, and fill in a short form to enroll. Nothing is shared until you send it.",
+        "To bring someone in, tap Share this link. The guide button plays this again.",
+    ],
 }
 
 

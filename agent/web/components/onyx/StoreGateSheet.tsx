@@ -1,25 +1,115 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { PmDialog } from "./PmDialog";
-import { PURCHASE_REQUEST_EVENT, STORE_GATE, startTrial, type StoreGateState } from "../../lib/store/storeGate";
+import { GuideReadalong, type GuideProgress } from "./GuideReadalong";
+import { guideVoiceEnabled, speakGuideLine, stopGuideVoice, subscribeGuideVoice } from "../../lib/guideVoice";
+import { loadWordTiming, type GuideWordTiming } from "../../lib/guideWords";
+import {
+  PURCHASE_REQUEST_EVENT,
+  STORE_GATE,
+  startTrial,
+  type PreviewId,
+  type StoreGateState,
+} from "../../lib/store/storeGate";
 
-/** The one place a locked chamber sends the pilgrim: try it, unlock it, or go to Agon (free). */
+/** What each locked room holds, read by the pilgrimage's narrator (scripts/make_guide_voice.py). */
+const PREVIEWS: Record<PreviewId, { title: string; then: string; now: string; art: string; plates?: string[] }> = {
+  aether: {
+    title: "Aether, the living sky.",
+    then: "Hold up your phone and the real heavens appear where they truly are: planets, stars, satellites and aircraft, named as you point. Pull back into the Orrery to watch the solar system turn, or fly down to the Earth itself.",
+    now: "Aether opens with the full temple.",
+    art: "/aether-sky-splash-g.jpg",
+  },
+  psyche: {
+    title: "Psyche, your own chart.",
+    then: "Enter the day and place you were born, and the moment you arrived is read across the world's calendars, folded into the chord of now. It stays on your device.",
+    now: "Psyche opens with the full temple.",
+    art: "/allow-access-backdrop.jpg",
+  },
+  cast: {
+    title: "The divinations.",
+    then: "Draw from the tarot, toss the coins of the I Ching, pull a rune, or cast the cowries of the Orisha, each by true chance and each in its own way. A cast is a mirror to reflect with, not a prediction.",
+    now: "The divinations open with the full temple.",
+    art: "/cast-tarot-g.jpg",
+    plates: [
+      "/cast/tarot/major/17-the-star.webp",
+      "/cast/runes/algiz.webp",
+      "/cast/iching/11.webp",
+      "/cast/orisha/plate-yemoja.webp",
+    ],
+  },
+  instruments: {
+    title: "The Treasury's instruments.",
+    then: "The Atlas of the world's calendars, the senses of your device, and why this chord sounds as it does.",
+    now: "They open with the full temple.",
+    art: "/studies-atmosphere.jpg",
+  },
+};
+
+/**
+ * A locked room in the demo: a short narrated preview of what it holds, then one clear choice,
+ * Unlock or Not now. The Heliodrome, the Studies and Agon stay open.
+ */
 export function StoreGateSheet({
   state,
+  preview,
   onClose,
   onUnlocked,
 }: {
   state: StoreGateState;
+  preview: PreviewId;
   onClose: () => void;
   onUnlocked: () => void;
 }) {
+  const p = PREVIEWS[preview];
+  const lineId = `preview.${preview}.pythia`;
+  const [timing, setTiming] = useState<GuideWordTiming | null>(null);
+  const [progress, setProgress] = useState<GuideProgress | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    void loadWordTiming(lineId).then(t => {
+      if (alive) setTiming(t);
+    });
+    const off = subscribeGuideVoice(v =>
+      setProgress(v.playing && v.id === lineId ? { elapsed: v.elapsed, duration: v.duration } : null),
+    );
+    const t = window.setTimeout(() => {
+      if (guideVoiceEnabled()) void speakGuideLine(lineId, `${p.title} ${p.then} ${p.now}`);
+    }, 350);
+    return () => {
+      alive = false;
+      window.clearTimeout(t);
+      off();
+      stopGuideVoice();
+    };
+  }, [lineId, p.title, p.then, p.now]);
+
   return (
-    <PmDialog title="Unlock Pneuma Mundi" size="s" onClose={onClose} closeLabel="Back to the Omphalos">
-      <p className="pm-dialog-lede">
-        The sky, the clocks of the world, the library and your own chart open with the full temple.
-        Agon stays open to everyone.
-      </p>
+    <PmDialog title="A glimpse inside" size="m" onClose={onClose} closeLabel="Not now">
+      {p.plates ? (
+        <div className="pm-preview-art pm-preview-plates" aria-hidden>
+          {p.plates.map(src => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={src} src={src} alt="" loading="eager" />
+          ))}
+        </div>
+      ) : (
+        <div className="pm-preview-art" style={{ backgroundImage: `url(${p.art})` }} aria-hidden />
+      )}
+      <div className="pm-preview-read">
+        <GuideReadalong title={p.title} then={p.then} now={p.now} timing={timing} progress={progress} />
+      </div>
       <div className="pm-list">
+        <button
+          type="button"
+          className="pm-row pm-row-unlock"
+          onClick={() => window.dispatchEvent(new CustomEvent(PURCHASE_REQUEST_EVENT))}
+        >
+          Unlock the whole temple
+          <span>{STORE_GATE.priceLabel}, once · through the App Store</span>
+        </button>
         {state.trialAvailable ? (
           <button
             type="button"
@@ -30,25 +120,13 @@ export function StoreGateSheet({
             }}
           >
             Try everything free
-            <span>{STORE_GATE.trialDays} days, nothing to pay, no card</span>
+            <span>{STORE_GATE.trialDays} days, nothing to pay</span>
           </button>
-        ) : (
-          <p className="onyx-layer-meta" style={{ textAlign: "center" }}>
-            Your free days have ended.
-          </p>
-        )}
-        <button
-          type="button"
-          className="pm-row"
-          onClick={() => window.dispatchEvent(new CustomEvent(PURCHASE_REQUEST_EVENT))}
-        >
-          Unlock the temple
-          <span>One purchase through the App Store</span>
+        ) : null}
+        <button type="button" className="pm-row" onClick={onClose}>
+          Not now
+          <span>The Heliodrome, the Studies and Agon stay open</span>
         </button>
-        <a className="pm-row" href="/agon">
-          Agon, the gathering
-          <span>Free · enroll without unlocking</span>
-        </a>
       </div>
     </PmDialog>
   );

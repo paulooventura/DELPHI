@@ -58,7 +58,7 @@ import { OnyxStarfield } from "./OnyxStarfield";
 import { DeviceAccessGate } from "./DeviceAccessGate";
 import { TreasurySheet, type TreasuryPick } from "./TreasurySheet";
 import { StoreGateSheet } from "./StoreGateSheet";
-import { chamberOpen, storeGateState } from "../../lib/store/storeGate";
+import { chamberOpen, previewFor, storeGateState } from "../../lib/store/storeGate";
 import { OnyxPronaos, hasBeenWelcomed, markWelcomed } from "./OnyxPronaos";
 import { ChamberHeader, ChamberNavContext, type ChamberDoor, type ChamberNav, type CompassLit } from "./ChamberHeader";
 import { trackEvent, trackScreen } from "../../lib/telemetry/client";
@@ -333,10 +333,13 @@ export function OnyxApp({
     return chamberOpen(start) ? start : "home";
   });
   /** Store gate (off unless STORE_GATE.enabled / ?gate=1): a locked chamber opens this sheet. */
-  const [gateOpen, setGateOpen] = useState(false);
+  const [gateFor, setGateFor] = useState<string | null>(() => {
+    const start = modeFromSearch();
+    return chamberOpen(start) ? null : start;
+  });
   const locked = (target: OnyxMode | "studies") => {
     if (chamberOpen(target)) return false;
-    setGateOpen(true);
+    setGateFor(target);
     return true;
   };
   const setMode = (next: OnyxMode) => {
@@ -1004,11 +1007,12 @@ export function OnyxApp({
     <>
       {homeScreen}
       {mode === "tools" && <TreasurySheet onClose={goBack} onPick={pickTreasury} />}
-      {gateOpen && (
+      {gateFor && homeReady && (
         <StoreGateSheet
           state={storeGateState()}
-          onClose={() => setGateOpen(false)}
-          onUnlocked={() => setGateOpen(false)}
+          preview={previewFor(gateFor)}
+          onClose={() => setGateFor(null)}
+          onUnlocked={() => setGateFor(null)}
         />
       )}
       {mode === "home" && homeReady && pronaosOpen && (

@@ -1,22 +1,37 @@
 /**
- * Store gate — everything except Agon locks until purchase, with a try-before-you-buy window.
+ * Store gate: the demo opens Agon, the Heliodrome and the Studies; everything else unlocks
+ * with one purchase.
  *
- * OFF by default. The pricing and trial terms are Paulo's call (asked in his HQ inbox,
- * 2026-12-02); `STORE_GATE` holds the mechanics so either answer is a one-line change:
- *  - `trialDays > 0`: a full free trial that starts on purpose (the pilgrim taps "Start").
- *  - `demoModes`: chambers that stay open forever as the demo, trial or not.
- * Agon (/agon, /tonal) is outside the app shell and never gated.
+ * Paulo, 2026-12-02 (inbox M583e535f): "Let's have the demo only give access to the agon,
+ * heliodrome, and studies. They don't get the divinations, or aether, psyche... if they
+ * attempt to go there, we can have a guided 'preview' of what they're missing." Agon
+ * (/agon, /tonal) sits outside the app shell and is never gated. The Omphalos stays open
+ * so the doors can be seen, and About stays open for privacy and the replay.
  *
- * QA: `?gate=1` (or localStorage pm-store-gate=on) turns the gate on in this browser.
- * A native purchase (StoreKit, later) calls `grantPurchase()`; nothing here takes payment.
+ * OFF until the App Store purchase is wired (`STORE_GATE.enabled`). QA: `?gate=1` or
+ * localStorage pm-store-gate=on turns it on in one browser. A native purchase (StoreKit,
+ * later) calls `grantPurchase()`; nothing here takes payment. The trial mechanics remain
+ * (trialDays > 0 offers a free window) but the chosen model is the demo.
  */
 
 export const STORE_GATE = {
   enabled: false,
-  trialDays: 7,
-  /** Open without purchase: the Omphalos itself, so the doors and the gate can be seen. */
-  demoModes: ["home"] as readonly string[],
+  trialDays: 0,
+  /** Display price; the App Store sets the real one per region. */
+  priceLabel: "US$9.99",
+  /** Open in the demo. "studies" is the Mouseion door (/studies). */
+  demoModes: ["home", "rings", "studies", "tools", "about"] as readonly string[],
 } as const;
+
+/** Which narrated preview a locked room plays (`/voice/preview-<id>-pythia.m4a`). */
+export type PreviewId = "aether" | "psyche" | "cast" | "instruments";
+
+export function previewFor(mode: string): PreviewId {
+  if (mode === "sky") return "aether";
+  if (mode === "you") return "psyche";
+  if (mode === "cast") return "cast";
+  return "instruments";
+}
 
 const PURCHASED_KEY = "pm-purchased";
 const TRIAL_KEY = "pm-trial-start";
