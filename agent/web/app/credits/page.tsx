@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import "../doc-pages.css";
 import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
@@ -9,11 +10,10 @@ export const metadata: Metadata = {
 };
 
 const ODBL = "https://opendatacommons.org/licenses/odbl/1-0/";
-const h2 = { fontSize: "1.05rem", margin: "2rem 0 0.5rem", color: "#e8e4f4", fontWeight: 500 } as const;
 
 function Out({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "underline" }}>
+    <a href={href} target="_blank" rel="noopener noreferrer">
       {children}
     </a>
   );
@@ -22,21 +22,19 @@ function Out({ href, children }: { href: string; children: ReactNode }) {
 /** Text from Homebase staging/pneuma-launch/biz/CREDITS.md (Seal, T297). Keep the two in step. */
 export default function CreditsPage() {
   return (
-    <main
-      style={{
-        maxWidth: 680,
-        margin: "0 auto",
-        padding: "max(2.5rem, env(safe-area-inset-top)) 1.25rem calc(3rem + env(safe-area-inset-bottom))",
-        color: "#b9b5cc",
-        lineHeight: 1.6,
-        fontSize: "0.95rem",
-      }}
-    >
-      <p style={{ letterSpacing: "0.2em", fontSize: "0.7rem", textTransform: "uppercase" }}>Pneuma Mundi</p>
-      <h1 style={{ fontSize: "1.6rem", color: "#f4f1ff", fontWeight: 400, margin: "0.25rem 0 0" }}>Credits &amp; data</h1>
+    <main className="pm-doc">
+      <header className="pm-doc-box pm-doc-head">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/allow-access-crystal.png" alt="" aria-hidden="true" />
+        <div>
+          <p className="pm-doc-kicker">Pneuma Mundi</p>
+          <h1>Credits &amp; data</h1>
+        </div>
+      </header>
+      <div className="pm-doc-box">
       <p>Made by Paulo Ventura. Films, music, words and design by Paulo Ventura and his studio.</p>
 
-      <h2 style={h2}>The sky and the solar system</h2>
+      <h2>The sky and the solar system</h2>
       <ul>
         <li>
           Planets, Sun and Moon: computed on your phone with{" "}
@@ -52,7 +50,7 @@ export default function CreditsPage() {
         </li>
       </ul>
 
-      <h2 style={h2}>Earth orbit</h2>
+      <h2>Earth orbit</h2>
       <ul>
         <li>
           Satellite and debris orbital elements: <Out href="https://celestrak.org/">CelesTrak</Out>, from US Space Force
@@ -64,7 +62,7 @@ export default function CreditsPage() {
         </li>
       </ul>
 
-      <h2 style={h2}>The world map</h2>
+      <h2>The world map</h2>
       <ul>
         <li>
           Live aircraft and flight routes: contains information from <Out href="https://adsb.lol/">adsb.lol</Out>, made
@@ -107,7 +105,7 @@ export default function CreditsPage() {
         </li>
       </ul>
 
-      <h2 style={h2}>Weather and places</h2>
+      <h2>Weather and places</h2>
       <ul>
         <li>
           Weather: <Out href="https://api.met.no/">MET Norway</Out> (Norwegian Meteorological Institute), Locationforecast,
@@ -119,7 +117,7 @@ export default function CreditsPage() {
         </li>
       </ul>
 
-      <h2 style={h2}>Type</h2>
+      <h2>Type</h2>
       <ul>
         <li>
           Bodoni Moda, Manrope and Geist Mono, under the{" "}
@@ -127,7 +125,7 @@ export default function CreditsPage() {
         </li>
       </ul>
 
-      <h2 style={h2}>Guide voice</h2>
+      <h2>Guide voice</h2>
       <ul>
         <li>
           The Pythia&apos;s narration is generated ahead of time with{" "}
@@ -140,16 +138,16 @@ export default function CreditsPage() {
         </li>
       </ul>
 
-      <h2 style={h2}>Open-source software</h2>
+      <h2>Open-source software</h2>
       <p>
         Pneuma Mundi is built with Next.js, React, Capacitor and many other open-source projects.{" "}
-        <Link href="/credits/open-source" style={{ textDecoration: "underline" }}>
+        <Link href="/credits/open-source">
           Full list and licence texts
         </Link>
         .
       </p>
 
-      <h2 style={h2}>Accuracy</h2>
+      <h2>Accuracy</h2>
       <p>
         Positions are computed from published data and can be off by minutes or kilometres, more so when data is old.
         Aircraft data comes from volunteers and can be missing or wrong. Nothing here is for navigation or safety
@@ -157,16 +155,17 @@ export default function CreditsPage() {
       </p>
       <p>Data sources don&apos;t endorse Pneuma Mundi. Thank you to every one of them.</p>
 
-      <h2 style={h2}>Contact</h2>
+      <h2>Contact</h2>
       <p>
         Questions, corrections or a report about something you saw in the app:{" "}
-        <a href="mailto:delphi@pauloventura.org" style={{ textDecoration: "underline" }}>
+        <a href="mailto:delphi@pauloventura.org">
           delphi@pauloventura.org
         </a>
         .
       </p>
 
-      <p style={{ marginTop: "2.5rem" }}>
+      </div>
+      <p className="pm-doc-foot">
         <Link href="/">← Back to Pneuma Mundi</Link> · <Link href="/privacy">Privacy</Link>
       </p>
     </main>

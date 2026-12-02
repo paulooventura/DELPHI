@@ -1,0 +1,43 @@
+/* Privacy, Credits & data, Open-source notices: the app's own material (onyx tokens, Bodoni / Manrope / Geist Mono,
+   glass boxes with a violet catch-light, the gemstone artwork) so these read as part of Pneuma Mundi. */
+.pm-doc{
+  position:relative;min-height:100dvh;box-sizing:border-box;
+  padding:max(1.25rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) calc(2.5rem + env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left));
+  background:var(--surface-ground),var(--onyx-base);color:var(--ink);
+  font-family:"Manrope",system-ui,sans-serif;font-size:.95rem;line-height:1.65;
+  display:flex;flex-direction:column;align-items:center;gap:14px;
+}
+.pm-doc *{box-sizing:border-box}
+.pm-doc-box{
+  width:100%;max-width:720px;margin:0 auto;border-radius:14px;border:1px solid var(--edge);
+  background:var(--surface-glass);box-shadow:var(--surface-glass-inset);padding:1.1rem 1.25rem 1.25rem;
+}
+.pm-doc-head{
+  display:flex;align-items:center;gap:1rem;min-height:132px;position:relative;overflow:hidden;
+  background:linear-gradient(90deg,rgba(7,7,9,.92) 0%,rgba(7,7,9,.62) 55%,rgba(7,7,9,.3) 100%),url("/allow-access-gem.jpg") center 30%/cover,var(--surface-glass);
+}
+.pm-doc-head img{height:96px;width:auto;flex:none;filter:drop-shadow(0 0 18px rgba(138,123,255,.45))}
+.pm-doc-kicker{font-family:"Geist Mono",ui-monospace,monospace;font-size:.68rem;letter-spacing:.32em;text-transform:uppercase;color:var(--light-core);margin:0}
+.pm-doc h1{font-family:"Bodoni Moda",serif;font-weight:500;font-size:clamp(1.9rem,6vw,2.6rem);line-height:1.1;color:var(--ink-bright);margin:.2rem 0 .3rem;letter-spacing:.01em}
+.pm-doc-meta{font-size:.8rem;color:var(--ink-soft);margin:0}
+.pm-doc h2{
+  font-family:"Bodoni Moda",serif;font-weight:500;font-size:1.25rem;color:var(--ink-bright);
+  margin:1.7rem 0 .5rem;padding-top:1.1rem;border-top:1px solid var(--edge);
+}
+.pm-doc-box>h2:first-child,.pm-doc-box>p:first-child+h2{margin-top:1.2rem}
+.pm-doc p{margin:.6rem 0}
+.pm-doc ul{padding-left:1.2rem;margin:.5rem 0;list-style:disc}
+.pm-doc li{margin:.45rem 0}
+.pm-doc li::marker{color:var(--light)}
+.pm-doc a{color:var(--light-core);text-decoration:underline;text-decoration-color:var(--edge-bright);text-underline-offset:3px}
+.pm-doc a:hover,.pm-doc a:focus-visible{color:var(--ink-bright);text-decoration-color:var(--light-core)}
+.pm-doc b{color:var(--ink-bright);font-weight:600}
+.pm-doc-foot{width:100%;max-width:720px;text-align:center;font-size:.85rem;color:var(--ink-soft);margin:.4rem auto 0}
+.pm-doc details{border-top:1px solid var(--edge-faint);padding:.55rem 0}
+.pm-doc summary{cursor:pointer;color:var(--ink-bright)}
+.pm-doc summary span{color:var(--ink-soft)}
+.pm-doc pre{white-space:pre-wrap;font-family:"Geist Mono",ui-monospace,monospace;font-size:.72rem;line-height:1.5;color:var(--ink-soft);overflow-x:auto}
+@media (max-width:480px){
+  .pm-doc-head{min-height:0;padding:1rem}.pm-doc-head img{height:64px}
+  .pm-doc-box{padding:1rem 1rem 1.1rem;border-radius:12px}
+}

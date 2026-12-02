@@ -22,6 +22,10 @@
 if((q==='studies'||p.endsWith('/studies'))&&sessionStorage.getItem('delphi-studies-intro-seen-v1')!=='1'){
 document.documentElement.classList.add('pm-intro-pending');setTimeout(function(){document.documentElement.classList.remove('pm-intro-pending');},6000);}}catch(e){}})();
 </script>
+<script>
+/* Agon direct link (/agon): enrolment only, no splash, no pilgrimage, no gate, no way into the rest of the app. */
+try{if(/\/agon$/.test(location.pathname.replace(/\/+$/,''))||new URLSearchParams(location.search).get('screen')==='agon')document.documentElement.classList.add('agon-solo');}catch(e){}
+</script>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Pneuma Mundi</title>
 <meta name="description" content="Know Thyself">
@@ -634,6 +638,7 @@ document.documentElement.classList.add('pm-intro-pending');setTimeout(function()
   @media(max-width:720px){.domain-cols{grid-template-columns:1fr 1fr}.cat-cols{grid-template-columns:1fr 1fr 1fr;gap:6px}.cat-cols .pill{font-size: var(--type-caption);padding:5px 6px}}
 </style>
 
+<link rel="stylesheet" href="/agon-ui.css?v=2026-12-02a">
 <style id="tonal-css">
   /* Tonal — the "down" audience: builders, backers, operators. Amber accent. */
   #screen-tonal{overflow-y:auto;background:radial-gradient(120% 90% at 50% 42%,#121a2b 0%,#0a0d16 45%,#000 80%)}
@@ -1448,7 +1453,11 @@ function maybePlayStudiesIntro(){
   const intro=document.getElementById('studies-intro');const video=document.getElementById('studies-intro-video');
   if(!intro||!video)return;
   clearTimeout(_studiesIntroTimer);intro.classList.remove('leaving');intro.classList.add('show');intro.setAttribute('aria-hidden','false');document.documentElement.classList.remove('pm-intro-pending');
-  try{video.currentTime=0;const playing=video.play();if(playing&&playing.catch)playing.catch(()=>{});}catch(e){}
+  /* Never leave a black screen: if the film can't start (autoplay blocked, slow or broken network), go straight in. */
+  video.poster='/studies-atmosphere.jpg';
+  const guard=setTimeout(()=>{if(!video.currentTime||video.paused)dismissStudiesIntro();},3000);
+  setTimeout(dismissStudiesIntro,9000);video.addEventListener('ended',()=>clearTimeout(guard),{once:true});
+  try{video.currentTime=0;const playing=video.play();if(playing&&playing.catch)playing.catch(()=>dismissStudiesIntro());}catch(e){dismissStudiesIntro();}
 }
 function clearOverlays(){window.pmModalGuard=null;const g=document.getElementById('gate');if(g)g.classList.remove('open');const mh=document.getElementById('modalHost');if(mh)mh.innerHTML='';const bd=document.getElementById('backdrop');if(bd)bd.classList.remove('open','ady-full');document.body.style.overflow='';}
 /* history: every screen, Agon path and popup is one entry, so phone Back steps out one level */
@@ -1483,12 +1492,12 @@ function pmHeadInit(){
   window.addEventListener('storage',e=>{if(e.key==='delphi-clock-sfx')pmStoneSync();});
   pmStoneSync();
 }
-function bootPortal(){pmHeadInit();try{const path=location.pathname.replace(/\/+$/,'')||'/';const q=new URLSearchParams(location.search).get('screen');const name=q||(path.endsWith('/studies')?'studies':path.endsWith('/tonal')?'tonal':null);const s=pmState();if(s){if(s.screen==='studies'||s.screen==='tonal'){go(s.screen,s.screen==='studies'?'left':'down',true);if(s.screen==='tonal'&&s.path&&window.tonalPathRestore){window.tonalPathRestore(s.path);if(window.agonRestore)window.agonRestore(s);}}return;}const start=(name==='studies'||name==='tonal')?name:'portal';history.replaceState({pm:1,d:0,screen:start,path:null,modal:0},'');if(start!=='portal')go(start,start==='studies'?'left':'down',true);}catch(e){}}
+function bootPortal(){pmHeadInit();try{const path=location.pathname.replace(/\/+$/,'')||'/';const q=new URLSearchParams(location.search).get('screen');const name=q==='agon'?'tonal':q||(path.endsWith('/studies')?'studies':(path.endsWith('/tonal')||path.endsWith('/agon'))?'tonal':null);const s=pmState();if(s){if(s.screen==='studies'||s.screen==='tonal'){go(s.screen,s.screen==='studies'?'left':'down',true);if(s.screen==='tonal'&&s.path&&window.tonalPathRestore){window.tonalPathRestore(s.path);if(window.agonRestore)window.agonRestore(s);}}return;}const start=(name==='studies'||name==='tonal')?name:'portal';history.replaceState({pm:1,d:0,screen:start,path:null,modal:0},'');if(start!=='portal')go(start,start==='studies'?'left':'down',true);}catch(e){}}
 
 /* ===== fluid navigation: scroll, drag/swipe, and hold-to-charge ===== */
 const _dirMap={up:['sky','up'],down:['tonal','down'],left:['studies','left'],right:['clock','right'],center:['me','center']};
 let _navBusy=false;
-function hostedDeepLink(){try{const path=location.pathname.replace(/\/+$/,'')||'/';const q=new URLSearchParams(location.search).get('screen');return q==='studies'||q==='tonal'||path.endsWith('/studies')||path.endsWith('/tonal');}catch(e){return false;}}
+function hostedDeepLink(){try{const path=location.pathname.replace(/\/+$/,'')||'/';const q=new URLSearchParams(location.search).get('screen');return q==='studies'||q==='tonal'||q==='agon'||path.endsWith('/studies')||path.endsWith('/tonal')||path.endsWith('/agon');}catch(e){return false;}}
 function liveAppHref(name){const mode=name==='clock'?'rings':name==='me'?'you':name;return '/?mode='+encodeURIComponent(mode);}
 function goLiveOr(name,dir){if(location.protocol!=='file:'&&(name==='sky'||name==='clock'||name==='me')){location.href=liveAppHref(name);return;}go(name,dir);}
 function fireNav(dir){if(_navBusy||!dir||!_dirMap[dir])return;if(!_portalActive())return;_navBusy=true;const[name,d]=_dirMap[dir];if(location.protocol!=='file:'&&(name==='sky'||name==='clock'||name==='me')){location.href=liveAppHref(name);_navBusy=false;return;}portal.classList.add('charge-'+dir);setTimeout(()=>{go(name,d);portal.className='';_navBusy=false;},620);}
@@ -1513,6 +1522,11 @@ window.startHold=startHold;window.endHold=endHold;
 function yySpark(el){if(!el)return;const svg=el.ownerSVGElement||el.closest('svg');const c=el.querySelector('circle')||el;let cx=50,cy=50;try{cx=+c.getAttribute('cx');cy=+c.getAttribute('cy');}catch(e){}const ns='http://www.w3.org/2000/svg';const g=document.createElementNS(ns,'g');g.setAttribute('class','sparkburst');for(let i=0;i<8;i++){const ang=(Math.PI*2*i)/8;const ln=document.createElementNS(ns,'line');ln.setAttribute('x1',cx);ln.setAttribute('y1',cy);ln.setAttribute('x2',cx+Math.cos(ang)*4);ln.setAttribute('y2',cy+Math.sin(ang)*4);ln.setAttribute('stroke','var(--amber)');ln.setAttribute('stroke-width','1.4');ln.setAttribute('stroke-linecap','round');ln.style.setProperty('--dx',Math.cos(ang)*14+'px');ln.style.setProperty('--dy',Math.sin(ang)*14+'px');g.appendChild(ln);}svg.appendChild(g);setTimeout(()=>g.remove(),620);}
 function toast(msg){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t);}t.textContent=msg;t.classList.remove('show');void t.offsetWidth;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),1800);}
 window.copyOracle=(ev)=>{if(ev){ev.stopPropagation();ev.preventDefault();}const t=(document.getElementById('momentPhrase')||{}).textContent||'';const el=ev&&ev.currentTarget;const done=()=>{if(el){el.classList.add('done');yySpark(el);setTimeout(()=>el.classList.remove('done'),1200);}toast('Oracle copied ✦');};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done).catch(done);}else{try{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);done();}catch(e){}}};
+window.agonShare=(btn)=>{const url='https://delphi.pauloventura.org/agon';const text='Enroll in Agon: venues, promoters, backers and crew.';
+  const copy=()=>{const done=()=>{toast('Link copied');if(btn){btn.classList.add('done');setTimeout(()=>btn.classList.remove('done'),1600);}};
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(done,()=>legacy());}else legacy();
+    function legacy(){try{const t=document.createElement('textarea');t.value=url;t.setAttribute('readonly','');t.style.cssText='position:fixed;opacity:0;top:0;left:0';document.body.appendChild(t);t.select();t.setSelectionRange(0,url.length);const ok=document.execCommand('copy');t.remove();if(ok)done();else toast(url);}catch(e){toast(url);}}};
+  if(navigator.share){navigator.share({title:'Agon · Show Thyself',text:text,url:url}).catch(e=>{if(!e||e.name!=='AbortError')copy();});}else copy();};
 window.shareApp=(ev)=>{if(ev){ev.stopPropagation();ev.preventDefault();}const el=ev&&ev.currentTarget;if(el){yySpark(el);el.classList.add('done');setTimeout(()=>el.classList.remove('done'),1200);}const url=(location&&location.href)||'https://delphi.pauloventura.org';const text='Pneuma Mundi — Know Thyself.';const enc=encodeURIComponent,U=enc(url),T=enc(text);const opts=[
     {k:'Instagram',ic:'📷',act:()=>{navigator.clipboard&&navigator.clipboard.writeText(url);toast('Link copied — paste into your IG story ✦');}},
     {k:'Facebook',ic:'📘',url:'https://www.facebook.com/sharer/sharer.php?u='+U},
@@ -1866,6 +1880,7 @@ troot.innerHTML=`
         <button class="evccard" onclick="agonEnroll('investor',{source:'agon-open'})"><span class="evcico">💎</span><h4>Backer</h4><p>The vision you'd like to see happen, under any name you choose.</p></button>
         <button class="evccard" onclick="agonEnroll('role',{source:'agon-open'})"><span class="evcico">🧩</span><h4>Crew</h4><p>Every department and role you can work, your certifications and your times.</p></button>
       </div>
+      <p class="agshare"><button type="button" class="agsharebtn" id="agshare-btn" onclick="agonShare(this)"><span aria-hidden="true">&#x2197;</span> Share this link</button><span class="agsharehint">delphi.pauloventura.org/agon</span><a class="agpriv" href="/privacy">Privacy</a></p>
       <p class="agforkmore"><button class="aglink" onclick="tonalPath('guest')">Browse as a guest</button> · <button class="aglink" onclick="tonalPath('builder')">How Agon works</button></p>
     </div>
 
