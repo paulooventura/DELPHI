@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RUNE_IDS, RUNE_STROKES, symbolForCastEntry, TRIGRAM_BY_ID } from "./realms";
+import { ICHING_LINES, RUNE_IDS, RUNE_STROKES, symbolForCastEntry, TRIGRAM_BY_ID } from "./realms";
 
 describe("cast realms patterns", () => {
   it("has full Elder Futhark stroke sets", () => {
@@ -18,6 +18,21 @@ describe("cast realms patterns", () => {
     expect(qian).toEqual({ kind: "trigram", pattern: "111" });
     const kun = symbolForCastEntry("iching-trigram", "ic-kun");
     expect(kun).toEqual({ kind: "trigram", pattern: "000" });
+  });
+
+  it("renders tarot-style divination faces", () => {
+    expect(symbolForCastEntry("tarot-rune", "ru-fehu")).toEqual({
+      kind: "tarot-rune",
+      strokes: RUNE_STROKES[0]!,
+    });
+    expect(symbolForCastEntry("tarot-iching", "ix-07")).toEqual({
+      kind: "tarot-hexagram",
+      pattern: ICHING_LINES[6]!,
+    });
+    expect(symbolForCastEntry("tarot-orisha", "or-oshun")).toEqual({
+      kind: "tarot-orisha",
+      id: "or-oshun",
+    });
   });
 
   it("keeps Orisha deities as unique emblems (not fake odu counts)", () => {

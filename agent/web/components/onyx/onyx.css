@@ -308,6 +308,77 @@ html.chorus-embed .onyx-root {
   color: var(--onyx-ink-bright);
 }
 
+/* ── Demo gate (Agon / Heliodrome / Studies narrated previews) ─────────────── */
+.demo-gate {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(6, 4, 12, 0.92);
+}
+.demo-gate-panel {
+  width: min(420px, 100%);
+  padding: 28px 24px;
+  text-align: center;
+  background: var(--onyx-panel, #12101c);
+  border: 1px solid var(--onyx-line, rgba(233, 214, 168, 0.35));
+  border-radius: 18px;
+}
+.demo-gate-kicker {
+  margin: 0 0 8px;
+  font-size: var(--type-caption, 11px);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--onyx-ink-faint, #8a8578);
+}
+.demo-gate-title {
+  margin: 0;
+  font-family: var(--font-display, Georgia, serif);
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--onyx-ink-bright, #f2ead8);
+}
+.demo-gate-tagline {
+  margin: 6px 0 0;
+  font-size: var(--type-body, 15px);
+  color: var(--onyx-ink-quiet, #c9c2b4);
+}
+.demo-gate-preview {
+  margin: 18px 0 0;
+  font-size: var(--type-body, 15px);
+  line-height: 1.6;
+  color: var(--onyx-ink-bright, #f2ead8);
+}
+.demo-gate-actions {
+  margin-top: 22px;
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.demo-gate-allow,
+.demo-gate-skip {
+  appearance: none;
+  border: 1px solid rgba(233, 214, 168, 0.55);
+  background: transparent;
+  color: var(--onyx-ink-bright, #f2ead8);
+  border-radius: 999px;
+  padding: 12px 22px;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.demo-gate-allow {
+  background: rgba(233, 214, 168, 0.12);
+}
+.demo-gate-allow:hover,
+.demo-gate-skip:hover { background: rgba(233, 214, 168, 0.2); }
+.demo-gate-skip { background: transparent; }
+
 /* ── Splash ──────────────────────────────────────────────────────────────── */
 .onyx-film {
   position: absolute; inset: 0; z-index: 1; overflow: hidden;
