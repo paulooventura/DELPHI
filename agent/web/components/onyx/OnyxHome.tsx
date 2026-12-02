@@ -539,7 +539,9 @@ export function OnyxHome({
               shooting={bowShoot}
               onShoot={shootBow}
             />
-            <div className="onyx-compass-dirs onyx-yy-dirs" aria-hidden>
+            {/* The door words open their chamber too: with a mouse, the word is what people click
+                (Paulo 2026-12-02: "on the browser it doesn't load but on my iPhone it does"). */}
+            <div className="onyx-compass-dirs onyx-yy-dirs">
               {(
                 [
                   ["up", "sky"],
@@ -548,13 +550,20 @@ export function OnyxHome({
                   ["down", "tonal"],
                 ] as const
               ).map(([dir, door]) => (
-                <span
+                <button
+                  type="button"
                   key={dir}
                   className={`d-${dir}${compassAim === dir || gemSpin === dir || bowShoot === dir ? " on" : ""}`}
                   data-label={COMPASS_DOOR_LABEL[door]}
+                  aria-label={`Open ${COMPASS_DOOR_LABEL[door]}`}
+                  onPointerDown={e => e.stopPropagation()}
+                  onClick={e => {
+                    e.stopPropagation();
+                    shootBow(dir);
+                  }}
                 >
                   {COMPASS_DOOR_LABEL[door]}
-                </span>
+                </button>
               ))}
             </div>
           </div>

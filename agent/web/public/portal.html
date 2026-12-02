@@ -262,7 +262,10 @@ try{if(/\/agon$/.test(location.pathname.replace(/\/+$/,''))||new URLSearchParams
   .gate button.go{background:var(--node);color:#08221b;border-color:var(--node)}
 
   @media(prefers-reduced-motion:reduce){*:not(#portal):not(.yynav){animation:none!important;transition:none!important}
-  #portal.charge-up,#portal.charge-down,#portal.charge-left,#portal.charge-right,#portal.charge-center,#portal.charging{animation-duration:.9s!important}}
+  #portal.charge-up,#portal.charge-down,#portal.charge-left,#portal.charge-right,#portal.charge-center,#portal.charging{animation-duration:.9s!important}
+  /* With motion reduced the fade-ins never run, so whatever they reveal must simply be there
+     (Paulo 2026-12-02: Studies and Agon came up empty on a computer with animations off). */
+  .screen.active,.phrase .tap,.yinyang{opacity:1}}
   /* hold-to-preview: blur + shake + zoom toward a direction */
   #portal.charging{animation:portalshake .45s ease infinite}
   #portal.charging .compass{filter:blur(1.5px)}

@@ -5829,3 +5829,12 @@ html[data-sky="twilight"] .onyx-overlay-close {
   border-radius: 5px;
   box-shadow: 0 0 0 1px rgba(201, 162, 74, 0.4), 0 6px 18px rgba(0, 0, 0, 0.6);
 }
+
+/* Door words are buttons (OnyxHome): they take a click only while they can be seen, so a word
+   faded to nothing on the phone never catches a stray tap beside the gem. */
+.onyx-yy-dirs button.d-up, .onyx-yy-dirs button.d-down,
+.onyx-yy-dirs button.d-left, .onyx-yy-dirs button.d-right { cursor: pointer; }
+.onyx-yy-wrap:not(.holding) .onyx-yy-dirs button:not(.on) { pointer-events: none; }
+@media (min-width: 800px) {
+  .onyx-yy-wrap:not(.holding) .onyx-yy-dirs button:not(.on) { pointer-events: auto; }
+}
