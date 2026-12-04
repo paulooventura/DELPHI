@@ -1,5 +1,5 @@
 ---
-description: Always commit and push Delphi to dev after substantive work; the hourly Homebase Ship takes dev live (Vercel via main)
+description: Always commit and push Delphi to dev after substantive work; ship by hand after each change (Vercel via main)
 alwaysApply: true
 ---
 
@@ -8,7 +8,7 @@ alwaysApply: true
 After completing substantive work in this repo, **commit and push to `dev` without asking**.
 
 Agents work on branch **`dev`** and never push `main`. The hourly Homebase Ship
-(`C:\Users\PVProductions\HOMEBASE\scripts\daily-ship.ps1`, every hour on the hour) merges `dev`
+(`C:\Users\PVProductions\HOMEBASE\scripts\daily-ship.ps1`, run by hand after each change; no schedule since Dec 4 2026) merges `dev`
 into `main` after tests pass; pushing `main` triggers the Vercel production deploy for
 **https://delphi.pauloventura.org**.
 
