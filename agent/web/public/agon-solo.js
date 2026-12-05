@@ -94,8 +94,8 @@
       "#agon-splash h1{margin:6px 0 0;font:500 clamp(48px,13vw,96px)/1 'Bodoni Moda',Georgia,serif;letter-spacing:.14em;text-indent:.14em}" +
       "#agon-splash .agsp-s{font:italic 400 clamp(15px,3.6vw,22px)/1.3 'Bodoni Moda',Georgia,serif;color:#d3d0e2;letter-spacing:.08em}" +
       "#agon-splash .agsp-t{margin-top:20px;font:400 11px/1 'Geist Mono',ui-monospace,monospace;letter-spacing:.2em;text-transform:uppercase;color:#8f8ca3}" +
-      "#agon-splash.film{background:#000;padding:0;cursor:pointer}" +
-      "#agon-splash.film video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}" +
+      "#agon-splash.film{background:#000;padding:0;cursor:default}" +
+      "#agon-splash.film video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;pointer-events:none}" +
       "#agon-splash .agsp-mark{position:absolute;left:0;right:0;bottom:max(48px,calc(18px + env(safe-area-inset-bottom,0px)));z-index:3;" +
       "font:500 clamp(28px,8vw,56px)/1 'Bodoni Moda',Georgia,serif;letter-spacing:.28em;text-indent:.28em;opacity:0;transition:opacity .7s ease}" +
       "#agon-splash.film.on .agsp-mark{opacity:1}" +
@@ -138,19 +138,27 @@
     var timer = 0;
     function paintFilm() {
       sp.className = "film on";
-      sp.setAttribute("aria-label", "Agon opening film. Tap to continue.");
+      sp.removeAttribute("role");
+      sp.setAttribute("aria-label", "Agon opening film.");
       sp.innerHTML = '<video autoplay muted playsinline preload="auto" poster="/allow-access-gem.jpg">' +
         '<source src="/agon-intro-g.mp4" type="video/mp4"></video>' +
-        '<div class="agsp-mark">AGON</div><span class="agsp-t">Tap to continue</span>';
+        '<div class="agsp-mark">AGON</div>';
       var video = sp.querySelector("video");
       video.addEventListener("ended", toCard);
       video.addEventListener("error", toCard);
+      video.addEventListener("loadedmetadata", function () {
+        if (stage !== "film") return;
+        var ms = Math.ceil((video.duration || 5) * 1000) + 400;
+        clearTimeout(timer);
+        timer = setTimeout(toCard, ms);
+      });
       var started = video.play();
-      if (started && started.catch) started.catch(function () { /* poster stays until a tap */ });
+      if (started && started.catch) started.catch(toCard);
       timer = setTimeout(toCard, 12000);
     }
     function paintCard() {
       sp.className = "on";
+      sp.setAttribute("role", "button");
       sp.setAttribute("aria-label", "Agon. Show Thyself.");
       sp.innerHTML = CARD;
       timer = setTimeout(leave, 2400);
@@ -172,8 +180,8 @@
       setTimeout(function () { if (sp.parentNode) sp.remove(); }, 1200);
     }
     function advance() {
-      if (stage === "film") toCard();
-      else leave();
+      if (stage === "film") return;
+      leave();
     }
     sp.addEventListener("pointerdown", advance);
     sp.addEventListener("keydown", function (e) {
