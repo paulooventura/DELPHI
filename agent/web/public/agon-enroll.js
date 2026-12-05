@@ -7,10 +7,10 @@
   "use strict";
 
   var KINDS = [
-    { id: "venue", ico: "🏛️", label: "Venue", lede: "Offer your room to the scene: capacity, the gear and services you already have, and when you're open." },
-    { id: "promoter", ico: "🎫", label: "Promoter", lede: "Your company, and how to reach you. The nights themselves come later, together." },
-    { id: "investor", ico: "💎", label: "Backer", lede: "Back something you want to see happen, as yourself, an alias, a philanthropist, or anonymously. No money talk here; we start with the vision." },
-    { id: "role", ico: "🧩", label: "Crew", lede: "Put your name down for the crew. Pick every department and role you can work; paid, or volunteer / work-exchange." }
+    { id: "venue", ico: "🏛️", label: "Venue", lede: "Offer your room or site, from a corner bar to a convention center or festival grounds: capacity, the gear and services you already have, and when you're open." },
+    { id: "promoter", ico: "🎫", label: "Promoter", lede: "For promoters, producers, staffing and AV companies, and clients putting an event together. Tell us who you are and who you serve; the events themselves come later, together." },
+    { id: "investor", ico: "💎", label: "Backer", lede: "Back something you want to see happen, a neighborhood night or a world-stage gathering, as yourself, an alias, a philanthropist, or anonymously. No money talk here; we start with the vision." },
+    { id: "role", ico: "🧩", label: "Crew", lede: "Put your name down for the crew, for a bar night, a conference or a festival. Pick every department and role you can work; paid, or volunteer / work-exchange." }
   ];
   var PRESENCE = [
     { id: "person", ico: "🙂", label: "Myself", name: "Your name" },
@@ -18,7 +18,13 @@
     { id: "philanthropist", ico: "🌱", label: "Philanthropist", name: "Name or foundation" },
     { id: "anonymous", ico: "🕶️", label: "Anonymous", name: "A name we can call you (it can be invented)" }
   ];
-  var VENUE_TYPES = ["Bar / lounge", "Club", "Warehouse / loft", "Concert hall", "Outdoor site", "Gallery / studio", "Other"];
+  var VENUE_TYPES = ["Bar / lounge", "Club", "Warehouse / loft", "Concert hall", "Outdoor site", "Gallery / studio",
+    "Hotel / ballroom", "Convention center", "Conference / meeting room", "Theater / auditorium",
+    "Arena / stadium", "Festival grounds", "Studio / broadcast", "Other"];
+  var ORG_TYPES = ["Promoter / event producer", "Production or staffing company", "Corporate AV company",
+    "Festival / event organizer", "Client putting an event together", "Other"];
+  var SERVES = ["Bars & small rooms", "Clubs & concerts", "Corporate & conferences", "Festivals",
+    "Sports & large-scale events", "Community & cultural"];
   var FIELD_LABELS = {
     display_name: "Name", contact_email: "Email", phone: "Phone", city: "City", link: "Link",
     consent: "Consent", capacity: "Capacity", role: "Role", kind: "Type", cert_other: "the other certification's name"
@@ -193,14 +199,19 @@
           field("open_dates", "Closed dates or seasons (optional)", { ph: "Closed Dec 24–26, summers only…", max: 240 }),
           "Tick each day you're open and set the hours. A close earlier than the open runs past midnight.") +
         section("Gear & services you have", groupedChips("gear", CAT.gear) +
-          field("gear_other", "Anything else", { ph: "Fire pit, rooftop, sauna…", max: 240 }), "Tick everything the room already has, so promoters and backers can plan around it.");
+          field("gear_other", "Anything else", { ph: "Fire pit, rooftop, sauna…", max: 240 }), "Tick everything the room already has, so promoters, clients and backers can plan around it.");
     }
     if (st.kind === "investor") {
       return section("What's your vision?", chips("vision", CAT.vision) +
-          field("vision_text", "In a line (optional)", { ph: "A warehouse night for local DJs, a youth music program…", max: 240 })) +
+          field("vision_text", "In a line (optional)", { ph: "A warehouse night for local DJs, a medical conference, a youth music program…", max: 240 })) +
         '<div class="pmguard">🛡️ This is an introduction, not an offer. Nothing is sold, signed, or paid here. We talk about the vision first. Not financial advice.</div>';
     }
-    if (st.kind === "promoter") return "";
+    if (st.kind === "promoter") {
+      return section("Who you are",
+        field("org_type", "What best describes you", { options: ORG_TYPES }) +
+        '<div class="wzf"><span>Who you work with</span>' + chips("serves", SERVES.map(function (x) { return { id: x, label: x }; })) + "</div>",
+        "Tick everything you do. A bar's DJ nights and a hotel's medical conference can both start here.");
+    }
     return roleFields();
   }
 
@@ -228,7 +239,7 @@
         PRESENCE.map(function (x) {
           return '<button type="button" class="enkind' + (x.id === pres.id ? " on" : "") + '" data-presence="' + x.id + '"><span>' + x.ico + "</span>" + esc(x.label) + "</button>";
         }).join("") + "</div></div>" +
-        (anon ? '<p class="ennote">You\'ll show as “Anonymous backer”. We still need a name to call you and a way to reach you, for when a night gets planned.</p>' : "")
+        (anon ? '<p class="ennote">You\'ll show as “Anonymous backer”. We still need a name to call you and a way to reach you, for when an event gets planned.</p>' : "")
       : "";
     var consentText = anon
       ? "I agree to be contacted about Agon. If approved, I appear only as “Anonymous backer” with my vision and note. My name, email and phone stay private."
@@ -243,7 +254,7 @@
           '<div class="enrow2">' + field("city", anon ? "City (optional)" : "City", { req: !anon, ph: "Nashville, TN", auto: "address-level2" }) +
           (anon ? "" : field("link", "Link (optional)", { ph: "Website, Instagram @handle…", max: 240, auto: "url" })) + "</div>" +
           kindFields() +
-          field("about", anon ? "A note (optional)" : "About", { area: true, ph: anon ? "Why this matters to you. No names needed." : st.kind === "role" ? "Who you are, past shows, rooms and rigs: whatever shows you're ready." : "A few lines on who you are and what you bring." }) +
+          field("about", anon ? "A note (optional)" : "About", { area: true, ph: anon ? "Why this matters to you. No names needed." : st.kind === "role" ? "Who you are, past shows and events, rooms and rigs: whatever work you're ready for." : "A few lines on who you are and what you bring." }) +
           section("Contact",
             '<div class="enrow2">' + field("contact_email", "Email", { req: true, type: "email", auto: "email", max: 254 }) +
             field("phone", "Phone", { req: true, type: "tel", auto: "tel", max: 40 }) + "</div>" +

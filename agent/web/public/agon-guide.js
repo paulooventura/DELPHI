@@ -32,8 +32,8 @@
   /* ---------- made-up people: drawn from neutral word lists, never real names ---------- */
   var ADJ = ["Quiet", "Copper", "Paper", "Hollow", "Velvet", "Northern", "Glass", "Amber", "Silver", "Low", "Second", "Open"];
   var POOLS = {
-    venue: function () { return pick(ADJ) + " " + pick(["Room", "Hall", "Yard", "Loft", "Garden", "Works", "Court", "House"]); },
-    company: function () { return pick(ADJ) + " " + pick(["Lantern", "Signal", "Harbor", "Kite", "Orbit", "Compass"]) + " " + pick(["Collective", "Presents", "Productions"]); },
+    venue: function () { return pick(ADJ) + " " + pick(["Room", "Hall", "Yard", "Loft", "Garden", "Works", "Court", "House", "Ballroom", "Pavilion", "Center", "Arena"]); },
+    company: function () { return pick(ADJ) + " " + pick(["Lantern", "Signal", "Harbor", "Kite", "Orbit", "Compass"]) + " " + pick(["Collective", "Presents", "Productions", "Staffing", "Event Services"]); },
     alias: function () { return pick(ADJ) + " " + pick(["Heron", "Pebble", "Comet", "Willow", "Anchor", "Lantern"]); },
     person: function () { return "Sample Crew " + digits(4); },
     city: function () { return pick(["Sample City", "Example Town", "Anytown"]); },
@@ -41,10 +41,10 @@
     link: function () { return "example.com/sample"; },
     email: function () { return "sample" + digits(3) + "@example.com"; },
     phone: function () { return "555-01" + digits(2); },
-    aboutVenue: function () { return pick(["A small room with a stage at one end and a bar at the other. Open most evenings.", "A converted warehouse with a good sound system and a loading door that opens to the street."]); },
-    aboutPromoter: function () { return pick(["A small team that puts on nights for the local scene, mostly live music and dance.", "We organize one night a month, with local acts and a short list of friends on the door."]); },
-    aboutCrew: function () { return pick(["Several years of live shows, mostly sound and stage. I bring my own cables and a steady head.", "I have worked doors, bars and lights for small rooms and the odd festival."]); },
-    vision: function () { return pick(["A night where local artists play for their own neighborhood.", "A free afternoon for young players to try a real stage."]); }
+    aboutVenue: function () { return pick(["A hotel ballroom that seats several hundred, with breakout rooms down the hall and a loading dock behind.", "A convention hall with a main stage, a freight elevator and room for a few thousand.", "A small room with a stage at one end and a bar at the other. Open most evenings.", "A converted warehouse with a good sound system and a loading door that opens to the street."]); },
+    aboutPromoter: function () { return pick(["We staff conferences and live events: audio, video and stage crews, with a steward on site to keep everyone on time.", "A producer for corporate meetings and the odd festival, with a trusted list of crew.", "A small team that puts on nights for the local scene, mostly live music and dance.", "We organize one night a month, with local acts and a short list of friends on the door."]); },
+    aboutCrew: function () { return pick(["Years of conferences and concerts. Audio lead, stage and video, and happy to steward a crew.", "Several years of live shows, mostly sound and stage. I bring my own cables and a steady head.", "I have worked doors, bars and lights for small rooms and the odd festival."]); },
+    vision: function () { return pick(["A conference that brings a whole field together, with a crew that is treated well.", "A great gathering, open to everyone, that happens every few years.", "A night where local artists play for their own neighborhood.", "A free afternoon for young players to try a real stage."]); }
   };
 
   var script = null;

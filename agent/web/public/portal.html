@@ -1419,8 +1419,8 @@ try{if(/\/agon$/.test(location.pathname.replace(/\/+$/,''))||new URLSearchParams
 <div class="backdrop" id="backdrop"><div id="modalHost"></div></div>
 
 <script src="/adyton-hr-panels.js?v=2026-10-30a"></script>
-<script src="/agon-enroll.js?v=2026-11-19a" defer></script>
-<script src="/agon-guide.js?v=2026-12-04i" defer></script>
+<script src="/agon-enroll.js?v=2026-12-04j" defer></script>
+<script src="/agon-guide.js?v=2026-12-04j" defer></script>
 <script src="/agon-solo.js?v=2026-12-04a" defer></script>
 <script src="/pm-telemetry.js?v=2026-10-29h" defer></script>
 
@@ -1527,7 +1527,7 @@ window.startHold=startHold;window.endHold=endHold;
 function yySpark(el){if(!el)return;const svg=el.ownerSVGElement||el.closest('svg');const c=el.querySelector('circle')||el;let cx=50,cy=50;try{cx=+c.getAttribute('cx');cy=+c.getAttribute('cy');}catch(e){}const ns='http://www.w3.org/2000/svg';const g=document.createElementNS(ns,'g');g.setAttribute('class','sparkburst');for(let i=0;i<8;i++){const ang=(Math.PI*2*i)/8;const ln=document.createElementNS(ns,'line');ln.setAttribute('x1',cx);ln.setAttribute('y1',cy);ln.setAttribute('x2',cx+Math.cos(ang)*4);ln.setAttribute('y2',cy+Math.sin(ang)*4);ln.setAttribute('stroke','var(--amber)');ln.setAttribute('stroke-width','1.4');ln.setAttribute('stroke-linecap','round');ln.style.setProperty('--dx',Math.cos(ang)*14+'px');ln.style.setProperty('--dy',Math.sin(ang)*14+'px');g.appendChild(ln);}svg.appendChild(g);setTimeout(()=>g.remove(),620);}
 function toast(msg){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t);}t.textContent=msg;t.classList.remove('show');void t.offsetWidth;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),1800);}
 window.copyOracle=(ev)=>{if(ev){ev.stopPropagation();ev.preventDefault();}const t=(document.getElementById('momentPhrase')||{}).textContent||'';const el=ev&&ev.currentTarget;const done=()=>{if(el){el.classList.add('done');yySpark(el);setTimeout(()=>el.classList.remove('done'),1200);}toast('Oracle copied ✦');};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done).catch(done);}else{try{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);done();}catch(e){}}};
-window.agonShare=(btn)=>{const url='https://delphi.pauloventura.org/agon';const text='Enroll in Agon: venues, promoters, backers and crew.';
+window.agonShare=(btn)=>{const url='https://delphi.pauloventura.org/agon';const text='Enroll in Agon: venues, promoters, backers and crew for events of any size.';
   const copy=()=>{const done=()=>{toast('Link copied');if(btn){btn.classList.add('done');setTimeout(()=>btn.classList.remove('done'),1600);}};
     if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(done,()=>legacy());}else legacy();
     function legacy(){try{const t=document.createElement('textarea');t.value=url;t.setAttribute('readonly','');t.style.cssText='position:fixed;opacity:0;top:0;left:0';document.body.appendChild(t);t.select();t.setSelectionRange(0,url.length);const ok=document.execCommand('copy');t.remove();if(ok)done();else toast(url);}catch(e){toast(url);}}};
@@ -1632,6 +1632,7 @@ const TD={
       ]},
       {id:"audio",name:"Audio",ico:"🔊",roles:[
         {n:"FOH Engineer",t:1,rate:"$$",cert:"",d:"Mixes what the crowd hears out front."},
+        {n:"A1 (Audio Lead)",t:2,rate:"$$",cert:"",d:"Runs the sound for a conference, keynote or show: mics, mixing, playback and the room."},
         {n:"Monitor Engineer",t:2,rate:"$$",cert:"",d:"Mixes what performers hear on stage / in-ears."},
         {n:"Systems (PA) Engineer",t:3,rate:"$$$",cert:"",d:"Tunes and time-aligns the speaker system to the room."},
         {n:"Audio Tech / A2",t:2,rate:"$",cert:"",d:"Patches, mics, line-checks, and stage audio support."},
@@ -1650,6 +1651,7 @@ const TD={
         {n:"Video Director",t:3,rate:"$$$",cert:"",d:"Calls the live cut across all camera sources."},
         {n:"Vision Mixer / TD",t:3,rate:"$$$",cert:"",d:"Switches the program feed at the desk."},
         {n:"Camera Operator",t:3,rate:"$$",cert:"",d:"Shoots a live camera position."},
+        {n:"Video Operator",t:2,rate:"$$",cert:"",d:"Runs slides, playback and screens for a keynote, general session or show."},
         {n:"LED / Screen Tech",t:2,rate:"$$",cert:"",d:"Builds and feeds the LED walls and content."},
         {n:"VJ / Content Op",t:2,rate:"$$",cert:"",d:"Runs visuals and video content to the music."},
         {n:"Drone Operator",t:4,rate:"$$",cert:"FAA",d:"Flies aerial cameras under airspace rules."},
@@ -1658,6 +1660,7 @@ const TD={
       {id:"stage",name:"Stage &amp; Rigging",ico:"🏗️",roles:[
         {n:"Rigger (Up/Ground)",t:3,rate:"$$$",cert:"RIG",d:"Hangs points and load-bearing structure overhead."},
         {n:"Stagehand",t:1,rate:"$",cert:"",d:"Load-in, load-out, and set changes."},
+        {n:"Crew Steward / Call Lead",t:2,rate:"$$",cert:"",d:"Checks the crew in, makes sure everyone shows up on time and does the job, and is the one the client calls."},
         {n:"Deck Crew",t:2,rate:"$",cert:"",d:"Moves gear and set pieces during the show."},
         {n:"Automation Op",t:4,rate:"$$$",cert:"",d:"Runs moving stage elements and kinetic scenery."},
         {n:"Scaffold / Structure Crew",t:4,rate:"$$",cert:"RIG",d:"Builds stage, towers, and roof structure."}
@@ -1877,13 +1880,13 @@ troot.innerHTML=`
     <div class="tfork" id="tfork">
       <h1 class="ttitle">Agon</h1>
       <p class="ttagline">Show Thyself</p>
-      <p class="tsub">Now enrolling: venues, promoters, backers and crew</p>
+      <p class="tsub">Now enrolling: venues, promoters, backers and crew, for any event from a corner bar to the world stage</p>
       <!-- Agon opens on Enroll (Paulo 2026-11-11): the scene is still gathering, so joining comes first. -->
       <div class="evcgrid agenrollfirst">
-        <button class="evccard" onclick="agonEnroll('venue',{source:'agon-open'})"><span class="evcico">🏛️</span><h4>Venue</h4><p>Your room, its capacity, and the gear and services you have.</p></button>
-        <button class="evccard" onclick="agonEnroll('promoter',{source:'agon-open'})"><span class="evcico">🎫</span><h4>Promoter</h4><p>Your company and how to reach you.</p></button>
-        <button class="evccard" onclick="agonEnroll('investor',{source:'agon-open'})"><span class="evcico">💎</span><h4>Backer</h4><p>The vision you'd like to see happen, under any name you choose.</p></button>
-        <button class="evccard" onclick="agonEnroll('role',{source:'agon-open'})"><span class="evcico">🧩</span><h4>Crew</h4><p>Every department and role you can work, your certifications and your times.</p></button>
+        <button class="evccard" onclick="agonEnroll('venue',{source:'agon-open'})"><span class="evcico">🏛️</span><h4>Venue</h4><p>A room or a site, from a corner bar to a convention center: capacity, gear and hours.</p></button>
+        <button class="evccard" onclick="agonEnroll('promoter',{source:'agon-open'})"><span class="evcico">🎫</span><h4>Promoter</h4><p>Promoters, producers, staffing and AV companies, and clients who need a crew.</p></button>
+        <button class="evccard" onclick="agonEnroll('investor',{source:'agon-open'})"><span class="evcico">💎</span><h4>Backer</h4><p>The vision you'd like to see happen, from a local night to a world stage, under any name you choose.</p></button>
+        <button class="evccard" onclick="agonEnroll('role',{source:'agon-open'})"><span class="evcico">🧩</span><h4>Crew</h4><p>Every department and role, from stagehand to A1 to bartender, plus your certifications and times.</p></button>
       </div>
       <p class="agshare"><button type="button" class="agsharebtn" id="agshare-btn" onclick="agonShare(this)"><span aria-hidden="true">&#x2197;</span> Share this link</button><span class="agsharehint">delphi.pauloventura.org/agon</span><a class="agpriv" href="/agonprivacy">Agon privacy</a></p>
       <p class="agforkmore"><button class="aglink" onclick="tonalPath('guest')">Browse as a guest</button> · <button class="aglink" onclick="tonalPath('builder')">How Agon works</button></p>
@@ -1976,13 +1979,13 @@ troot.innerHTML=`
 
           <div class="evcreate">
             <p class="evseclabel">✦ Create an event</p>
-            <p class="evcintro">Promoting a night? Compose it here: venue, date, style, and the crew to book.</p>
+            <p class="evcintro">Producing an event? Compose it here: venue, date, style, and the crew to book.</p>
             <div class="evcgrid">
               <button class="evccard" onclick="rxCreateModal('Promoter')">
                 <span class="evcico">🎫</span><h4>Create an event</h4><p>${esc(rxCreators[0].d)}</p>
               </button>
             </div>
-            <p class="evcintro">Offering a venue or backing a night? <button class="aglink" onclick="agonTab('enroll')">Enroll in Agon →</button></p>
+            <p class="evcintro">Offering a venue or backing an event? <button class="aglink" onclick="agonTab('enroll')">Enroll in Agon →</button></p>
           </div>
         </div>
 
@@ -2042,12 +2045,12 @@ troot.innerHTML=`
       <div class="enrollpanel">
         <div class="evcreate">
           <p class="evseclabel">✦ Enroll in Agon</p>
-          <p class="evcintro">Venues, backers, promoters, and crew — put yourself on the map. Every enrollment gets a quick automatic check, then a review, before it appears below.</p>
+          <p class="evcintro">Venues, backers, promoters, and crew, for events of any size — put yourself on the map. Every enrollment gets a quick automatic check, then a review, before it appears below.</p>
           <div class="evcgrid">
-            <button class="evccard" onclick="agonEnroll('venue',{source:'enroll-tab'})"><span class="evcico">🏛️</span><h4>Venue</h4><p>Your room, its capacity, and the gear and services you have.</p></button>
-            <button class="evccard" onclick="agonEnroll('investor',{source:'enroll-tab'})"><span class="evcico">💎</span><h4>Backer</h4><p>The vision you'd like to see happen, under any name you choose.</p></button>
-            <button class="evccard" onclick="agonEnroll('promoter',{source:'enroll-tab'})"><span class="evcico">🎫</span><h4>Promoter</h4><p>Your company and how to reach you.</p></button>
-            <button class="evccard" onclick="agonEnroll('role',{source:'enroll-tab'})"><span class="evcico">🧩</span><h4>Crew</h4><p>Every department and role you can work, your certifications and your times.</p></button>
+            <button class="evccard" onclick="agonEnroll('venue',{source:'enroll-tab'})"><span class="evcico">🏛️</span><h4>Venue</h4><p>A room or a site, from a corner bar to a convention center: capacity, gear and hours.</p></button>
+            <button class="evccard" onclick="agonEnroll('investor',{source:'enroll-tab'})"><span class="evcico">💎</span><h4>Backer</h4><p>The vision you'd like to see happen, from a local night to a world stage, under any name you choose.</p></button>
+            <button class="evccard" onclick="agonEnroll('promoter',{source:'enroll-tab'})"><span class="evcico">🎫</span><h4>Promoter</h4><p>Promoters, producers, staffing and AV companies, and clients who need a crew.</p></button>
+            <button class="evccard" onclick="agonEnroll('role',{source:'enroll-tab'})"><span class="evcico">🧩</span><h4>Crew</h4><p>Every department and role, from stagehand to A1 to bartender, plus your certifications and times.</p></button>
           </div>
         </div>
         <div class="evsection">

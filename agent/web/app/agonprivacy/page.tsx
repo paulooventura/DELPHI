@@ -33,7 +33,7 @@ export default function AgonPrivacyPage() {
       <h2>What we ask, by box</h2>
       <ul>
         <li><b>Venue:</b> the venue&apos;s name and city, a link (optional), the kind of room, its capacity, the hours it is open, the gear and services it has, and a few lines about it.</li>
-        <li><b>Promoter:</b> your company name and city, a link (optional), and a few lines about who you are.</li>
+        <li><b>Promoter:</b> your company name and city, what kind of organization you are (promoter, production or staffing company, corporate AV company, organizer, or a client putting an event together), the kinds of events you work with, a link (optional), and a few lines about who you are.</li>
         <li>
           <b>Backer:</b> how you would like to appear (as yourself, an alias, a philanthropist or anonymously), a name we
           can call you (it can be invented), your city (optional if anonymous), the vision you would like to see happen,

@@ -5,178 +5,669 @@
       "id": "lobby",
       "title": "The lobby",
       "segments": [
-        { "t": "Welcome to Agon, the gathering.",
-          "cues": [{ "a": "hl", "to": "lobby" }] },
-        { "t": "Agon is where the people who make live nights find each other: the rooms, the organizers, the backers and the crew.",
+        {
+          "t": "Welcome to Agon, the gathering.",
           "cues": [
-            { "w": "rooms", "a": "hl", "to": "card:venue" },
-            { "w": "organizers", "a": "hl", "to": "card:promoter" },
-            { "w": "backers", "a": "hl", "to": "card:backer" },
-            { "w": "crew", "a": "hl", "to": "card:crew" }] },
-        { "t": "This tour walks through all four boxes. Everything we type along the way is made up, and nothing is sent or saved.",
-          "cues": [{ "w": "tour", "a": "hl", "to": "cards" }, { "w": "made", "a": "hl", "to": "none" }] }
+            {
+              "a": "hl",
+              "to": "lobby"
+            }
+          ]
+        },
+        {
+          "t": "Agon is where the people who make events happen find each other: the rooms and sites, the organizers and staffing companies, the backers, and the crew. A corner bar that needs a bartender, a hotel ballroom hosting a medical conference, a festival, a stadium: it is the same four boxes.",
+          "cues": [
+            {
+              "w": "rooms",
+              "a": "hl",
+              "to": "card:venue"
+            },
+            {
+              "w": "organizers",
+              "a": "hl",
+              "to": "card:promoter"
+            },
+            {
+              "w": "backers",
+              "a": "hl",
+              "to": "card:backer"
+            },
+            {
+              "w": "crew",
+              "a": "hl",
+              "to": "card:crew"
+            }
+          ]
+        },
+        {
+          "t": "This tour walks through all four boxes. Everything we type along the way is made up, and nothing is sent or saved.",
+          "cues": [
+            {
+              "w": "tour",
+              "a": "hl",
+              "to": "cards"
+            },
+            {
+              "w": "made",
+              "a": "hl",
+              "to": "none"
+            }
+          ]
+        }
       ]
     },
     {
       "id": "venue",
       "title": "Venue",
-      "after": ["closeForm"],
+      "after": [
+        "closeForm"
+      ],
       "segments": [
-        { "t": "First, the venue. This box is for anyone with a room.",
+        {
+          "t": "First, the venue. This box is for anyone with a room or a site, from a small bar to a hotel ballroom, a convention center, or a festival field.",
           "cues": [
-            { "a": "move", "to": "card:venue" },
-            { "w": "venue", "a": "hl", "to": "card:venue" },
-            { "w": "room", "a": "click", "to": "card:venue" }] },
-        { "t": "Start with the name of the place, and the city it is in.",
+            {
+              "a": "move",
+              "to": "card:venue"
+            },
+            {
+              "w": "venue",
+              "a": "hl",
+              "to": "card:venue"
+            },
+            {
+              "w": "room",
+              "a": "click",
+              "to": "card:venue"
+            }
+          ]
+        },
+        {
+          "t": "Start with the name of the place, and the city it is in.",
           "cues": [
-            { "a": "hl", "to": "f:display_name" },
-            { "w": "name", "a": "type", "f": "display_name", "pool": "venue" },
-            { "w": "city", "a": "type", "f": "city", "pool": "city", "hl": "f:city" }] },
-        { "t": "Then the room itself: the kind of room it is, and how many people it holds.",
+            {
+              "a": "hl",
+              "to": "f:display_name"
+            },
+            {
+              "w": "name",
+              "a": "type",
+              "f": "display_name",
+              "pool": "venue"
+            },
+            {
+              "w": "city",
+              "a": "type",
+              "f": "city",
+              "pool": "city",
+              "hl": "f:city"
+            }
+          ]
+        },
+        {
+          "t": "Then the room itself: the kind of space it is, from a lounge to a ballroom or an arena, and how many people it holds.",
           "cues": [
-            { "a": "hl", "to": "sec:The room" },
-            { "w": "kind", "a": "select", "f": "venue_type" },
-            { "w": "many", "a": "type", "f": "capacity", "pool": "capacity" }] },
-        { "t": "Next, the hours. Tick the days the room is open and set the times, or choose open all day, every day.",
+            {
+              "a": "hl",
+              "to": "sec:The room"
+            },
+            {
+              "w": "kind",
+              "a": "select",
+              "f": "venue_type"
+            },
+            {
+              "w": "many",
+              "a": "type",
+              "f": "capacity",
+              "pool": "capacity"
+            }
+          ]
+        },
+        {
+          "t": "Next, the hours. Tick the days the room is open and set the times, or choose open all day, every day.",
           "cues": [
-            { "a": "hl", "to": "sec:Hours" },
-            { "w": "days", "a": "days", "n": 3 },
-            { "w": "all", "a": "hl", "to": "label:Open 24/7" }] },
-        { "t": "After that, the gear and services the room already has, so a promoter can plan around it.",
+            {
+              "a": "hl",
+              "to": "sec:Hours"
+            },
+            {
+              "w": "days",
+              "a": "days",
+              "n": 3
+            },
+            {
+              "w": "all",
+              "a": "hl",
+              "to": "label:Open 24/7"
+            }
+          ]
+        },
+        {
+          "t": "After that, the gear and services the room already has, from a D J booth to breakout rooms and live streaming, so whoever plans the event can plan around it.",
           "cues": [
-            { "a": "hl", "to": "sec:Gear" },
-            { "w": "gear", "a": "chips", "name": "gear", "n": 4 }] },
-        { "t": "Finish with a few lines about the place, and how to reach you. Your email and phone stay private. They are never shown on the public card.",
+            {
+              "a": "hl",
+              "to": "sec:Gear"
+            },
+            {
+              "w": "gear",
+              "a": "chips",
+              "name": "gear",
+              "n": 4
+            }
+          ]
+        },
+        {
+          "t": "Finish with a few lines about the place, and how to reach you. Your email and phone stay private. They are never shown on the public card.",
           "cues": [
-            { "a": "type", "f": "about", "pool": "aboutVenue" },
-            { "w": "reach", "a": "hl", "to": "sec:Contact" },
-            { "w": "email", "a": "type", "f": "contact_email", "pool": "email" },
-            { "w": "phone", "a": "type", "f": "phone", "pool": "phone" }] },
-        { "t": "Last, tick the box that says you agree, and press submit for review. In this tour we stop here. Nothing is sent.",
+            {
+              "a": "type",
+              "f": "about",
+              "pool": "aboutVenue"
+            },
+            {
+              "w": "reach",
+              "a": "hl",
+              "to": "sec:Contact"
+            },
+            {
+              "w": "email",
+              "a": "type",
+              "f": "contact_email",
+              "pool": "email"
+            },
+            {
+              "w": "phone",
+              "a": "type",
+              "f": "phone",
+              "pool": "phone"
+            }
+          ]
+        },
+        {
+          "t": "Last, tick the box that says you agree, and press submit for review. In this tour we stop here. Nothing is sent.",
           "cues": [
-            { "w": "tick", "a": "click", "to": "consent" },
-            { "w": "submit", "a": "move", "to": "submit", "hl": "submit" },
-            { "w": "stop", "a": "hl", "to": "none" }] }
+            {
+              "w": "tick",
+              "a": "click",
+              "to": "consent"
+            },
+            {
+              "w": "submit",
+              "a": "move",
+              "to": "submit",
+              "hl": "submit"
+            },
+            {
+              "w": "stop",
+              "a": "hl",
+              "to": "none"
+            }
+          ]
+        }
       ]
     },
     {
       "id": "promoter",
       "title": "Promoter",
-      "after": ["closeForm"],
+      "after": [
+        "closeForm"
+      ],
       "segments": [
-        { "t": "Next, the promoter. This box is for the people who organize the nights.",
+        {
+          "t": "Next, the promoter. This box is for the people who organize events: promoters, producers, production and staffing companies, corporate A V companies, and clients who are putting an event together and need a crew.",
           "cues": [
-            { "a": "move", "to": "card:promoter" },
-            { "w": "promoter", "a": "hl", "to": "card:promoter" },
-            { "w": "nights", "a": "click", "to": "card:promoter" }] },
-        { "t": "A promoter gives a company name, a city, and if you like, a link to where people can see your work.",
+            {
+              "a": "move",
+              "to": "card:promoter"
+            },
+            {
+              "w": "promoter",
+              "a": "hl",
+              "to": "card:promoter"
+            },
+            {
+              "w": "crew",
+              "a": "click",
+              "to": "card:promoter"
+            }
+          ]
+        },
+        {
+          "t": "Give a company name, a city, and if you like, a link to where people can see your work.",
           "cues": [
-            { "w": "company", "a": "type", "f": "display_name", "pool": "company", "hl": "f:display_name" },
-            { "w": "city", "a": "type", "f": "city", "pool": "city", "hl": "f:city" },
-            { "w": "link", "a": "type", "f": "link", "pool": "link", "hl": "f:link" }] },
-        { "t": "Add a few lines about who you are and what kind of nights you put on. The nights themselves come later, together.",
-          "cues": [{ "a": "type", "f": "about", "pool": "aboutPromoter", "hl": "f:about" }] },
-        { "t": "Then your email and your phone, so we can reach you. They stay private.",
+            {
+              "w": "company",
+              "a": "type",
+              "f": "display_name",
+              "pool": "company",
+              "hl": "f:display_name"
+            },
+            {
+              "w": "city",
+              "a": "type",
+              "f": "city",
+              "pool": "city",
+              "hl": "f:city"
+            },
+            {
+              "w": "link",
+              "a": "type",
+              "f": "link",
+              "pool": "link",
+              "hl": "f:link"
+            }
+          ]
+        },
+        {
+          "t": "Then say what kind of organization you are, and which kinds of events you work with, from small rooms to conferences to festivals.",
           "cues": [
-            { "a": "hl", "to": "sec:Contact" },
-            { "w": "email", "a": "type", "f": "contact_email", "pool": "email" },
-            { "w": "phone", "a": "type", "f": "phone", "pool": "phone" }] },
-        { "t": "Agree, and send it for review. Again, this is only a demonstration.",
+            {
+              "a": "hl",
+              "to": "sec:Who you are"
+            },
+            {
+              "w": "kind",
+              "a": "select",
+              "f": "org_type"
+            },
+            {
+              "w": "events",
+              "a": "chips",
+              "name": "serves",
+              "n": 2,
+              "hl": "sec:Who you are"
+            }
+          ]
+        },
+        {
+          "t": "Add a few lines about who you are and the work you do. A staffing company might describe the crews it provides and the clients it serves. The events themselves come later, together.",
           "cues": [
-            { "w": "agree", "a": "click", "to": "consent" },
-            { "w": "send", "a": "move", "to": "submit", "hl": "submit" }] }
+            {
+              "a": "type",
+              "f": "about",
+              "pool": "aboutPromoter",
+              "hl": "f:about"
+            }
+          ]
+        },
+        {
+          "t": "Then your email and your phone, so we can reach you. They stay private.",
+          "cues": [
+            {
+              "a": "hl",
+              "to": "sec:Contact"
+            },
+            {
+              "w": "email",
+              "a": "type",
+              "f": "contact_email",
+              "pool": "email"
+            },
+            {
+              "w": "phone",
+              "a": "type",
+              "f": "phone",
+              "pool": "phone"
+            }
+          ]
+        },
+        {
+          "t": "Agree, and send it for review. Again, this is only a demonstration.",
+          "cues": [
+            {
+              "w": "agree",
+              "a": "click",
+              "to": "consent"
+            },
+            {
+              "w": "send",
+              "a": "move",
+              "to": "submit",
+              "hl": "submit"
+            }
+          ]
+        }
       ]
     },
     {
       "id": "backer",
       "title": "Backer",
-      "after": ["closeForm"],
+      "after": [
+        "closeForm"
+      ],
       "segments": [
-        { "t": "Third, the backer. This box is for anyone who wants to help a night happen.",
+        {
+          "t": "Third, the backer. This box is for anyone who wants to help an event happen, from a neighborhood night to a world stage.",
           "cues": [
-            { "a": "move", "to": "card:backer" },
-            { "w": "backer", "a": "hl", "to": "card:backer" },
-            { "w": "happen", "a": "click", "to": "card:backer" }] },
-        { "t": "A backer chooses how to appear: as themselves, under an alias, as a philanthropist, or completely anonymous.",
+            {
+              "a": "move",
+              "to": "card:backer"
+            },
+            {
+              "w": "backer",
+              "a": "hl",
+              "to": "card:backer"
+            },
+            {
+              "w": "happen",
+              "a": "click",
+              "to": "card:backer"
+            }
+          ]
+        },
+        {
+          "t": "A backer chooses how to appear: as themselves, under an alias, as a philanthropist, or completely anonymous.",
           "cues": [
-            { "w": "themselves", "a": "hl", "to": "pres:person" },
-            { "w": "alias", "a": "hl", "to": "pres:alias" },
-            { "w": "philanthropist", "a": "hl", "to": "pres:philanthropist" },
-            { "w": "anonymous", "a": "click", "to": "pres:anonymous" }] },
-        { "t": "An anonymous backer shows up in Agon only as anonymous backer. We still need a name to call you, and it can be invented.",
-          "cues": [{ "w": "name", "a": "type", "f": "display_name", "pool": "alias", "hl": "f:display_name" }] },
-        { "t": "Then pick the vision you would like to see happen, and add a line of your own.",
+            {
+              "w": "themselves",
+              "a": "hl",
+              "to": "pres:person"
+            },
+            {
+              "w": "alias",
+              "a": "hl",
+              "to": "pres:alias"
+            },
+            {
+              "w": "philanthropist",
+              "a": "hl",
+              "to": "pres:philanthropist"
+            },
+            {
+              "w": "anonymous",
+              "a": "click",
+              "to": "pres:anonymous"
+            }
+          ]
+        },
+        {
+          "t": "An anonymous backer shows up in Agon only as anonymous backer. We still need a name to call you, and it can be invented.",
           "cues": [
-            { "a": "hl", "to": "sec:What's your vision" },
-            { "w": "pick", "a": "chips", "name": "vision", "n": 2 },
-            { "w": "line", "a": "type", "f": "vision_text", "pool": "vision" }] },
-        { "t": "This is an introduction, not an offer. Nothing is sold, signed, or paid here.",
-          "cues": [{ "a": "hl", "to": "css:.pmguard" }] },
-        { "t": "Add a way to reach you, agree, and send.",
+            {
+              "w": "name",
+              "a": "type",
+              "f": "display_name",
+              "pool": "alias",
+              "hl": "f:display_name"
+            }
+          ]
+        },
+        {
+          "t": "Then pick the vision you would like to see happen, from a local night to a conference or a games, and add a line of your own.",
           "cues": [
-            { "a": "hl", "to": "sec:Contact" },
-            { "w": "reach", "a": "type", "f": "contact_email", "pool": "email" },
-            { "w": "agree", "a": "type", "f": "phone", "pool": "phone" },
-            { "w": "send", "a": "move", "to": "submit", "hl": "submit" }] }
+            {
+              "a": "hl",
+              "to": "sec:What's your vision"
+            },
+            {
+              "w": "pick",
+              "a": "chips",
+              "name": "vision",
+              "n": 2
+            },
+            {
+              "w": "line",
+              "a": "type",
+              "f": "vision_text",
+              "pool": "vision"
+            }
+          ]
+        },
+        {
+          "t": "This is an introduction, not an offer. Nothing is sold, signed, or paid here.",
+          "cues": [
+            {
+              "a": "hl",
+              "to": "css:.pmguard"
+            }
+          ]
+        },
+        {
+          "t": "Add a way to reach you, agree, and send.",
+          "cues": [
+            {
+              "a": "hl",
+              "to": "sec:Contact"
+            },
+            {
+              "w": "reach",
+              "a": "type",
+              "f": "contact_email",
+              "pool": "email"
+            },
+            {
+              "w": "agree",
+              "a": "type",
+              "f": "phone",
+              "pool": "phone"
+            },
+            {
+              "w": "send",
+              "a": "move",
+              "to": "submit",
+              "hl": "submit"
+            }
+          ]
+        }
       ]
     },
     {
       "id": "crew",
       "title": "Crew",
-      "after": ["closeForm"],
+      "after": [
+        "closeForm"
+      ],
       "segments": [
-        { "t": "Fourth, the crew. This box is for the people who make a night run.",
+        {
+          "t": "Fourth, the crew. This box is for the people who make an event run: stagehands, audio and video operators, bartenders, security, stewards who keep a crew on time, and many more.",
           "cues": [
-            { "a": "move", "to": "card:crew" },
-            { "w": "crew", "a": "hl", "to": "card:crew" },
-            { "w": "run", "a": "click", "to": "card:crew" }] },
-        { "t": "Give your name and your city. Then choose every department you can work.",
+            {
+              "a": "move",
+              "to": "card:crew"
+            },
+            {
+              "w": "crew",
+              "a": "hl",
+              "to": "card:crew"
+            },
+            {
+              "w": "more",
+              "a": "click",
+              "to": "card:crew"
+            }
+          ]
+        },
+        {
+          "t": "Give your name and your city. Then choose every department you can work.",
           "cues": [
-            { "w": "name", "a": "type", "f": "display_name", "pool": "person", "hl": "f:display_name" },
-            { "w": "city", "a": "type", "f": "city", "pool": "city", "hl": "f:city" },
-            { "w": "department", "a": "chips", "name": "depts", "n": 2, "hl": "sec:What you do" }] },
-        { "t": "Each department shows its roles. Pick every role you can do. A bartender who runs lights can pick both.",
-          "cues": [{ "w": "pick", "a": "chips", "name": "roles", "n": 3, "hl": "sec:What you do" }] },
-        { "t": "Tick volunteer if you would trade a shift for your way in.",
-          "cues": [{ "w": "volunteer", "a": "click", "to": "label:Volunteer" }] },
-        { "t": "If you hold a certification, tick it here. Each one needs a photo or a P D F of the certificate.",
+            {
+              "w": "name",
+              "a": "type",
+              "f": "display_name",
+              "pool": "person",
+              "hl": "f:display_name"
+            },
+            {
+              "w": "city",
+              "a": "type",
+              "f": "city",
+              "pool": "city",
+              "hl": "f:city"
+            },
+            {
+              "w": "department",
+              "a": "chips",
+              "name": "depts",
+              "n": 2,
+              "hl": "sec:What you do"
+            }
+          ]
+        },
+        {
+          "t": "Each department shows its roles. Pick every role you can do. A bartender who runs lights can pick both, and an audio lead can pick the steward role too.",
           "cues": [
-            { "a": "hl", "to": "sec:Certifications" },
-            { "w": "tick", "a": "chips", "name": "certs", "n": 1 }] },
-        { "t": "Then the times you can usually work. Tap the days and the parts of the day, and say how much notice you need and how far you will travel.",
+            {
+              "w": "pick",
+              "a": "chips",
+              "name": "roles",
+              "n": 3,
+              "hl": "sec:What you do"
+            }
+          ]
+        },
+        {
+          "t": "Tick volunteer if you would trade a shift for your way in.",
           "cues": [
-            { "a": "hl", "to": "sec:Availability" },
-            { "w": "tap", "a": "slots", "n": 4 },
-            { "w": "notice", "a": "select", "f": "notice" },
-            { "w": "travel", "a": "select", "f": "radius" }] },
-        { "t": "Add a few lines about your shows and your gear, then your email and phone. Agree, and send.",
+            {
+              "w": "volunteer",
+              "a": "click",
+              "to": "label:Volunteer"
+            }
+          ]
+        },
+        {
+          "t": "If you hold a certification, tick it here. Each one needs a photo or a P D F of the certificate.",
           "cues": [
-            { "a": "type", "f": "about", "pool": "aboutCrew", "hl": "f:about" },
-            { "w": "email", "a": "type", "f": "contact_email", "pool": "email", "hl": "sec:Contact" },
-            { "w": "phone", "a": "type", "f": "phone", "pool": "phone" },
-            { "w": "send", "a": "move", "to": "submit", "hl": "submit" }] }
+            {
+              "a": "hl",
+              "to": "sec:Certifications"
+            },
+            {
+              "w": "tick",
+              "a": "chips",
+              "name": "certs",
+              "n": 1
+            }
+          ]
+        },
+        {
+          "t": "Then the times you can usually work. Tap the days and the parts of the day, and say how much notice you need and how far you will travel.",
+          "cues": [
+            {
+              "a": "hl",
+              "to": "sec:Availability"
+            },
+            {
+              "w": "tap",
+              "a": "slots",
+              "n": 4
+            },
+            {
+              "w": "notice",
+              "a": "select",
+              "f": "notice"
+            },
+            {
+              "w": "travel",
+              "a": "select",
+              "f": "radius"
+            }
+          ]
+        },
+        {
+          "t": "Add a few lines about your shows and your gear, then your email and phone. Agree, and send.",
+          "cues": [
+            {
+              "a": "type",
+              "f": "about",
+              "pool": "aboutCrew",
+              "hl": "f:about"
+            },
+            {
+              "w": "email",
+              "a": "type",
+              "f": "contact_email",
+              "pool": "email",
+              "hl": "sec:Contact"
+            },
+            {
+              "w": "phone",
+              "a": "type",
+              "f": "phone",
+              "pool": "phone"
+            },
+            {
+              "w": "send",
+              "a": "move",
+              "to": "submit",
+              "hl": "submit"
+            }
+          ]
+        }
       ]
     },
     {
       "id": "wrap",
       "title": "Back to the lobby",
-      "before": ["lobby"],
+      "before": [
+        "lobby"
+      ],
       "segments": [
-        { "t": "That is all four boxes.",
-          "cues": [{ "a": "hl", "to": "cards" }] },
-        { "t": "Agon exists so the people who make a night happen can find each other: a room, someone to organize it, someone who believes in it, and the crew to make it real.",
+        {
+          "t": "That is all four boxes.",
           "cues": [
-            { "w": "room", "a": "hl", "to": "card:venue" },
-            { "w": "organize", "a": "hl", "to": "card:promoter" },
-            { "w": "believes", "a": "hl", "to": "card:backer" },
-            { "w": "crew", "a": "hl", "to": "card:crew" }] },
-        { "t": "Choose your box and enroll. When a night comes together, we will reach out. To bring someone in, tap share this link. To hear this tour again, tap hear the guide.",
+            {
+              "a": "hl",
+              "to": "cards"
+            }
+          ]
+        },
+        {
+          "t": "Agon exists so the people who make an event happen can find each other: a room, someone to organize it, someone who believes in it, and the crew to make it real. A bar that needs a D J, a hotel hosting a conference, a festival, a world championship: the structure is the same, and it grows with the dream.",
           "cues": [
-            { "w": "box", "a": "hl", "to": "cards" },
-            { "w": "share", "a": "hl", "to": "share" },
-            { "w": "hear", "a": "hl", "to": "guidebtn" }] },
-        { "t": "Welcome to Agon.",
-          "cues": [{ "a": "hl", "to": "lobby" }] }
+            {
+              "w": "room",
+              "a": "hl",
+              "to": "card:venue"
+            },
+            {
+              "w": "organize",
+              "a": "hl",
+              "to": "card:promoter"
+            },
+            {
+              "w": "believes",
+              "a": "hl",
+              "to": "card:backer"
+            },
+            {
+              "w": "crew",
+              "a": "hl",
+              "to": "card:crew"
+            }
+          ]
+        },
+        {
+          "t": "The name is old. Agon was the Greek word for the gathering and the contest, the root of the Pythian Games. This is a place for visionaries and philanthropists to bring great gatherings to life, one event at a time.",
+          "cues": [
+            {
+              "a": "hl",
+              "to": "lobby"
+            }
+          ]
+        },
+        {
+          "t": "Choose your box and enroll. When an event comes together, we will reach out. To bring someone in, tap share this link. To hear this tour again, tap hear the guide.",
+          "cues": [
+            {
+              "w": "box",
+              "a": "hl",
+              "to": "cards"
+            },
+            {
+              "w": "share",
+              "a": "hl",
+              "to": "share"
+            },
+            {
+              "w": "hear",
+              "a": "hl",
+              "to": "guidebtn"
+            }
+          ]
+        }
       ]
     }
   ]

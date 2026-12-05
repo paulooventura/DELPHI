@@ -24,8 +24,24 @@ const PRESENCE_LABEL: Record<BackerPresence, string> = {
   anonymous: "Anonymous backer",
 };
 export const ANONYMOUS_NAME = "Anonymous backer";
-export const VENUE_TYPES = ["Bar / lounge", "Club", "Warehouse / loft", "Concert hall", "Outdoor site", "Gallery / studio", "Other"] as const;
-export const TIERS = ["Bar ≤150", "Club night", "Concert", "Festival 5k+"] as const;
+export const VENUE_TYPES = [
+  "Bar / lounge", "Club", "Warehouse / loft", "Concert hall", "Outdoor site", "Gallery / studio",
+  "Hotel / ballroom", "Convention center", "Conference / meeting room", "Theater / auditorium",
+  "Arena / stadium", "Festival grounds", "Studio / broadcast", "Other",
+] as const;
+export const TIERS = [
+  "Bar ≤150", "Club night", "Concert", "Festival 5k+",
+  "Conference / corporate", "Arena / stadium", "Global event",
+] as const;
+/** What kind of organisation a promoter-box enrollment is (the box covers promoters, producers, staffing companies and clients). */
+export const ORG_TYPES = [
+  "Promoter / event producer", "Production or staffing company", "Corporate AV company",
+  "Festival / event organizer", "Client putting an event together", "Other",
+] as const;
+export const SERVES = [
+  "Bars & small rooms", "Clubs & concerts", "Corporate & conferences", "Festivals",
+  "Sports & large-scale events", "Community & cultural",
+] as const;
 
 /** Fields safe to show in the public Agon directory. */
 export const PUBLIC_FIELDS = ["id", "kind", "display_name", "city", "headline", "about", "link"] as const;
@@ -222,9 +238,15 @@ export function validateEnrollment(input: Input, now = Date.now()): EnrollResult
       ["Backers", str(input.backers, LIMITS.short)],
       ["Crew", str(input.crew, LIMITS.medium)],
     ];
-    headline = ["Promoter", pairs[0][1] || pairs[4][1]].filter(Boolean).join(" · ").slice(0, LIMITS.short);
-    data = Object.fromEntries(pairs.filter(([, v]) => v).map(([k, v]) => [k.toLowerCase().replace(/ /g, "_"), v]));
-    details = detailLines(pairs);
+    headline = [oneOf(input.org_type, ORG_TYPES) || "Promoter", pairs[0][1] || pairs[4][1]].filter(Boolean).join(" · ").slice(0, LIMITS.short);
+    const org_type = oneOf(input.org_type, ORG_TYPES);
+    const serves = list(input.serves, 6, (x) => (SERVES as readonly string[]).includes(x));
+    data = {
+      ...Object.fromEntries(pairs.filter(([, v]) => v).map(([k, v]) => [k.toLowerCase().replace(/ /g, "_"), v])),
+      org_type,
+      serves,
+    };
+    details = detailLines([["Type", org_type], ["Works with", serves.join(", ")], ...pairs]);
   } else if (kind === "role") {
     const depts = list(input.depts ?? input.dept, 12);
     const roles = list(input.roles ?? input.role, 16);

@@ -142,6 +142,17 @@ describe("validateEnrollment", () => {
       .toEqual({ ok: false, error: "bot" });
   });
 
+  it("promoter box takes staffing companies and clients, with the events they serve", () => {
+    const r = validateEnrollment(
+      { ...base, kind: "promoter", org_type: "Production or staffing company", serves: ["Corporate & conferences", "Festivals", "bogus"] },
+      NOW,
+    );
+    expect(r.ok && r.row.headline).toBe("Production or staffing company");
+    expect(r.ok && r.row.details).toContain("Works with: Corporate & conferences, Festivals");
+    const v = validateEnrollment({ ...base, kind: "venue", venue_type: "Convention center", capacity: "5000" }, NOW);
+    expect(v.ok && v.row.headline).toBe("Convention center · cap 5000");
+  });
+
   it("carries promoter wizard fields into details", () => {
     const r = validateEnrollment(
       { ...base, kind: "promoter", event_name: "Coupled", tier: "Club night", price: "$20", crew: "Audio, Lighting & Electrical" },
