@@ -23,7 +23,36 @@
   function voiceOn() { return get("pm-guide-voice") !== "off"; }
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
-  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  var RATES = [1, 1.2, 1.5, 1.75, 2];
+  var RATE_KEY = "pm-guide-rate";
+  /** 1× is the recorded pace. Faster steps keep her pitch; the transcript follows the audio clock. */
+  function guideRate() {
+    var n = parseFloat(get(RATE_KEY));
+    for (var i = 0; i < RATES.length; i++) if (Math.abs(RATES[i] - n) < 0.001) return RATES[i];
+    return 1;
+  }
+  function rateLabel(n) { return String(n) + "\u00d7"; }
+  function clock(sec) {
+    if (!isFinite(sec) || sec < 0) sec = 0;
+    var s = Math.floor(sec + 0.05);
+    var m = Math.floor(s / 60);
+    var r = s % 60;
+    return m + ":" + (r < 10 ? "0" : "") + r;
+  }
+  function applyRate(audio) {
+    if (!audio) return;
+    var n = guideRate();
+    try {
+      audio.preservesPitch = true;
+      audio.mozPreservesPitch = true;
+      audio.webkitPreservesPitch = true;
+    } catch (e) { /* older browsers still change speed */ }
+    audio.playbackRate = n;
+  }
+  function wait(ms) {
+    var n = guideRate();
+    return new Promise(function (r) { setTimeout(r, n > 0 ? ms / n : ms); });
+  }
   function norm(w) { return String(w).toLowerCase().replace(/[^a-z0-9']/g, ""); }
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
   function digits(n) { var s = ""; for (var i = 0; i < n; i++) s += Math.floor(Math.random() * 10); return s; }
@@ -108,13 +137,18 @@
       "border:1px solid rgba(201,162,74,.5);box-shadow:0 10px 36px rgba(0,0,0,.65);backdrop-filter:blur(6px)}" +
       "#agtour .agt-top{display:flex;align-items:center;gap:10px;margin-bottom:6px}" +
       "#agtour .agt-title{flex:1;font:600 10px/1.2 'Geist Mono',ui-monospace,monospace;letter-spacing:.2em;text-transform:uppercase;color:#a99cff}" +
+      "#agtour .agt-speed{min-width:52px;letter-spacing:.06em}" +
+      "#agtour .agt-scrub{display:flex;align-items:center;gap:10px;margin:2px 0 8px}" +
+      "#agtour .agt-scrub input{flex:1;min-width:0;height:28px;margin:0;accent-color:#e9d39a;cursor:pointer}" +
+      "#agtour .agt-clock{flex:none;min-width:7.2em;text-align:right;font:600 11px/1 'Geist Mono',ui-monospace,monospace;" +
+      "letter-spacing:.04em;color:#e9d39a;font-variant-numeric:tabular-nums}" +
       "#agtour button{flex:none;min-height:30px;padding:0 12px;border-radius:8px;border:1px solid rgba(201,162,74,.55);background:transparent;" +
       "color:#e9d39a;font:600 10px/1 'Geist Mono',ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}" +
       "#agtour .agt-text{margin:0;font:400 16px/1.5 Georgia,'Times New Roman',serif;color:#b9b3a3}" +
       "#agtour .agt-text span{transition:color .12s,background-color .12s;border-radius:4px;padding:0 1px}" +
       "#agtour .agt-text span.said{color:#e9d39a}" +
       "#agtour .agt-text span.now{color:#0b0b10;background:#e9d39a}" +
-      "html.agon-touring #modalHost{padding-bottom:150px}" +
+      "html.agon-touring #modalHost{padding-bottom:190px}" +
       ".agguidebtn{margin-top:4px;background:none;border:0;color:var(--ag-ink-soft,#bdb6a4);cursor:pointer;" +
       "font:400 11px/1.2 'Geist Mono',ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;min-height:32px}" +
       ".agguidebtn:hover{color:var(--ag-ink-bright,#fff)}";
@@ -135,12 +169,35 @@
     bar.setAttribute("role", "status");
     bar.setAttribute("aria-live", "off");
     bar.innerHTML = '<div class="agt-top"><span class="agt-title"></span>' +
+      '<button type="button" class="agt-speed"></button>' +
       '<button type="button" class="agt-pause">Pause</button><button type="button" class="agt-skip">Skip tour</button></div>' +
+      '<div class="agt-scrub"><input type="range" class="agt-range" min="0" max="0" step="0.1" value="0" aria-label="Position in this part of the guide">' +
+      '<span class="agt-clock">0:00 / 0:00</span></div>' +
       '<p class="agt-text"></p>';
     document.body.appendChild(shield);
     document.body.appendChild(cursor);
     document.body.appendChild(bar);
-    ui = { shield: shield, cursor: cursor, bar: bar, title: $(".agt-title", bar), text: $(".agt-text", bar), skip: $(".agt-skip", bar), pause: $(".agt-pause", bar) };
+    ui = { shield: shield, cursor: cursor, bar: bar, title: $(".agt-title", bar), text: $(".agt-text", bar), skip: $(".agt-skip", bar), pause: $(".agt-pause", bar), speed: $(".agt-speed", bar), range: $(".agt-range", bar), clock: $(".agt-clock", bar) };
+    ui.range.disabled = true;
+    ui.speed.textContent = rateLabel(guideRate());
+    ui.speed.setAttribute("aria-label", "Guide speed");
+    ui.cursor.style.transitionDuration = (0.55 / guideRate()) + "s";
+    ui.speed.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var now = guideRate(), next = RATES[(RATES.indexOf(now) + 1) % RATES.length];
+      set(RATE_KEY, String(next));
+      ui.speed.textContent = rateLabel(next);
+      ui.cursor.style.transitionDuration = (0.55 / next) + "s";
+      if (run && run.audio) applyRate(run.audio);
+    });
+    ui.range.addEventListener("pointerdown", function () { if (run) run.scrubbing = true; });
+    ui.range.addEventListener("input", function () {
+      if (run && run.seek) run.seek(parseFloat(ui.range.value));
+    });
+    var endScrub = function () { if (run) run.scrubbing = false; };
+    ui.range.addEventListener("pointerup", endScrub);
+    ui.range.addEventListener("pointercancel", endScrub);
+    ui.range.addEventListener("change", endScrub);
     ui.skip.addEventListener("click", function () { stop(true); });
     ui.pause.addEventListener("click", function () {
       if (!run || !run.audio) return;
@@ -195,7 +252,7 @@
   function fire(el, type) { el.dispatchEvent(new Event(type, { bubbles: true })); }
   function typeInto(el, text, ms) {
     el.value = "";
-    var n = text.length, step = Math.max(14, Math.min(60, ms / Math.max(n, 1)));
+    var n = text.length, step = Math.max(8, Math.min(60, (ms / Math.max(n, 1)) / guideRate()));
     return new Promise(function (done) {
       var i = 0;
       (function tick() {
@@ -360,29 +417,21 @@
     var me = run;
     return loadWords(id).then(function (j) {
       var words = j.words, p = plan(clip, words);
+      var knownDur = (typeof j.duration === "number" && j.duration > 0) ? j.duration : 0;
       ui.title.textContent = title + "  ·  " + n + " of " + total;
       var chain = Promise.resolve();
       var curSeg = -1, lastWord = -1;
       return new Promise(function (resolveClip) {
         var audio = new Audio(clipUrl(id, "m4a"));
         audio.preload = "auto";
+        applyRate(audio);
         me.audio = audio;
-        function frame() {
-          if (me.aborted) return;
-          var t = audio.currentTime;
-          for (var i = 0; i < p.cues.length; i++) {
-            var c = p.cues[i];
-            if (!c.done && c.t <= t) {
-              c.done = true;
-              (function (cue) {
-                chain = chain.then(function () {
-                  if (me.aborted) return null;
-                  var fn = ACTIONS[cue.a];
-                  return fn ? fn(cue) : null;
-                }).catch(function () { });
-              })(c.cue);
-            }
-          }
+        function dur() {
+          var d = audio.duration;
+          if (isFinite(d) && d > 0) return d;
+          return knownDur;
+        }
+        function paintWords(t) {
           var si = 0;
           for (var s = 0; s < p.segs.length; s++) if (p.segs[s].start - 0.05 <= t) si = s;
           if (si !== curSeg) { curSeg = si; lastWord = -1; renderSeg(p.segs[si]); }
@@ -393,9 +442,57 @@
             for (var q = 0; q < spans.length; q++) spans[q].className = q < wi ? "said" : q === wi ? "now" : "";
             lastWord = wi;
           }
-          me.raf = setTimeout(frame, 60);
         }
-        function go() { me.raf = setTimeout(frame, 60); }
+        function paintClock(t) {
+          if (!ui) return;
+          var d = dur();
+          ui.range.max = String(d > 0 ? d : 0);
+          ui.range.disabled = !(d > 0);
+          if (!me.scrubbing) ui.range.value = String(Math.min(Math.max(t, 0), d || 0));
+          ui.clock.textContent = clock(t) + " / " + clock(d);
+          ui.range.setAttribute("aria-valuetext", clock(t) + " of " + clock(d));
+        }
+        // A jump moves the voice and the highlighted words. Cues already passed are left done so the
+        // cursor does not retype the form; cues still ahead keep their place.
+        var pending = null;
+        me.seek = function (t) {
+          if (me.aborted || !isFinite(t)) return;
+          var d = dur();
+          if (d > 0) t = Math.max(0, Math.min(t, d));
+          pending = t;
+          try { audio.currentTime = t; } catch (e) { /* applied again once the file is ready */ }
+          for (var i = 0; i < p.cues.length; i++) if (p.cues[i].t <= t) p.cues[i].done = true;
+          paintWords(t);
+          paintClock(t);
+        };
+        paintClock(0);
+        function frame() {
+          if (me.aborted) return;
+          var t = audio.currentTime;
+          if (!me.scrubbing) {
+            for (var i = 0; i < p.cues.length; i++) {
+              var c = p.cues[i];
+              if (!c.done && c.t <= t) {
+                c.done = true;
+                (function (cue) {
+                  chain = chain.then(function () {
+                    if (me.aborted) return null;
+                    var fn = ACTIONS[cue.a];
+                    return fn ? fn(cue) : null;
+                  }).catch(function () { });
+                })(c.cue);
+              }
+            }
+          }
+          paintWords(t);
+          paintClock(t);
+          me.raf = setTimeout(frame, Math.max(16, Math.round(48 / guideRate())));
+        }
+        function go() { me.raf = setTimeout(frame, Math.max(16, Math.round(48 / guideRate()))); }
+        audio.addEventListener("loadedmetadata", function () {
+          if (pending != null) { try { audio.currentTime = pending; } catch (e) { /* ignore */ } pending = null; }
+          paintClock(audio.currentTime || 0);
+        });
         audio.addEventListener("ended", function () {
           clearTimeout(me.raf);
           chain.then(function () { resolveClip(); });
