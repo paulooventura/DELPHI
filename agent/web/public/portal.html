@@ -23,8 +23,8 @@ if((q==='studies'||p.endsWith('/studies'))&&sessionStorage.getItem('delphi-studi
 document.documentElement.classList.add('pm-intro-pending');setTimeout(function(){document.documentElement.classList.remove('pm-intro-pending');},6000);}}catch(e){}})();
 </script>
 <script>
-/* Agon direct link (/agon): the opening film, then the lobby. No pilgrimage, no gate, no way into the rest of the app. */
-try{if(/\/agon$/.test(location.pathname.replace(/\/+$/,''))||new URLSearchParams(location.search).get('screen')==='agon')document.documentElement.classList.add('agon-solo','agon-splashing');setTimeout(function(){document.documentElement.classList.remove('agon-splashing');},14000);}catch(e){}
+/* Agon direct link (/agon): film, short title card, then the lobby. No pilgrimage, no gate, no way into the rest of the app. */
+try{if(/\/agon$/.test(location.pathname.replace(/\/+$/,''))||new URLSearchParams(location.search).get('screen')==='agon')document.documentElement.classList.add('agon-solo','agon-splashing');setTimeout(function(){document.documentElement.classList.remove('agon-splashing');},20000);}catch(e){}
 </script>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Pneuma Mundi</title>
@@ -1429,8 +1429,8 @@ try{if(/\/agon$/.test(location.pathname.replace(/\/+$/,''))||new URLSearchParams
 
 <script src="/adyton-hr-panels.js?v=2026-10-30a"></script>
 <script src="/agon-enroll.js?v=2026-12-04k" defer></script>
-<script src="/agon-guide.js?v=2026-12-05e" defer></script>
-<script src="/agon-solo.js?v=2026-12-05b" defer></script>
+<script src="/agon-guide.js?v=2026-12-05f" defer></script>
+<script src="/agon-solo.js?v=2026-12-05c" defer></script>
 <script src="/pm-telemetry.js?v=2026-10-29h" defer></script>
 
 <!-- outbound gate -->

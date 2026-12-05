@@ -1,5 +1,5 @@
 /*
- * /agon, the only door that is open (Paulo, 2026-12-04): splash, then the spoken guide, then the lobby.
+ * /agon, the only door that is open (Paulo, 2026-12-04): film, then a short title card, then the spoken guide, then the lobby.
  * The lobby is the Agon page itself (venue, promoter, backer, crew) standing in front of Delphi's amphitheatre.
  * Only runs on the direct link (html.agon-solo). The amphitheatre is drawn here as an SVG, so no image file is needed.
  */
@@ -117,6 +117,9 @@
     window.dispatchEvent(new Event("agon-splash-done"));
   }
 
+  var CARD = '<div class="agsp-card"><span class="agsp-k">Pneuma Mundi &middot; Delphi</span><h1>AGON</h1>' +
+    '<span class="agsp-s">Show Thyself</span></div>';
+
   function boot() {
     css();
     var bg = document.createElement("div");
@@ -128,43 +131,56 @@
     sp.id = "agon-splash";
     sp.setAttribute("role", "button");
     sp.setAttribute("tabindex", "0");
-    sp.setAttribute("aria-label", "Agon opening film. Tap to enter.");
-    var film = !reduced();
-    if (film) {
-      sp.className = "film";
-      sp.innerHTML = '<video autoplay muted playsinline preload="auto" poster="/allow-access-gem.jpg">' +
-        '<source src="/agon-intro-g.mp4" type="video/mp4"></video>' +
-        '<div class="agsp-mark">AGON</div><span class="agsp-t">Tap to enter</span>';
-    } else {
-      sp.innerHTML = '<div class="agsp-card"><span class="agsp-k">Pneuma Mundi &middot; Delphi</span><h1>AGON</h1>' +
-        '<span class="agsp-s">Show Thyself</span><span class="agsp-t">Tap to enter</span></div>';
-    }
     document.body.appendChild(sp);
 
+    var stage = reduced() ? "card" : "film";
     var done = false;
-    var video = sp.querySelector("video");
-    function finish() {
+    var timer = 0;
+    function paintFilm() {
+      sp.className = "film on";
+      sp.setAttribute("aria-label", "Agon opening film. Tap to continue.");
+      sp.innerHTML = '<video autoplay muted playsinline preload="auto" poster="/allow-access-gem.jpg">' +
+        '<source src="/agon-intro-g.mp4" type="video/mp4"></video>' +
+        '<div class="agsp-mark">AGON</div><span class="agsp-t">Tap to continue</span>';
+      var video = sp.querySelector("video");
+      video.addEventListener("ended", toCard);
+      video.addEventListener("error", toCard);
+      var started = video.play();
+      if (started && started.catch) started.catch(function () { /* poster stays until a tap */ });
+      timer = setTimeout(toCard, 12000);
+    }
+    function paintCard() {
+      sp.className = "on";
+      sp.setAttribute("aria-label", "Agon. Show Thyself.");
+      sp.innerHTML = CARD;
+      timer = setTimeout(leave, 2400);
+    }
+    function toCard() {
+      if (stage !== "film") return;
+      stage = "card";
+      clearTimeout(timer);
+      paintCard();
+    }
+    function leave() {
       if (done) return;
       done = true;
+      clearTimeout(timer);
       markSeen();
-      if (video) { try { video.pause(); } catch (e) { /* ignore */ } }
       sp.classList.remove("on");
       sp.classList.add("off");
       release();
       setTimeout(function () { if (sp.parentNode) sp.remove(); }, 1200);
     }
-    requestAnimationFrame(function () { requestAnimationFrame(function () { sp.classList.add("on"); }); });
-    sp.addEventListener("pointerdown", finish);
-    sp.addEventListener("keydown", function (e) {
-      if (e.key === "Enter" || e.key === " " || e.key === "Escape") { e.preventDefault(); finish(); }
-    });
-    if (video) {
-      video.addEventListener("ended", finish);
-      video.addEventListener("error", finish);
-      var started = video.play();
-      if (started && started.catch) started.catch(function () { /* poster stays until a tap */ });
+    function advance() {
+      if (stage === "film") toCard();
+      else leave();
     }
-    setTimeout(finish, film ? 12000 : 3600);
+    sp.addEventListener("pointerdown", advance);
+    sp.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " " || e.key === "Escape") { e.preventDefault(); advance(); }
+    });
+    if (stage === "film") paintFilm();
+    else paintCard();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

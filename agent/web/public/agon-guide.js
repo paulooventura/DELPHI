@@ -7,7 +7,8 @@
  * Script and cues: /agon-tour.json (also read by scripts/make_guide_voice.py to cut the voice).
  * Clips: /voice/agon-tour-<id>-pythia.m4a + .words.json (word timings).
  * Honours the app's voice setting (localStorage pm-guide-voice = "off"): then it only runs from the guide button.
- * Starts once, after the splash on /agon; "Hear the guide" plays it again; Skip stops it at any time.
+ * Starts once, after the film and title card on /agon. Finishing it, or Skip, stores that this browser has heard it,
+ * so the next visit plays the film and title card and then opens the lobby quietly. "Hear the guide" plays it again.
  */
 (function () {
   "use strict";
@@ -619,7 +620,13 @@
       paintClock(globalNow());
       if (me.wantPlay && audio.paused) audio.play().catch(needTap);
     });
-    audio.addEventListener("playing", function () { me.ignoreEnd = false; me.playing = true; applyRate(audio); });
+    audio.addEventListener("playing", function () {
+      me.ignoreEnd = false;
+      me.playing = true;
+      applyRate(audio);
+      // Heard once: the next time this page opens, the film and title card play and the guide stays quiet.
+      if (get(SEEN_KEY) !== "1") set(SEEN_KEY, "1");
+    });
     audio.addEventListener("seeked", function () { applyRate(audio); });
     audio.addEventListener("ratechange", function () {
       var n = guideRate();
