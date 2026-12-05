@@ -1,12 +1,17 @@
 import type { NextConfig } from "next";
+import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { DELPHI_BUILD } from "./lib/buildStamp";
 
 const appRoot = path.dirname(fileURLToPath(import.meta.url));
 
+// Paulo, Dec 4 2026: the UNDER-CONSTRUCTION file at the repo root turns the whole site into one line (see middleware.ts).
+const underConstruction = fs.existsSync(path.join(appRoot, "..", "..", "UNDER-CONSTRUCTION"));
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  env: { UNDER_CONSTRUCTION: underConstruction ? "1" : "" },
   turbopack: {
     root: appRoot,
   },

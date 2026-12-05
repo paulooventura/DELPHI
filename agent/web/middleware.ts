@@ -2,9 +2,31 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { appCorsHeaders } from "./lib/cors";
 
+const UNDER_CONSTRUCTION_HTML =
+  '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+  '<meta name="robots" content="noindex,nofollow"><title>Under construction</title>' +
+  '<style>html,body{height:100%;margin:0;background:#0b0b10;color:#d8d8e0;font:16px/1.4 system-ui,sans-serif}' +
+  'body{display:flex;align-items:center;justify-content:center;padding:0 16px}' +
+  'p{letter-spacing:.18em;text-transform:uppercase;font-size:14px;opacity:.8;text-align:center}</style></head>' +
+  "<body><p>Under construction</p></body></html>";
+
 /** Never cache HTML/shell routes — phones and PWAs otherwise freeze on old builds. */
 export function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
+  // Paulo, Dec 4 2026: while the UNDER-CONSTRUCTION file exists at the repo root (next.config.ts reads it
+  // at build time), every page, API call and public file answers with one line and nothing else.
+  if (process.env.UNDER_CONSTRUCTION === "1") {
+    if (path === "/robots.txt")
+      return new NextResponse("User-agent: *" + String.fromCharCode(10) + "Disallow: /" + String.fromCharCode(10), { headers: { "Content-Type": "text/plain" } });
+    return new NextResponse(UNDER_CONSTRUCTION_HTML, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store, must-revalidate",
+        "X-Robots-Tag": "noindex, nofollow",
+      },
+    });
+  }
   const cors = path.startsWith("/api/") ? appCorsHeaders(request.headers.get("origin")) : null;
   if (cors && request.method === "OPTIONS") {
     return new NextResponse(null, { status: 204, headers: cors });
