@@ -39,15 +39,20 @@
     var r = s % 60;
     return m + ":" + (r < 10 ? "0" : "") + r;
   }
+  var applyingRate = false;
   function applyRate(audio) {
-    if (!audio) return;
+    if (!audio || applyingRate) return;
+    applyingRate = true;
     var n = guideRate();
     try {
       audio.preservesPitch = true;
       audio.mozPreservesPitch = true;
       audio.webkitPreservesPitch = true;
+      // Seeking resets playbackRate to defaultPlaybackRate, which starts at 1.
+      audio.defaultPlaybackRate = n;
+      audio.playbackRate = n;
     } catch (e) { /* older browsers still change speed */ }
-    audio.playbackRate = n;
+    applyingRate = false;
   }
   function wait(ms) {
     var n = guideRate();
@@ -560,6 +565,7 @@
       paintClock(part.start + offset);
       if (same && audio.readyState >= 1) {
         try { audio.currentTime = offset; } catch (e) { me.pendingOffset = offset; }
+        applyRate(audio);
         if (shouldPlay && audio.paused) audio.play().catch(needTap);
         return;
       }
@@ -591,6 +597,7 @@
       if (!run || me.aborted) return;
       var part = parts[me.partIndex];
       if (part && !me.scrubbing) {
+        if (Math.abs((audio.playbackRate || 1) - guideRate()) > 0.001) applyRate(audio);
         var local = audio.currentTime || 0;
         fireDue(part, local);
         paintWords(part, local);
@@ -607,11 +614,17 @@
         me.pendingOffset = null;
         try { audio.currentTime = off; } catch (e) { /* ignore */ }
       }
+      applyRate(audio);
       paintWords(part, audio.currentTime || 0);
       paintClock(globalNow());
       if (me.wantPlay && audio.paused) audio.play().catch(needTap);
     });
-    audio.addEventListener("playing", function () { me.ignoreEnd = false; me.playing = true; });
+    audio.addEventListener("playing", function () { me.ignoreEnd = false; me.playing = true; applyRate(audio); });
+    audio.addEventListener("seeked", function () { applyRate(audio); });
+    audio.addEventListener("ratechange", function () {
+      var n = guideRate();
+      if (Math.abs(audio.playbackRate - n) > 0.001) applyRate(audio);
+    });
     audio.addEventListener("ended", function () {
       if (!run || me.aborted || me.scrubbing || me.ignoreEnd) return;
       var part = parts[me.partIndex];
