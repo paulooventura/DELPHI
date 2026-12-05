@@ -80,14 +80,20 @@
       "#agon-amph::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,4,12,.55) 0%,rgba(5,4,12,.18) 40%,rgba(5,4,12,.62) 100%)}" +
       "html.agon-solo body,html.agon-solo #screen-tonal{background:transparent!important}" +
       "html.agon-solo #screen-tonal,html.agon-solo .screen-chrome{position:relative;z-index:2}" +
-      "#agon-splash{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;" +
-      "background:radial-gradient(120% 90% at 50% 40%,rgba(5,4,12,.15),rgba(5,4,12,.9));color:#eeecfb;text-align:center;" +
+      "html.agon-splashing #screen-tonal,html.agon-splashing .screen-chrome{visibility:hidden}" +
+      "#agon-splash{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;" +
+      "background:radial-gradient(120% 90% at 50% 45%,rgba(5,4,12,0),rgba(5,4,12,.55));color:#eeecfb;text-align:center;" +
       "opacity:0;transition:opacity 1s ease;cursor:pointer;padding:0 16px}" +
       "#agon-splash.on{opacity:1}#agon-splash.off{opacity:0;pointer-events:none}" +
+      "#agon-splash .agsp-card{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:10px;" +
+      "width:min(92vw,520px);padding:38px 28px 30px;border-radius:16px;" +
+      "background:linear-gradient(180deg,rgba(7,7,9,.42) 0%,rgba(7,7,9,.78) 62%,rgba(3,3,4,.92) 100%)," +
+      "radial-gradient(120% 90% at 20% 0%,rgba(138,123,255,.38),transparent 60%),url('/allow-access-gem.jpg') center 35%/cover;" +
+      "box-shadow:inset 0 1px 1px rgba(160,146,255,.34),inset 0 0 0 1px rgba(140,124,255,.40),inset 0 -14px 30px rgba(0,0,0,.55),0 18px 50px rgba(0,0,0,.6)}" +
       "#agon-splash .agsp-k{font:600 11px/1 'Geist Mono',ui-monospace,monospace;letter-spacing:.32em;text-transform:uppercase;color:#a99cff}" +
-      "#agon-splash h1{margin:0;font:500 clamp(54px,14vw,128px)/1 'Bodoni Moda',Georgia,serif;letter-spacing:.14em;text-indent:.14em}" +
+      "#agon-splash h1{margin:6px 0 0;font:500 clamp(48px,13vw,96px)/1 'Bodoni Moda',Georgia,serif;letter-spacing:.14em;text-indent:.14em}" +
       "#agon-splash .agsp-s{font:italic 400 clamp(15px,3.6vw,22px)/1.3 'Bodoni Moda',Georgia,serif;color:#d3d0e2;letter-spacing:.08em}" +
-      "#agon-splash .agsp-t{margin-top:26px;font:400 11px/1 'Geist Mono',ui-monospace,monospace;letter-spacing:.2em;text-transform:uppercase;color:#8f8ca3}" +
+      "#agon-splash .agsp-t{margin-top:20px;font:400 11px/1 'Geist Mono',ui-monospace,monospace;letter-spacing:.2em;text-transform:uppercase;color:#8f8ca3}" +
       "@media (prefers-reduced-motion:reduce){#agon-splash{transition:none}}";
     document.head.appendChild(st);
   }
@@ -102,8 +108,8 @@
     var sp = document.createElement("div");
     sp.id = "agon-splash";
     sp.setAttribute("role", "presentation");
-    sp.innerHTML = '<span class="agsp-k">Pneuma Mundi &middot; Delphi</span><h1>AGON</h1>' +
-      '<span class="agsp-s">Show Thyself</span><span class="agsp-t">Tap to enter</span>';
+    sp.innerHTML = '<div class="agsp-card"><span class="agsp-k">Pneuma Mundi &middot; Delphi</span><h1>AGON</h1>' +
+      '<span class="agsp-s">Show Thyself</span><span class="agsp-t">Tap to enter</span></div>';
     document.body.appendChild(sp);
 
     var done = false;
@@ -112,6 +118,7 @@
       done = true;
       sp.classList.remove("on");
       sp.classList.add("off");
+      root.classList.remove("agon-splashing");
       window.agonSplashDone = true;
       window.dispatchEvent(new Event("agon-splash-done"));
       setTimeout(function () { sp.remove(); }, 1200);

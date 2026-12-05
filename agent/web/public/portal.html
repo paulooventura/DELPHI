@@ -24,7 +24,7 @@ document.documentElement.classList.add('pm-intro-pending');setTimeout(function()
 </script>
 <script>
 /* Agon direct link (/agon): enrolment only, no splash, no pilgrimage, no gate, no way into the rest of the app. */
-try{if(/\/agon$/.test(location.pathname.replace(/\/+$/,''))||new URLSearchParams(location.search).get('screen')==='agon')document.documentElement.classList.add('agon-solo');}catch(e){}
+try{if(/\/agon$/.test(location.pathname.replace(/\/+$/,''))||new URLSearchParams(location.search).get('screen')==='agon')document.documentElement.classList.add('agon-solo','agon-splashing');setTimeout(function(){document.documentElement.classList.remove('agon-splashing');},7000);}catch(e){}
 </script>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Pneuma Mundi</title>
@@ -1420,7 +1420,7 @@ try{if(/\/agon$/.test(location.pathname.replace(/\/+$/,''))||new URLSearchParams
 
 <script src="/adyton-hr-panels.js?v=2026-10-30a"></script>
 <script src="/agon-enroll.js?v=2026-11-19a" defer></script>
-<script src="/agon-guide.js?v=2026-12-04a" defer></script>
+<script src="/agon-guide.js?v=2026-12-04i" defer></script>
 <script src="/agon-solo.js?v=2026-12-04a" defer></script>
 <script src="/pm-telemetry.js?v=2026-10-29h" defer></script>
 
@@ -1885,7 +1885,7 @@ troot.innerHTML=`
         <button class="evccard" onclick="agonEnroll('investor',{source:'agon-open'})"><span class="evcico">💎</span><h4>Backer</h4><p>The vision you'd like to see happen, under any name you choose.</p></button>
         <button class="evccard" onclick="agonEnroll('role',{source:'agon-open'})"><span class="evcico">🧩</span><h4>Crew</h4><p>Every department and role you can work, your certifications and your times.</p></button>
       </div>
-      <p class="agshare"><button type="button" class="agsharebtn" id="agshare-btn" onclick="agonShare(this)"><span aria-hidden="true">&#x2197;</span> Share this link</button><span class="agsharehint">delphi.pauloventura.org/agon</span><a class="agpriv" href="/privacy">Privacy</a></p>
+      <p class="agshare"><button type="button" class="agsharebtn" id="agshare-btn" onclick="agonShare(this)"><span aria-hidden="true">&#x2197;</span> Share this link</button><span class="agsharehint">delphi.pauloventura.org/agon</span><a class="agpriv" href="/agonprivacy">Agon privacy</a></p>
       <p class="agforkmore"><button class="aglink" onclick="tonalPath('guest')">Browse as a guest</button> · <button class="aglink" onclick="tonalPath('builder')">How Agon works</button></p>
     </div>
 

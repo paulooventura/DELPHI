@@ -251,7 +251,7 @@
             PRIVACY_LINE) +
           '<label class="enhp" aria-hidden="true">Website <input tabindex="-1" autocomplete="off" data-f="website"></label>' +
           '<label class="enck"><input type="checkbox" data-f="consent"' + (st.v.consent ? " checked" : "") + "> <span>" + esc(consentText) + "</span></label>" +
-          '<p class="enfoot">Never send SSN, W-9, or bank details here. Payment platforms handle that when a booking is real.</p>' +
+          '<p class="enfoot">Never send SSN, W-9, or bank details here. Payment platforms handle that when a booking is real. <a href="/agonprivacy" target="_blank" rel="noopener">Agon privacy</a></p>' +
         "</div>" +
         '<div class="enfootbar">' + err +
           '<div class="wznav"><button type="button" class="evbtn" data-act="cancel">Cancel</button><button type="submit" class="evbtn primary"' + (st.busy ? " disabled" : "") + ">" + (st.busy ? (st.busyText || "Sending…") : "✦ Submit for review") + "</button></div>" +

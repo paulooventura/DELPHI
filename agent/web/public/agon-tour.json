@@ -1,0 +1,183 @@
+{
+  "_": "Agon's guided tour. One clip per part; each clip is spoken by the Pythia (scripts/make_guide_voice.py reads this file) and its cues are played by public/agon-guide.js. A cue with no w fires at the start of its segment; with w it fires on that spoken word. Everything typed is made up.",
+  "clips": [
+    {
+      "id": "lobby",
+      "title": "The lobby",
+      "segments": [
+        { "t": "Welcome to Agon, the gathering.",
+          "cues": [{ "a": "hl", "to": "lobby" }] },
+        { "t": "Agon is where the people who make live nights find each other: the rooms, the organizers, the backers and the crew.",
+          "cues": [
+            { "w": "rooms", "a": "hl", "to": "card:venue" },
+            { "w": "organizers", "a": "hl", "to": "card:promoter" },
+            { "w": "backers", "a": "hl", "to": "card:backer" },
+            { "w": "crew", "a": "hl", "to": "card:crew" }] },
+        { "t": "This tour walks through all four boxes. Everything we type along the way is made up, and nothing is sent or saved.",
+          "cues": [{ "w": "tour", "a": "hl", "to": "cards" }, { "w": "made", "a": "hl", "to": "none" }] }
+      ]
+    },
+    {
+      "id": "venue",
+      "title": "Venue",
+      "after": ["closeForm"],
+      "segments": [
+        { "t": "First, the venue. This box is for anyone with a room.",
+          "cues": [
+            { "a": "move", "to": "card:venue" },
+            { "w": "venue", "a": "hl", "to": "card:venue" },
+            { "w": "room", "a": "click", "to": "card:venue" }] },
+        { "t": "Start with the name of the place, and the city it is in.",
+          "cues": [
+            { "a": "hl", "to": "f:display_name" },
+            { "w": "name", "a": "type", "f": "display_name", "pool": "venue" },
+            { "w": "city", "a": "type", "f": "city", "pool": "city", "hl": "f:city" }] },
+        { "t": "Then the room itself: the kind of room it is, and how many people it holds.",
+          "cues": [
+            { "a": "hl", "to": "sec:The room" },
+            { "w": "kind", "a": "select", "f": "venue_type" },
+            { "w": "many", "a": "type", "f": "capacity", "pool": "capacity" }] },
+        { "t": "Next, the hours. Tick the days the room is open and set the times, or choose open all day, every day.",
+          "cues": [
+            { "a": "hl", "to": "sec:Hours" },
+            { "w": "days", "a": "days", "n": 3 },
+            { "w": "all", "a": "hl", "to": "label:Open 24/7" }] },
+        { "t": "After that, the gear and services the room already has, so a promoter can plan around it.",
+          "cues": [
+            { "a": "hl", "to": "sec:Gear" },
+            { "w": "gear", "a": "chips", "name": "gear", "n": 4 }] },
+        { "t": "Finish with a few lines about the place, and how to reach you. Your email and phone stay private. They are never shown on the public card.",
+          "cues": [
+            { "a": "type", "f": "about", "pool": "aboutVenue" },
+            { "w": "reach", "a": "hl", "to": "sec:Contact" },
+            { "w": "email", "a": "type", "f": "contact_email", "pool": "email" },
+            { "w": "phone", "a": "type", "f": "phone", "pool": "phone" }] },
+        { "t": "Last, tick the box that says you agree, and press submit for review. In this tour we stop here. Nothing is sent.",
+          "cues": [
+            { "w": "tick", "a": "click", "to": "consent" },
+            { "w": "submit", "a": "move", "to": "submit", "hl": "submit" },
+            { "w": "stop", "a": "hl", "to": "none" }] }
+      ]
+    },
+    {
+      "id": "promoter",
+      "title": "Promoter",
+      "after": ["closeForm"],
+      "segments": [
+        { "t": "Next, the promoter. This box is for the people who organize the nights.",
+          "cues": [
+            { "a": "move", "to": "card:promoter" },
+            { "w": "promoter", "a": "hl", "to": "card:promoter" },
+            { "w": "nights", "a": "click", "to": "card:promoter" }] },
+        { "t": "A promoter gives a company name, a city, and if you like, a link to where people can see your work.",
+          "cues": [
+            { "w": "company", "a": "type", "f": "display_name", "pool": "company", "hl": "f:display_name" },
+            { "w": "city", "a": "type", "f": "city", "pool": "city", "hl": "f:city" },
+            { "w": "link", "a": "type", "f": "link", "pool": "link", "hl": "f:link" }] },
+        { "t": "Add a few lines about who you are and what kind of nights you put on. The nights themselves come later, together.",
+          "cues": [{ "a": "type", "f": "about", "pool": "aboutPromoter", "hl": "f:about" }] },
+        { "t": "Then your email and your phone, so we can reach you. They stay private.",
+          "cues": [
+            { "a": "hl", "to": "sec:Contact" },
+            { "w": "email", "a": "type", "f": "contact_email", "pool": "email" },
+            { "w": "phone", "a": "type", "f": "phone", "pool": "phone" }] },
+        { "t": "Agree, and send it for review. Again, this is only a demonstration.",
+          "cues": [
+            { "w": "agree", "a": "click", "to": "consent" },
+            { "w": "send", "a": "move", "to": "submit", "hl": "submit" }] }
+      ]
+    },
+    {
+      "id": "backer",
+      "title": "Backer",
+      "after": ["closeForm"],
+      "segments": [
+        { "t": "Third, the backer. This box is for anyone who wants to help a night happen.",
+          "cues": [
+            { "a": "move", "to": "card:backer" },
+            { "w": "backer", "a": "hl", "to": "card:backer" },
+            { "w": "happen", "a": "click", "to": "card:backer" }] },
+        { "t": "A backer chooses how to appear: as themselves, under an alias, as a philanthropist, or completely anonymous.",
+          "cues": [
+            { "w": "themselves", "a": "hl", "to": "pres:person" },
+            { "w": "alias", "a": "hl", "to": "pres:alias" },
+            { "w": "philanthropist", "a": "hl", "to": "pres:philanthropist" },
+            { "w": "anonymous", "a": "click", "to": "pres:anonymous" }] },
+        { "t": "An anonymous backer shows up in Agon only as anonymous backer. We still need a name to call you, and it can be invented.",
+          "cues": [{ "w": "name", "a": "type", "f": "display_name", "pool": "alias", "hl": "f:display_name" }] },
+        { "t": "Then pick the vision you would like to see happen, and add a line of your own.",
+          "cues": [
+            { "a": "hl", "to": "sec:What's your vision" },
+            { "w": "pick", "a": "chips", "name": "vision", "n": 2 },
+            { "w": "line", "a": "type", "f": "vision_text", "pool": "vision" }] },
+        { "t": "This is an introduction, not an offer. Nothing is sold, signed, or paid here.",
+          "cues": [{ "a": "hl", "to": "css:.pmguard" }] },
+        { "t": "Add a way to reach you, agree, and send.",
+          "cues": [
+            { "a": "hl", "to": "sec:Contact" },
+            { "w": "reach", "a": "type", "f": "contact_email", "pool": "email" },
+            { "w": "agree", "a": "type", "f": "phone", "pool": "phone" },
+            { "w": "send", "a": "move", "to": "submit", "hl": "submit" }] }
+      ]
+    },
+    {
+      "id": "crew",
+      "title": "Crew",
+      "after": ["closeForm"],
+      "segments": [
+        { "t": "Fourth, the crew. This box is for the people who make a night run.",
+          "cues": [
+            { "a": "move", "to": "card:crew" },
+            { "w": "crew", "a": "hl", "to": "card:crew" },
+            { "w": "run", "a": "click", "to": "card:crew" }] },
+        { "t": "Give your name and your city. Then choose every department you can work.",
+          "cues": [
+            { "w": "name", "a": "type", "f": "display_name", "pool": "person", "hl": "f:display_name" },
+            { "w": "city", "a": "type", "f": "city", "pool": "city", "hl": "f:city" },
+            { "w": "department", "a": "chips", "name": "depts", "n": 2, "hl": "sec:What you do" }] },
+        { "t": "Each department shows its roles. Pick every role you can do. A bartender who runs lights can pick both.",
+          "cues": [{ "w": "pick", "a": "chips", "name": "roles", "n": 3, "hl": "sec:What you do" }] },
+        { "t": "Tick volunteer if you would trade a shift for your way in.",
+          "cues": [{ "w": "volunteer", "a": "click", "to": "label:Volunteer" }] },
+        { "t": "If you hold a certification, tick it here. Each one needs a photo or a P D F of the certificate.",
+          "cues": [
+            { "a": "hl", "to": "sec:Certifications" },
+            { "w": "tick", "a": "chips", "name": "certs", "n": 1 }] },
+        { "t": "Then the times you can usually work. Tap the days and the parts of the day, and say how much notice you need and how far you will travel.",
+          "cues": [
+            { "a": "hl", "to": "sec:Availability" },
+            { "w": "tap", "a": "slots", "n": 4 },
+            { "w": "notice", "a": "select", "f": "notice" },
+            { "w": "travel", "a": "select", "f": "radius" }] },
+        { "t": "Add a few lines about your shows and your gear, then your email and phone. Agree, and send.",
+          "cues": [
+            { "a": "type", "f": "about", "pool": "aboutCrew", "hl": "f:about" },
+            { "w": "email", "a": "type", "f": "contact_email", "pool": "email", "hl": "sec:Contact" },
+            { "w": "phone", "a": "type", "f": "phone", "pool": "phone" },
+            { "w": "send", "a": "move", "to": "submit", "hl": "submit" }] }
+      ]
+    },
+    {
+      "id": "wrap",
+      "title": "Back to the lobby",
+      "before": ["lobby"],
+      "segments": [
+        { "t": "That is all four boxes.",
+          "cues": [{ "a": "hl", "to": "cards" }] },
+        { "t": "Agon exists so the people who make a night happen can find each other: a room, someone to organize it, someone who believes in it, and the crew to make it real.",
+          "cues": [
+            { "w": "room", "a": "hl", "to": "card:venue" },
+            { "w": "organize", "a": "hl", "to": "card:promoter" },
+            { "w": "believes", "a": "hl", "to": "card:backer" },
+            { "w": "crew", "a": "hl", "to": "card:crew" }] },
+        { "t": "Choose your box and enroll. When a night comes together, we will reach out. To bring someone in, tap share this link. To hear this tour again, tap hear the guide.",
+          "cues": [
+            { "w": "box", "a": "hl", "to": "cards" },
+            { "w": "share", "a": "hl", "to": "share" },
+            { "w": "hear", "a": "hl", "to": "guidebtn" }] },
+        { "t": "Welcome to Agon.",
+          "cues": [{ "a": "hl", "to": "lobby" }] }
+      ]
+    }
+  ]
+}

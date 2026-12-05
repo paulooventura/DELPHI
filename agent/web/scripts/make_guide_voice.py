@@ -89,6 +89,13 @@ LINES = {
 }
 
 
+# The guided tour (public/agon-tour.json) is the single source for its spoken lines: one clip per part.
+_TOUR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public", "agon-tour.json")
+if os.path.exists(_TOUR):
+    for _c in json.load(open(_TOUR, encoding="utf-8"))["clips"]:
+        LINES[f"agon.tour.{_c['id']}.pythia"] = [_s["t"] for _s in _c["segments"]]
+
+
 def mark(text):
     for word, ipa in IPA.items():
         text = re.sub(rf"\b{word}\b", f"[{word}](/{ipa}/)", text)
