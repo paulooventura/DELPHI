@@ -39,7 +39,14 @@ export type EnrollExtras = {
 };
 
 export async function insertEnrollment(row: EnrollRow, source: string, extras: EnrollExtras = {}) {
-  const { error } = await db().from("agon_enrollments").insert({ ...row, source, ...extras });
+  let { error } = await db().from("agon_enrollments").insert({ ...row, source, ...extras });
+  if (error && row.kind === "client" && error.code === "23514") {
+    // The table's kind check does not list `client` until supabase/migrations/20261204000000_agon_client_kind.sql is run.
+    // Keep the request as a promoter-box row marked as a client's, so nothing is lost in the meantime.
+    ({ error } = await db()
+      .from("agon_enrollments")
+      .insert({ ...row, kind: "promoter", source, ...extras, data: { ...(extras.data ?? {}), box: "client" } }));
+  }
   if (error) throw new Error(`db-enroll: ${error.code || error.message}`);
 }
 
@@ -56,12 +63,19 @@ export async function countEnrollments(email: string, kind: string): Promise<num
 export async function fetchApprovedFromDb(): Promise<Record<string, unknown>[]> {
   const { data, error } = await db()
     .from("agon_enrollments")
-    .select("id, kind, display_name, city, headline, about, link")
+    .select("id, kind, display_name, city, headline, about, link, data")
     .eq("status", "approved")
     .order("reviewed_at", { ascending: false })
     .limit(500);
   if (error) throw new Error(`db-directory: ${error.code || error.message}`);
-  return data ?? [];
+  // Client requests are private: never listed, whether stored as `client` or (before the migration) as a marked promoter row.
+  return ((data ?? []) as Record<string, unknown>[])
+    .filter((r) => r.kind !== "client" && (r.data as { box?: string } | null)?.box !== "client")
+    .map((r) => {
+      const rest = { ...r };
+      delete rest.data;
+      return rest;
+    });
 }
 
 const iso = (ms: unknown) => (typeof ms === "number" && ms > 0 ? new Date(ms).toISOString() : null);

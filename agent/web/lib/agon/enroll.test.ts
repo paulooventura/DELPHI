@@ -153,6 +153,26 @@ describe("validateEnrollment", () => {
     expect(v.ok && v.row.headline).toBe("Convention center · cap 5000");
   });
 
+  it("clients say what event they have and what they need; the event type is required", () => {
+    const r = validateEnrollment(
+      {
+        ...base, kind: "client", event_type: "Conference / convention", attendance: "500 to 2,000", event_when: "March 2027",
+        event_venue: "Hotel ballroom", depts: ["audio", "video"], staffing: "Both", labor: "Union labor required",
+        budget: "$25,000 to $100,000", terms_version: "0.1",
+      },
+      NOW,
+    );
+    expect(r.ok && r.row.kind).toBe("client");
+    expect(r.ok && r.row.headline).toBe("Conference / convention · 500 to 2,000");
+    expect(r.ok && r.row.details).toContain("Needs: audio, video");
+    expect(r.ok && r.row.details).toContain("Labor: Union labor required");
+    expect(r.ok && r.data).toMatchObject({ event_type: "Conference / convention", terms_version: "0.1", terms_seen: "0.1" });
+    const missing = validateEnrollment({ ...base, kind: "client" }, NOW);
+    expect(missing).toEqual({ ok: false, error: "invalid", fields: ["event_type"] });
+    const odd = validateEnrollment({ ...base, kind: "client", event_type: "Conference / convention", budget: "a billion" }, NOW);
+    expect(odd.ok && (odd.data as { budget: string }).budget).toBe("");
+  });
+
   it("carries promoter wizard fields into details", () => {
     const r = validateEnrollment(
       { ...base, kind: "promoter", event_name: "Coupled", tier: "Club night", price: "$20", crew: "Audio, Lighting & Electrical" },
@@ -190,6 +210,13 @@ describe("sheet + public shaping", () => {
       about: "hi", link: "https://annex.example/",
     });
     expect(toPublicEntry({ kind: "bogus", display_name: "x" })).toBeNull();
+  });
+
+  it("client requests are private: never a public card, and the sheet copy is marked", () => {
+    expect(toPublicEntry({ id: "c1", kind: "client", display_name: "Acme Medical Society", city: "Nashville" })).toBeNull();
+    const r = validateEnrollment({ ...base, kind: "client", event_type: "Conference / convention" }, NOW);
+    expect(r.ok && toSheetRow(r.row).kind).toBe("promoter");
+    expect(r.ok && toSheetRow(r.row).details).toContain("Box: Client / Host");
   });
 });
 

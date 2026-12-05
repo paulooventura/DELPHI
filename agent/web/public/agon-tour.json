@@ -15,8 +15,13 @@
           ]
         },
         {
-          "t": "Agon is where the people who make events happen find each other: the rooms and sites, the organizers and staffing companies, the backers, and the crew. A corner bar that needs a bartender, a hotel ballroom hosting a medical conference, a festival, a stadium: it is the same four boxes.",
+          "t": "Agon is where the people who make events happen find each other: the clients who need an event made, the rooms and sites, the organizers and staffing companies, the backers, and the crew. A corner bar that needs a bartender, a hotel ballroom hosting a medical conference, a festival, a stadium: it is the same five boxes.",
           "cues": [
+            {
+              "w": "clients",
+              "a": "hl",
+              "to": "card:client"
+            },
             {
               "w": "rooms",
               "a": "hl",
@@ -40,7 +45,7 @@
           ]
         },
         {
-          "t": "This tour walks through all four boxes. Everything we type along the way is made up, and nothing is sent or saved.",
+          "t": "This tour walks through all five boxes, and then through what Agon does, and what it asks of you. Everything we type along the way is made up, and nothing is sent or saved.",
           "cues": [
             {
               "w": "tour",
@@ -57,6 +62,154 @@
       ]
     },
     {
+      "id": "client",
+      "title": "Client",
+      "after": [
+        "closeForm"
+      ],
+      "segments": [
+        {
+          "t": "First, the client. This box is for anyone who has an event and needs it made: a company planning a conference, a bar owner, a festival board.",
+          "cues": [
+            {
+              "a": "move",
+              "to": "card:client"
+            },
+            {
+              "w": "client",
+              "a": "hl",
+              "to": "card:client"
+            },
+            {
+              "w": "board",
+              "a": "click",
+              "to": "card:client"
+            }
+          ]
+        },
+        {
+          "t": "Give your name or your organization, and the city where the event will be. Your request stays private. It is never listed in the public directory.",
+          "cues": [
+            {
+              "w": "name",
+              "a": "type",
+              "f": "display_name",
+              "pool": "clientorg",
+              "hl": "f:display_name"
+            },
+            {
+              "w": "city",
+              "a": "type",
+              "f": "city",
+              "pool": "city",
+              "hl": "f:city"
+            }
+          ]
+        },
+        {
+          "t": "Now the event itself: what kind of event it is, how many people you expect, and when.",
+          "cues": [
+            {
+              "a": "hl",
+              "to": "sec:The event"
+            },
+            {
+              "w": "kind",
+              "a": "select",
+              "f": "event_type"
+            },
+            {
+              "w": "many",
+              "a": "select",
+              "f": "attendance"
+            },
+            {
+              "w": "when",
+              "a": "type",
+              "f": "event_when",
+              "pool": "when",
+              "hl": "f:event_when"
+            }
+          ]
+        },
+        {
+          "t": "Then what you need. Tick the departments you want help with, say whether you want a production or staffing company or individual crew, and tell us if labor rules apply.",
+          "cues": [
+            {
+              "a": "hl",
+              "to": "sec:What you need"
+            },
+            {
+              "w": "departments",
+              "a": "chips",
+              "name": "depts",
+              "n": 3
+            },
+            {
+              "w": "company",
+              "a": "select",
+              "f": "staffing"
+            },
+            {
+              "w": "labor",
+              "a": "select",
+              "f": "labor"
+            }
+          ]
+        },
+        {
+          "t": "A budget range is optional, and never shown. Add a few lines about the event, then your email and phone.",
+          "cues": [
+            {
+              "w": "budget",
+              "a": "select",
+              "f": "budget"
+            },
+            {
+              "w": "lines",
+              "a": "type",
+              "f": "about",
+              "pool": "aboutClient",
+              "hl": "f:about"
+            },
+            {
+              "w": "email",
+              "a": "type",
+              "f": "contact_email",
+              "pool": "email",
+              "hl": "sec:Contact"
+            },
+            {
+              "w": "phone",
+              "a": "type",
+              "f": "phone",
+              "pool": "phone"
+            }
+          ]
+        },
+        {
+          "t": "Before you agree, open the note that says what Agon does for you and what you agree to. Then tick the box and send. Again, this is only a demonstration.",
+          "cues": [
+            {
+              "w": "open",
+              "a": "rolepanel"
+            },
+            {
+              "w": "tick",
+              "a": "click",
+              "to": "consent"
+            },
+            {
+              "w": "send",
+              "a": "move",
+              "to": "submit",
+              "hl": "submit"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "venue",
       "title": "Venue",
       "after": [
@@ -64,7 +217,7 @@
       ],
       "segments": [
         {
-          "t": "First, the venue. This box is for anyone with a room or a site, from a small bar to a hotel ballroom, a convention center, or a festival field.",
+          "t": "Second, the venue. This box is for anyone with a room or a site, from a small bar to a hotel ballroom, a convention center, or a festival field.",
           "cues": [
             {
               "a": "move",
@@ -216,7 +369,7 @@
       ],
       "segments": [
         {
-          "t": "Next, the promoter. This box is for the people who organize events: promoters, producers, production and staffing companies, corporate A V companies, and clients who are putting an event together and need a crew.",
+          "t": "Third, the promoter. This box is for the people who organize events: promoters, producers, production and staffing companies, corporate A V companies, and clients who are putting an event together and need a crew.",
           "cues": [
             {
               "a": "move",
@@ -339,7 +492,7 @@
       ],
       "segments": [
         {
-          "t": "Third, the backer. This box is for anyone who wants to help an event happen, from a neighborhood night to a world stage.",
+          "t": "Fourth, the backer. This box is for anyone who wants to help an event happen, from a neighborhood night to a world stage.",
           "cues": [
             {
               "a": "move",
@@ -416,7 +569,7 @@
           ]
         },
         {
-          "t": "This is an introduction, not an offer. Nothing is sold, signed, or paid here.",
+          "t": "This is an introduction, not an offer. Nothing is sold, signed, or paid here, and Agon does not promise a return. An event can earn money, or lose it.",
           "cues": [
             {
               "a": "hl",
@@ -461,7 +614,7 @@
       ],
       "segments": [
         {
-          "t": "Fourth, the crew. This box is for the people who make an event run: stagehands, audio and video operators, bartenders, security, stewards who keep a crew on time, and many more.",
+          "t": "Fifth, the crew. This box is for the people who make an event run: stagehands, audio and video operators, bartenders, security, stewards who keep a crew on time, and many more.",
           "cues": [
             {
               "a": "move",
@@ -599,6 +752,79 @@
       ]
     },
     {
+      "id": "role",
+      "title": "What Agon is",
+      "segments": [
+        {
+          "t": "Before you choose a box, here is what Agon is, and what it is not.",
+          "cues": [
+            {
+              "a": "hl",
+              "to": "lobby"
+            }
+          ]
+        },
+        {
+          "t": "Agon is a gathering place and an introducer. We review every enrollment, we keep your private details private, and we give you plain rules and agreement templates, so everyone knows what is expected before the work starts.",
+          "cues": [
+            {
+              "w": "templates",
+              "a": "hl",
+              "to": "css:.aglinks"
+            }
+          ]
+        },
+        {
+          "t": "Agon is not an employer, an agency or an insurer, and it is not a party to the agreements between you. Today, nothing is paid, signed or funded inside Agon. We cannot promise that anyone shows up, is qualified, or pays, so we help you ask the right questions.",
+          "cues": [
+            {
+              "a": "hl",
+              "to": "none"
+            }
+          ]
+        },
+        {
+          "t": "Involvement grows in steps. First, an introduction. Then verified documents. Then agreements, written with our templates. Later, and only after a lawyer approves it, an Agon night, where the staff budget is paid in and locked before the doors open, a steward records who showed up, and a ledger shows every dollar.",
+          "cues": [
+            {
+              "w": "introduction",
+              "a": "hl",
+              "to": "cards"
+            },
+            {
+              "w": "templates",
+              "a": "hl",
+              "to": "css:.aglinks"
+            },
+            {
+              "w": "ledger",
+              "a": "hl",
+              "to": "none"
+            }
+          ]
+        },
+        {
+          "t": "Everyone agrees to the same few rules: safety first, consent and respect, honesty, and if you worked, you get paid. Each box lists what you get and what you agree to, so there are no surprises. Read the rules and the templates any time.",
+          "cues": [
+            {
+              "w": "rules",
+              "a": "hl",
+              "to": "css:.aglinks"
+            }
+          ]
+        },
+        {
+          "t": "The structure is the same for a bar's Thursday night and a world championship. The larger the event, the more the rules ask of everyone, and the more a lawyer should read before anything is signed.",
+          "cues": [
+            {
+              "a": "hl",
+              "to": "cards"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "wrap",
       "title": "Back to the lobby",
       "before": [
@@ -606,7 +832,7 @@
       ],
       "segments": [
         {
-          "t": "That is all four boxes.",
+          "t": "That is all five boxes.",
           "cues": [
             {
               "a": "hl",
@@ -615,8 +841,13 @@
           ]
         },
         {
-          "t": "Agon exists so the people who make an event happen can find each other: a room, someone to organize it, someone who believes in it, and the crew to make it real. A bar that needs a D J, a hotel hosting a conference, a festival, a world championship: the structure is the same, and it grows with the dream.",
+          "t": "Agon exists so the people who make an event happen can find each other: a client with an event, a room, someone to organize it, someone who believes in it, and the crew to make it real. A bar that needs a D J, a hotel hosting a conference, a festival, a world championship: the structure is the same, and it grows with the dream.",
           "cues": [
+            {
+              "w": "client",
+              "a": "hl",
+              "to": "card:client"
+            },
             {
               "w": "room",
               "a": "hl",

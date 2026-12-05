@@ -40,10 +40,15 @@ html.agon-solo .screen-mast-sub{display:inline}
 html.agon-solo #agcrumbs,html.agon-solo .agforkmore{display:none!important}
 html.agon-solo #screen-tonal{overflow-y:auto;-webkit-overflow-scrolling:touch}
 html.agon-solo #tonal-root{min-height:calc(100dvh - 68px);display:flex;align-items:center;justify-content:center}
-html.agon-solo #tonal-root .twrap{width:100%;max-width:960px;margin:0 auto;padding:4px 16px max(28px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center}
-html.agon-solo #tonal-root .tfork{width:100%;display:flex;flex-direction:column;align-items:center;text-align:center}
+html.agon-solo #tonal-root .twrap{width:100%;max-width:1100px;margin:0 auto;padding:4px 16px max(28px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center}
+html.agon-solo #tonal-root .tfork{width:100%;max-width:1100px;display:flex;flex-direction:column;align-items:center;text-align:center}
 html.agon-solo .agenrollfirst{width:100%;margin:22px auto 16px}
 html.agon-solo .agshare{margin-top:2px}
+/* The page scrolls (Dec 4 2026). Five boxes and the links under them are taller than a phone screen, and the app's
+   body{overflow:hidden} left everything below the fold out of reach. The enrolment form (a fixed layer) locks it while open. */
+html.agon-solo{overflow-y:auto}
+html.agon-solo body{overflow:visible;height:auto;min-height:100%}
+html.agon-solo:has(.backdrop.open){overflow:hidden}
 @media (max-width:520px){
   html.agon-solo #tonal-root{align-items:flex-start}
   html.agon-solo .screen-mast-sub{display:none}

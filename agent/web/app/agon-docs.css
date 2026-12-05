@@ -1,0 +1,63 @@
+/* Agon's rules, terms and agreement templates: built on the doc-pages look (glass boxes, Bodoni / Manrope / Geist Mono). */
+.pm-doc .agd-draft{
+  width:100%;max-width:720px;margin:0 auto;border-radius:12px;border:1px solid rgba(233,211,154,.45);
+  background:rgba(233,211,154,.08);padding:.7rem 1rem;font-size:.82rem;line-height:1.5;color:var(--ink);
+}
+.pm-doc .agd-draft b{color:#e9d39a}
+.pm-doc .agd-short{
+  border:1px solid var(--edge-bright);border-radius:12px;background:rgba(138,123,255,.08);
+  padding:.7rem 1rem .8rem;margin:1rem 0 .4rem;
+}
+.pm-doc .agd-short p{margin:0 0 .3rem;font-family:"Geist Mono",ui-monospace,monospace;font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:var(--light-core)}
+.pm-doc .agd-short ul{margin:.2rem 0 0}
+.pm-doc .agd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:.8rem 0}
+.pm-doc .agd-card{
+  display:block;text-decoration:none;border:1px solid var(--edge);border-radius:12px;padding:.8rem .95rem;
+  background:rgba(14,12,28,.5);color:var(--ink);transition:border-color .15s,background .15s;
+}
+.pm-doc .agd-card:hover,.pm-doc .agd-card:focus-visible{border-color:var(--light-core);background:rgba(138,123,255,.12)}
+.pm-doc .agd-card h3{margin:0 0 .25rem;font-family:"Bodoni Moda",serif;font-weight:500;font-size:1.05rem;color:var(--ink-bright)}
+.pm-doc .agd-card p{margin:0;font-size:.82rem;line-height:1.45;color:var(--ink-soft)}
+.pm-doc .agd-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:620px){.pm-doc .agd-cols{grid-template-columns:1fr}}
+.pm-doc .agd-col{border:1px solid var(--edge);border-radius:12px;padding:.2rem 1rem .6rem;background:rgba(14,12,28,.4)}
+.pm-doc .agd-col h3{font-family:"Geist Mono",ui-monospace,monospace;font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;color:var(--light-core);margin:.8rem 0 .2rem;font-weight:500}
+.pm-doc .agd-level{border-top:1px solid var(--edge-faint);padding:.7rem 0}
+.pm-doc .agd-level h3{margin:0;font-family:"Bodoni Moda",serif;font-weight:500;font-size:1.05rem;color:var(--ink-bright)}
+.pm-doc .agd-level h3 span{margin-left:.5rem;font-family:"Geist Mono",ui-monospace,monospace;font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:#e9d39a;font-weight:500}
+.pm-doc .agd-level p{margin:.25rem 0;font-size:.88rem}
+.pm-doc .agd-level p i{font-style:normal;color:var(--ink-soft)}
+.pm-doc ol.agd-clauses{padding-left:1.3rem;margin:.6rem 0;list-style:decimal}
+.pm-doc ol.agd-clauses li{margin:.75rem 0;padding-left:.2rem}
+.pm-doc ol.agd-clauses li::marker{color:var(--light-core);font-family:"Geist Mono",ui-monospace,monospace;font-size:.8rem}
+.pm-doc .agd-blank{border-bottom:1px dashed var(--light-core);padding:0 .35rem;margin:0 .1rem;color:#e9d39a;white-space:normal}
+.pm-doc .agd-sign{display:grid;grid-template-columns:1fr 1fr;gap:18px 22px;margin:.6rem 0}
+@media (max-width:620px){.pm-doc .agd-sign{grid-template-columns:1fr}}
+.pm-doc .agd-sign div{border-top:1px solid var(--edge-bright);padding-top:.3rem;font-size:.78rem;color:var(--ink-soft);min-height:3rem}
+.pm-doc .agd-table{width:100%;border-collapse:collapse;margin:.6rem 0;font-size:.78rem}
+.pm-doc .agd-table th,.pm-doc .agd-table td{border:1px solid var(--edge);padding:.35rem .4rem;text-align:left}
+.pm-doc .agd-table td{height:1.9rem}
+.pm-doc .agd-scale{border:1px solid var(--edge);border-radius:12px;padding:.1rem 1rem .5rem;margin:.6rem 0;background:rgba(14,12,28,.4)}
+.pm-doc .agd-scale h3{font-family:"Bodoni Moda",serif;font-weight:500;font-size:1rem;margin:.7rem 0 .1rem;color:var(--ink-bright)}
+.pm-doc .agd-scale h3 span{font-family:"Geist Mono",ui-monospace,monospace;font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);margin-left:.5rem;font-weight:500}
+.pm-doc .agd-scale p{margin:.1rem 0 .2rem;font-size:.82rem;color:var(--ink-soft)}
+.pm-doc .agd-scale ul{list-style:none;padding-left:0}
+.pm-doc .agd-scale li{padding-left:1.4rem;position:relative;margin:.25rem 0;font-size:.86rem}
+.pm-doc .agd-scale li::before{content:"";position:absolute;left:0;top:.35rem;width:.8rem;height:.8rem;border:1px solid var(--light-core);border-radius:3px}
+.pm-doc .agd-actions{display:flex;flex-wrap:wrap;gap:8px;margin:.8rem 0 .2rem}
+.pm-doc .agd-btn{font:inherit;font-size:.82rem;cursor:pointer;border:1px solid var(--edge-bright);border-radius:10px;background:rgba(138,123,255,.12);color:var(--ink-bright);padding:.45rem .9rem}
+.pm-doc .agd-btn:hover,.pm-doc .agd-btn:focus-visible{background:rgba(138,123,255,.26)}
+.pm-doc .agd-print{font-family:"Geist Mono",ui-monospace,monospace;font-size:.66rem;color:var(--ink-soft);margin:.6rem 0 0;word-break:break-all}
+.pm-doc .agd-fill{columns:2;column-gap:1.4rem;margin:.3rem 0}
+@media (max-width:620px){.pm-doc .agd-fill{columns:1}}
+
+@media print{
+  .pm-doc{background:#fff!important;color:#000!important;padding:0!important;display:block}
+  .pm-doc-head,.pm-doc .agd-actions,.pm-doc-foot,.pm-doc .agd-draft .agd-hide-print{display:none!important}
+  .pm-doc-box{border:0!important;box-shadow:none!important;background:transparent!important;max-width:none!important;padding:0!important}
+  .pm-doc *{color:#000!important;background:transparent!important;border-color:#000!important}
+  .pm-doc h1,.pm-doc h2,.pm-doc h3{font-family:Georgia,serif!important}
+  .pm-doc .agd-blank{border-bottom:1px solid #000!important;color:#000!important}
+  .pm-doc .agd-draft{border:1px solid #000!important}
+  .pm-doc a{text-decoration:none!important}
+}

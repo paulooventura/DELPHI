@@ -12,7 +12,7 @@
 (function () {
   "use strict";
   var SEEN_KEY = "pm-agon-tour-seen";
-  var ORDER = ["lobby", "venue", "promoter", "backer", "crew", "wrap"];
+  var ORDER = ["lobby", "client", "venue", "promoter", "backer", "crew", "role", "wrap"];
   try { // test aid: /agon?tourclips=crew,wrap plays only those parts
     var only = new URLSearchParams(location.search).get("tourclips");
     if (only) ORDER = only.split(",").filter(function (x) { return ORDER.indexOf(x) >= 0; });
@@ -33,6 +33,9 @@
   var ADJ = ["Quiet", "Copper", "Paper", "Hollow", "Velvet", "Northern", "Glass", "Amber", "Silver", "Low", "Second", "Open"];
   var POOLS = {
     venue: function () { return pick(ADJ) + " " + pick(["Room", "Hall", "Yard", "Loft", "Garden", "Works", "Court", "House", "Ballroom", "Pavilion", "Center", "Arena"]); },
+    clientorg: function () { return pick(ADJ) + " " + pick(["Harbor", "Compass", "Meridian", "Summit", "Orchard"]) + " " + pick(["Society", "Association", "Group", "Foundation", "Company"]); },
+    when: function () { return pick(["Early next year, dates flexible", "A weekend in spring", "Sometime this autumn", "March, exact days to be set"]); },
+    aboutClient: function () { return pick(["A two-day gathering for a few hundred people, with a main room, a few smaller rooms and a live stream.", "A yearly meeting for our members. We need sound, video and a crew to run the rooms.", "A one-night event for our neighborhood, with a small stage and a bar."]); },
     company: function () { return pick(ADJ) + " " + pick(["Lantern", "Signal", "Harbor", "Kite", "Orbit", "Compass"]) + " " + pick(["Collective", "Presents", "Productions", "Staffing", "Event Services"]); },
     alias: function () { return pick(ADJ) + " " + pick(["Heron", "Pebble", "Comet", "Willow", "Anchor", "Lantern"]); },
     person: function () { return "Sample Crew " + digits(4); },
@@ -53,7 +56,7 @@
   var realConfirm = null;
 
   /* ---------- finding things on the page ---------- */
-  var KIND_LABEL = { venue: "Venue", promoter: "Promoter", backer: "Backer", crew: "Crew" };
+  var KIND_LABEL = { client: "Client", venue: "Venue", promoter: "Promoter", backer: "Backer", crew: "Crew" };
   function cardFor(kind) {
     return $$(".agenrollfirst .evccard").filter(function (c) {
       var h = $("h4", c);
@@ -283,6 +286,12 @@
         return moveTo(b).then(function () { pulse(); return wait(110).then(function () { b.click(); return wait(200); }); }).then(one);
       }
       return one();
+    },
+    rolepanel: function () {
+      var d = $("#modalHost .enrole");
+      if (!d) return wait(0);
+      hl("css:#modalHost .enrole");
+      return moveTo($("summary", d) || d).then(function () { pulse(); d.open = true; return wait(600); });
     },
     closeForm: function () { return closeForm(); }
   };

@@ -7,6 +7,7 @@
   "use strict";
 
   var KINDS = [
+    { id: "client", ico: "🗓️", label: "Client", lede: "You have an event and need it made, from a company meeting to a festival. Tell us what it is and what you need. Your request stays private: it is never listed in the public directory." },
     { id: "venue", ico: "🏛️", label: "Venue", lede: "Offer your room or site, from a corner bar to a convention center or festival grounds: capacity, the gear and services you already have, and when you're open." },
     { id: "promoter", ico: "🎫", label: "Promoter", lede: "For promoters, producers, staffing and AV companies, and clients putting an event together. Tell us who you are and who you serve; the events themselves come later, together." },
     { id: "investor", ico: "💎", label: "Backer", lede: "Back something you want to see happen, a neighborhood night or a world-stage gathering, as yourself, an alias, a philanthropist, or anonymously. No money talk here; we start with the vision." },
@@ -25,7 +26,14 @@
     "Festival / event organizer", "Client putting an event together", "Other"];
   var SERVES = ["Bars & small rooms", "Clubs & concerts", "Corporate & conferences", "Festivals",
     "Sports & large-scale events", "Community & cultural"];
+  var EVENT_TYPES = ["Conference / convention", "Corporate event", "Concert / show", "Festival", "Club or bar night",
+    "Private party / wedding", "Sports event", "Community / cultural event", "Broadcast / production", "Other"];
+  var ATTENDANCE = ["Under 150", "150 to 500", "500 to 2,000", "2,000 to 10,000", "10,000 or more", "Not sure yet"];
+  var STAFFING = ["A production or staffing company to run it", "Individual crew members", "Both", "Not sure yet"];
+  var LABOR = ["No preference", "Union labor required", "The venue sets the labor rules", "Not sure yet"];
+  var BUDGETS = ["Under $5,000", "$5,000 to $25,000", "$25,000 to $100,000", "$100,000 to $500,000", "$500,000 or more", "Prefer to discuss"];
   var FIELD_LABELS = {
+    event_type: "Type of event",
     display_name: "Name", contact_email: "Email", phone: "Phone", city: "City", link: "Link",
     consent: "Consent", capacity: "Capacity", role: "Role", kind: "Type", cert_other: "the other certification's name"
   };
@@ -49,6 +57,16 @@
   }
   loadCatalog().catch(function () { /* retried when the form opens */ });
 
+  /* Agon's rules, roles and benefits (/agon-rules.json, also the source of the /agonrules page). Optional: the form works without it. */
+  var RULES = null;
+  fetch("/agon-rules.json", { cache: "no-cache" })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (j) {
+      RULES = j;
+      if (j && st && document.querySelector("#modalHost .enform")) { st.keepScroll = true; render(); }
+    })
+    .catch(function () { /* the panel just stays out */ });
+
   function plain(s) {
     return String(s == null ? "" : s).replace(/&amp;/g, "&");
   }
@@ -56,7 +74,7 @@
     return esc(s).replace(/"/g, "&quot;");
   }
   function kindOf(id) {
-    return KINDS.filter(function (k) { return k.id === id; })[0] || KINDS[0];
+    return KINDS.filter(function (k) { return k.id === id; })[0] || KINDS.filter(function (k) { return k.id === "venue"; })[0];
   }
   function presenceOf(id) {
     return PRESENCE.filter(function (p) { return p.id === id; })[0] || PRESENCE[0];
@@ -171,9 +189,14 @@
     }).join("") + '<p class="enhint">A photo or PDF of each certificate, up to 4 MB each. Big photos are shrunk on your phone before sending.</p></div>';
   }
 
+  function deptItemsList() {
+    var depts = (window.AGON_ROLES && window.AGON_ROLES.depts) || [];
+    return depts.map(function (d) { return { id: d.id, label: d.ico + " " + plain(d.name) }; });
+  }
+
   function roleFields() {
     var depts = (window.AGON_ROLES && window.AGON_ROLES.depts) || [];
-    var deptItems = depts.map(function (d) { return { id: d.id, label: d.ico + " " + plain(d.name) }; });
+    var deptItems = deptItemsList();
     var picked = depts.filter(function (d) { return has("depts", d.id); });
     var roleBlock = picked.length
       ? picked.map(function (d) {
@@ -191,6 +214,19 @@
   }
 
   function kindFields() {
+    if (st.kind === "client") {
+      return section("The event",
+          '<div class="enrow2">' + field("event_type", "Type of event", { req: true, options: EVENT_TYPES }) +
+          field("attendance", "Expected attendance", { options: ATTENDANCE }) + "</div>" +
+          '<div class="enrow2">' + field("event_when", "When", { ph: "March 12 to 14, 2027, or flexible", max: 120 }) +
+          field("event_venue", "Venue, if you have one", { ph: "Name or city", max: 120 }) + "</div>") +
+        section("What you need",
+          '<div class="wzf"><span>Departments you need help with</span>' + chips("depts", deptItemsList()) + "</div>" +
+          '<div class="enrow2">' + field("staffing", "You would like", { options: STAFFING }) +
+          field("labor", "Labor rules", { options: LABOR }) + "</div>" +
+          field("budget", "Budget range (optional, never shown)", { options: BUDGETS }),
+          "Tick every department you need. Not sure yet? Leave it open and say more below.");
+    }
     if (st.kind === "venue") {
       return section("The room",
           '<div class="enrow2">' + field("venue_type", "Type of room", { options: VENUE_TYPES }) +
@@ -216,10 +252,24 @@
   }
 
   function nameLabel(pres) {
+    if (st.kind === "client") return "Your name or organization";
     if (st.kind === "venue") return "Venue name";
     if (st.kind === "promoter") return "Company name";
     if (st.kind === "investor") return pres.name;
     return "Your name";
+  }
+
+  function li(t) { return "<li>" + esc(t) + "</li>"; }
+  /** What Agon does for you and what you agree to, for the box being filled (from /agon-rules.json). */
+  function rolePanel() {
+    var b = RULES && RULES.boxes && RULES.boxes[st.kind];
+    if (!b) return "";
+    return '<details class="enrole"><summary>What Agon does for you, and what you agree to</summary>' +
+      '<p class="enrole-who">' + esc(b.who) + "</p>" +
+      '<p class="enrole-h">You get</p><ul>' + b.benefits.map(li).join("") + "</ul>" +
+      '<p class="enrole-h">You agree to</p><ul>' + b.agree.map(li).join("") + "</ul>" +
+      '<p class="ennote">Agon introduces. It is not an employer, agency or party to your agreements, and it holds no money today. ' +
+      '<a href="/agonrules" target="_blank" rel="noopener">How Agon works and the rules</a></p></details>';
   }
 
   function render() {
@@ -242,27 +292,32 @@
         (anon ? '<p class="ennote">You\'ll show as “Anonymous backer”. We still need a name to call you and a way to reach you, for when an event gets planned.</p>' : "")
       : "";
     var consentText = anon
-      ? "I agree to be contacted about Agon. If approved, I appear only as “Anonymous backer” with my vision and note. My name, email and phone stay private."
-      : "I agree to be contacted about Agon. If approved, my name, city, headline, about, and link can appear in the public directory. Email and phone stay private.";
+      ? "I agree to be contacted about Agon, and to Agon's rules and terms. If approved, I appear only as “Anonymous backer” with my vision and note. My name, email and phone stay private."
+      : st.kind === "client"
+        ? "I agree to be contacted about Agon, and to Agon's rules and terms. My request is private: it is shared only with Agon's team and, if approved, with companies and crew who may fit it. Email and phone stay private."
+        : "I agree to be contacted about Agon, and to Agon's rules and terms. If approved, my name, city, headline, about, and link can appear in the public directory. Email and phone stay private.";
     modal(
       '<form class="wzwrap enform" novalidate>' +
         '<div class="enhead"><p class="pmkick">✦ Enroll in Agon</p><div class="enkinds">' + tabs + "</div></div>" +
         '<div class="enbody">' +
           '<p class="wzsub">' + esc(k.lede) + "</p>" +
           presence +
-          field("display_name", nameLabel(pres), { req: true, auto: st.kind === "venue" || st.kind === "promoter" || pres.id === "philanthropist" ? "organization" : pres.id === "person" ? "name" : "off" }) +
-          '<div class="enrow2">' + field("city", anon ? "City (optional)" : "City", { req: !anon, ph: "Nashville, TN", auto: "address-level2" }) +
+          field("display_name", nameLabel(pres), { req: true, auto: st.kind === "venue" || st.kind === "promoter" || st.kind === "client" || pres.id === "philanthropist" ? "organization" : pres.id === "person" ? "name" : "off" }) +
+          '<div class="enrow2">' + field("city", anon ? "City (optional)" : st.kind === "client" ? "City of the event" : "City", { req: !anon, ph: "Nashville, TN", auto: "address-level2" }) +
           (anon ? "" : field("link", "Link (optional)", { ph: "Website, Instagram @handle…", max: 240, auto: "url" })) + "</div>" +
           kindFields() +
-          field("about", anon ? "A note (optional)" : "About", { area: true, ph: anon ? "Why this matters to you. No names needed." : st.kind === "role" ? "Who you are, past shows and events, rooms and rigs: whatever work you're ready for." : "A few lines on who you are and what you bring." }) +
+          field("about", anon ? "A note (optional)" : st.kind === "client" ? "About the event" : "About", { area: true, ph: anon ? "Why this matters to you. No names needed." : st.kind === "client" ? "What the event is, who it is for, and anything the crew should know." : st.kind === "role" ? "Who you are, past shows and events, rooms and rigs: whatever work you're ready for." : "A few lines on who you are and what you bring." }) +
           section("Contact",
             '<div class="enrow2">' + field("contact_email", "Email", { req: true, type: "email", auto: "email", max: 254 }) +
             field("phone", "Phone", { req: true, type: "tel", auto: "tel", max: 40 }) + "</div>" +
             (backer && pres.id !== "person" && !anon ? field("private_name", "Your real name (optional)", { auto: "name" }) : ""),
             PRIVACY_LINE) +
           '<label class="enhp" aria-hidden="true">Website <input tabindex="-1" autocomplete="off" data-f="website"></label>' +
+          rolePanel() +
           '<label class="enck"><input type="checkbox" data-f="consent"' + (st.v.consent ? " checked" : "") + "> <span>" + esc(consentText) + "</span></label>" +
-          '<p class="enfoot">Never send SSN, W-9, or bank details here. Payment platforms handle that when a booking is real. <a href="/agonprivacy" target="_blank" rel="noopener">Agon privacy</a></p>' +
+          '<p class="enfoot">Never send SSN, W-9, or bank details here. Payment platforms handle that when a booking is real. ' +
+          '<a href="/agonrules" target="_blank" rel="noopener">Rules</a> · <a href="/agonterms" target="_blank" rel="noopener">Terms</a> · ' +
+          '<a href="/agonagreements" target="_blank" rel="noopener">Agreements</a> · <a href="/agonprivacy" target="_blank" rel="noopener">Privacy</a></p>' +
         "</div>" +
         '<div class="enfootbar">' + err +
           '<div class="wznav"><button type="button" class="evbtn" data-act="cancel">Cancel</button><button type="submit" class="evbtn primary"' + (st.busy ? " disabled" : "") + ">" + (st.busy ? (st.busyText || "Sending…") : "✦ Submit for review") + "</button></div>" +
@@ -439,6 +494,7 @@
     if (!/^\d{7,15}$/.test(digits)) missing.push("a phone number");
     if (!v.consent) missing.push("the consent box");
     if (st.kind === "venue" && !String(v.capacity || "").trim()) missing.push("capacity");
+    if (st.kind === "client" && !String(v.event_type || "").trim()) missing.push("the type of event");
     if (st.kind === "role" && !arr("roles").length) missing.push("at least one role");
     var certs = st.kind === "role" ? arr("certs") : [];
     if (certs.indexOf("other") >= 0 && !String(v.cert_other || "").trim()) missing.push("the other certification's name");
@@ -450,12 +506,14 @@
 
     var payload = { kind: st.kind, started_at: st.startedAt, source: st.source };
     Object.keys(v).forEach(function (k) { payload[k] = v[k]; });
-    if (st.kind !== "role") { delete payload.certs; delete payload.slots; delete payload.depts; delete payload.roles; }
+    if (st.kind !== "role") { delete payload.certs; delete payload.slots; delete payload.roles; }
+    if (st.kind !== "role" && st.kind !== "client") delete payload.depts;
+    if (RULES && RULES.version) payload.terms_version = RULES.version;
     if (st.kind === "investor") {
       payload.presence = presenceOf(v.presence).id;
       if (anon) { payload.link = ""; }
     }
-    if (st.kind === "role") {
+    if (st.kind === "role" || st.kind === "client") {
       var depts = (window.AGON_ROLES && window.AGON_ROLES.depts) || [];
       payload.depts = arr("depts").map(function (id) {
         var d = depts.filter(function (x) { return x.id === id; })[0];
@@ -511,10 +569,12 @@
     modal(
       '<div class="pmwrap" style="text-align:center">' +
         '<div style="font-size:30px;margin:6px 0 10px">' + k.ico + "</div>" +
-        '<h3 style="margin:0 0 8px;font-family:var(--serif);font-size:20px">' + (approved ? "You're in the directory" : "You're on the list") + "</h3>" +
-        '<p class="pmintro">' + (approved
-          ? "Every check passed, so you're listed in the Agon directory now. We'll be in touch at the email you gave."
-          : "Your enrollment gets a quick automatic check, then a final review. Once approved, you'll appear in the Agon directory and hear back at the email you gave.") + "</p>" +
+        '<h3 style="margin:0 0 8px;font-family:var(--serif);font-size:20px">' + (k.id === "client" ? "Request received" : approved ? "You're in the directory" : "You're on the list") + "</h3>" +
+        '<p class="pmintro">' + (k.id === "client"
+          ? "Your request is private. Agon's team will read it and reach out at the email you gave, with companies and crew who may fit."
+          : approved
+            ? "Every check passed, so you're listed in the Agon directory now. We'll be in touch at the email you gave."
+            : "Your enrollment gets a quick automatic check, then a final review. Once approved, you'll appear in the Agon directory and hear back at the email you gave.") + "</p>" +
         '<button class="pmclose" onclick="closeModal()">Close</button>' +
       "</div>"
     );
@@ -662,7 +722,11 @@
     ".modal .wzin{background:rgba(8,6,18,.78);border:1px solid rgba(200,185,255,.22);color:#f6f2ff}",
     ".modal .wzin::placeholder{color:rgba(220,210,255,.38)}",
     ".modal select.wzin option{background:#120e1f;color:#f6f2ff}",
-    ".enkinds{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 8px}",
+    ".enkinds{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:6px 0 8px}",
+    ".enrole{margin:12px 0 8px;border:1px solid rgba(160,146,255,.32);border-radius:12px;padding:8px 14px;background:rgba(16,12,34,.55)}",
+    ".enrole summary{cursor:pointer;font-weight:700;font-size:13px;padding:4px 0}",
+    ".enrole ul{margin:2px 0 8px 18px;padding:0;font-size:13px;line-height:1.5}",
+    ".enrole p{margin:6px 0;font-size:13px}.enrole .enrole-h{font:600 11px/1 'Geist Mono',ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;opacity:.8;margin-top:10px}",
     ".enkind{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;opacity:.62}",
     ".enkind span{font-size:18px}.enkind.on{opacity:1;filter:brightness(1.25)}",
     ".enarea{min-height:78px;resize:vertical}",
@@ -717,7 +781,7 @@
     ".dirabout{margin:0;color:var(--fog);font-size:12.5px;line-height:1.5}",
     ".dirlink{align-self:flex-start;margin-top:auto}",
     ".dirempty{color:var(--fog);font-size:13px}",
-    "@media (max-width:520px){.enpres{grid-template-columns:repeat(2,1fr)}.enkinds{gap:6px}.enkind{padding:7px 2px;gap:2px}.enkind span{font-size:15px}.enrow2{grid-template-columns:1fr}.backdrop:has(.enform){padding:10px 8px}.modal:has(.enform),.enform{max-height:calc(100dvh - 20px)}.enhead{padding:14px 14px 2px}.enbody{padding:4px 14px 10px}.enfootbar{padding:10px 14px 12px}}"
+    "@media (max-width:520px){.enpres{grid-template-columns:repeat(2,1fr)}.enkinds{gap:4px}.enkind{padding:7px 1px;gap:2px;font-size:10.5px}.enkind span{font-size:15px}.enrow2{grid-template-columns:1fr}.backdrop:has(.enform){padding:10px 8px}.modal:has(.enform),.enform{max-height:calc(100dvh - 20px)}.enhead{padding:14px 14px 2px}.enbody{padding:4px 14px 10px}.enfootbar{padding:10px 14px 12px}}"
   ].join("\n");
   document.head.appendChild(css);
 })();

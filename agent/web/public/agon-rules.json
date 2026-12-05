@@ -1,0 +1,189 @@
+{
+ "version": "0.1",
+ "updated": "4 December 2026",
+ "status": "Draft v0.1. Written for planning and discussion, and waiting for a lawyer's review. Not legal advice.",
+ "tagline": "Agon introduces the people who make events happen, and gives them clear rules to work by.",
+ "potential": "One structure, any size. The same boxes, agreements and rules can run a bar's Thursday night, a medical conference in a hotel ballroom, a festival and, with counsel, an arena show or a world championship. The aim is to help visionaries and philanthropists bring great gatherings to life, and some day the Pythian Games.",
+ "role": {
+  "is": [
+   "A gathering place. Agon helps clients, venues, producers, backers and crew find each other and see who they are dealing with.",
+   "An introducer. We review every enrollment, and this page says exactly what that review is.",
+   "A source of plain rules and agreement templates, so everyone knows what is expected before the work starts.",
+   "Later, and only after a lawyer has approved it: a place to run one event's money in the open, with a funded staff budget, a written payout order and a ledger everyone on the event can read."
+  ],
+  "isNot": [
+   "Not an employer, staffing agency, talent agent or promoter. The people on an event work for, and make agreements with, each other.",
+   "Not a party to the agreements between you, unless we sign one that says so.",
+   "Not an insurer, a lawyer, an accountant or a financial adviser.",
+   "Not a guarantee. We cannot promise that anyone shows up, is qualified, is insured or pays. We help you ask the right questions.",
+   "Not holding anyone's money. Today nothing is paid, signed or funded inside Agon."
+  ]
+ },
+ "reviewed": {
+  "title": "What “reviewed” means today",
+  "does": [
+   "Automatic checks: the email's domain takes mail, the phone number looks like a phone number, the link opens, and the same email has not enrolled in the same box before.",
+   "A person at the studio reads every enrollment that does not pass cleanly, and every certification file (a photo or PDF) before a crew member with certifications is listed.",
+   "We remove entries that break the rules, and we can share a concern with the people involved when safety requires it."
+  ],
+  "doesNot": [
+   "It is not a background check, a licence lookup or a check of insurance. We have not verified anyone's insurance, licences or finances unless a card says so.",
+   "It is not an endorsement. Ask for the certificate, the reference and the insurance paper yourself, and keep copies."
+  ]
+ },
+ "levels": [
+  {"id": "introduction", "name": "Introduction", "status": "Open now",
+   "what": "You enroll, we review, and we introduce you to people who fit. You make your own deals, outside Agon.",
+   "you": "Tell the truth, answer messages, keep your word.",
+   "agon": "Reviews your enrollment, keeps your private details private, and removes people who break the rules."},
+  {"id": "verified", "name": "Verified", "status": "Partly open",
+   "what": "We look at documents and say what we saw: certifications today, and later business details and insurance certificates.",
+   "you": "Send real documents and keep them current.",
+   "agon": "A person looks at each file and marks what was seen. This is a check, not a guarantee."},
+  {"id": "agreed", "name": "Agreed", "status": "Templates open now",
+   "what": "The people on an event use Agon's plain templates to write down who does what, for how much, and what happens if plans change.",
+   "you": "Fill in the blanks, sign, and keep a copy.",
+   "agon": "Provides the templates and the rules behind them. Not a party to your agreement."},
+  {"id": "night", "name": "Agon Night", "status": "Planned, after a lawyer approves",
+   "what": "One event runs on Agon: stored agreements, a staff budget that is paid in and locked before the event goes live, a steward who records who showed up, a written payout order and a ledger everyone on the event can read.",
+   "you": "Sign in the app, fund the staff budget, follow the payout order.",
+   "agon": "Holds that event's money in the open, pays out in the written order, and keeps the record. Planned fee: 5% of profit only, nothing if the event breaks even or loses."},
+  {"id": "endeavor", "name": "Endeavor", "status": "Planned, with counsel",
+   "what": "Festival-size events and beyond: several days, stages or venues, a written charter and a steward team.",
+   "you": "Agree a charter before anything is booked.",
+   "agon": "Coordinates as a partner under a written agreement made for that endeavor."}
+ ],
+ "boxes": {
+  "client": {
+   "label": "Client / Host",
+   "who": "You have an event and need it made: a conference, a corporate meeting, a show, a festival, a night at your bar.",
+   "benefits": [
+    "Reach reviewed production and staffing companies, venues and crew in one place.",
+    "Say what you need once, in plain words, instead of asking ten companies ten times.",
+    "Clear templates for what to agree: crew calls, cancellation, insurance, and who is in charge on the day.",
+    "Your request stays private. It is never listed in the public directory."
+   ],
+   "agree": [
+    "Give honest details: the date, the place, the size and what you need.",
+    "Pay what you agree, when you agree. If people worked, they get paid.",
+    "Tell your producer early when plans change, and follow the cancellation terms you signed.",
+    "Give the crew a safe place to work and the access they need."
+   ]
+  },
+  "venue": {
+   "label": "Venue",
+   "who": "You have a room or a site, from a corner bar to a convention center or a festival field.",
+   "benefits": [
+    "Be found by clients, producers and promoters who need a room like yours.",
+    "List your real limits once: capacity, hours, gear, load-in and house rules.",
+    "Templates for holds, load-in, damage and insurance."
+   ],
+   "agree": [
+    "Tell the truth about capacity, licences and what you provide.",
+    "Say which vendors or labor you require (in-house AV, rigging, union rules) before anyone books.",
+    "Honor holds and written terms.",
+    "Keep the room safe: exits clear and occupancy respected."
+   ]
+  },
+  "promoter": {
+   "label": "Promoter / Producer",
+   "who": "You organize or produce events, or you supply the crew: promoters, production and staffing companies, corporate AV companies.",
+   "benefits": [
+    "Meet clients, venues and reviewed crew in one place.",
+    "Build a crew from people whose certifications are on file.",
+    "Templates that make a client agreement, a crew call and a venue agreement quick to write.",
+    "Planned: show-day tools such as a call sheet, check-in and a steward log."
+   ],
+   "agree": [
+    "Deliver what you promised, or tell the client early.",
+    "Pay your crew what you agreed, on time. If people worked, they get paid.",
+    "Carry the insurance and licences your clients and venues require, and say honestly what you carry.",
+    "Say plainly who employs your crew and who pays their taxes.",
+    "Provide a steward or call lead for larger calls."
+   ]
+  },
+  "investor": {
+   "label": "Backer",
+   "who": "You want to help an event happen: as yourself, under an alias, as a philanthropist or anonymously.",
+   "benefits": [
+    "Back something you believe in, a neighborhood night or a world-stage gathering.",
+    "See, before you commit, what an event can and cannot return.",
+    "Planned: a ledger you can read line by line."
+   ],
+   "agree": [
+    "This is an introduction, not an offer. Nothing is sold, signed or paid in Agon today.",
+    "Agon does not promise returns. You may get back less than you put in, or nothing. You carry your own gain or loss.",
+    "If an event earns money, how it is shared is written down before you put anything in. No share is promised in advance.",
+    "A lawyer reviews any backer agreement before money moves."
+   ]
+  },
+  "role": {
+   "label": "Crew",
+   "who": "You work events: stagehand, A1, video operator, bartender, security, steward and many more.",
+   "benefits": [
+    "Be found for the work you actually do, with your certifications on file.",
+    "Know the call, the pay and the cancellation terms in writing before you say yes.",
+    "Planned: your pay is already paid in and locked before the event goes live."
+   ],
+   "agree": [
+    "Tell the truth about your skills and certifications.",
+    "Show up on time, ready to work. A no-show is not paid.",
+    "Give notice if you must drop out. Crew who drop out before an event are not paid for it, and the owner books a replacement.",
+    "Follow safety instructions and the steward's calls on the day."
+   ]
+  }
+ },
+ "rules": [
+  {"h": "Safety first", "p": "Anyone may stop work they believe is unsafe, and the steward or safety lead must listen. Care is designed into the room: water, shade, quiet space, clear exits, and nobody left alone in a hard moment."},
+  {"h": "Consent and respect", "p": "No harassment, discrimination or threats, ever. Every intensity (sound, light, closeness, contact) is chosen, never imposed, and “no” is complete and costs nothing."},
+  {"h": "Honesty", "p": "A true profile, true certifications, true numbers. No fake documents, fake reviews or invented experience. The books are real and the risks are named."},
+  {"h": "If you worked, you get paid", "p": "Paying the people who worked is the event owner's first rule, whatever happens to the event."},
+  {"h": "Written beats remembered", "p": "Agree the call, the pay and the cancellation terms in writing before work starts, even if it is a short message. Use the templates."},
+  {"h": "Keep private things private", "p": "Do not pass on other people's contact details, files or private messages outside the event."},
+  {"h": "Follow the law", "p": "Alcohol, drugs, minors, licences, permits, labor and tax rules are real. Follow them, and ask for help when you are not sure."},
+  {"h": "Report problems", "p": "Tell the steward at once, and write an incident report within 48 hours. Give an honest account and let others give theirs."},
+  {"h": "Leave better than you arrived", "p": "Backers, crew, venue and city should each leave better than they arrived. An event is an exchange everyone would choose again."},
+  {"h": "We may remove you", "p": "Agon may remove an entry, or end a connection, when these rules are broken. We may tell the people involved when safety requires it."}
+ ],
+ "scale": [
+  {"id": "small", "name": "Small room", "size": "Up to about 150 people", "example": "A neighborhood bar needs a bartender or a DJ.",
+   "min": ["The room is licensed for the use, and its occupancy limit is posted and respected.", "Anyone serving alcohol holds the permit the state requires.", "Pay, hours and who is in charge are agreed in writing, even as a message.", "A first-aid kit, and someone who knows where it is."]},
+  {"id": "club", "name": "Club or small show", "size": "Roughly 150 to 1,000", "example": "A club night with a headliner and a door.",
+   "min": ["Everything in Small room.", "Security staff hold the licences the state requires.", "A water and quiet-space plan, and someone trained to help.", "A named lead who keeps an incident log.", "Sound levels stay inside local limits."]},
+  {"id": "concert", "name": "Concert or theater", "size": "Roughly 1,000 to 5,000", "example": "A touring show in a concert hall.",
+   "min": ["Everything in Club or small show.", "A written schedule and a named stage manager.", "Overhead rigging only by qualified riggers.", "Power planned by a qualified electrician.", "First aid on site and a known medical contact.", "An insurance certificate for the event, naming the venue if it asks."]},
+  {"id": "conference", "name": "Conference or corporate event", "size": "Any size", "example": "A medical conference in a hotel ballroom, with breakout rooms and a general session.",
+   "min": ["A certificate of insurance from every company on site, naming the venue and the client if they ask.", "Calls in writing: call time, minimum hours, overtime and meal breaks.", "Labor rules said up front: union, venue-exclusive or open.", "A run of show approved by the client, and a client contact on site.", "A steward who checks the crew in and out.", "Confidentiality agreed where it is needed."]},
+  {"id": "festival", "name": "Festival", "size": "5,000 and up", "example": "A multi-stage festival over a weekend.",
+   "min": ["A site plan and an emergency plan, shared with the local authorities where required.", "Permits in place before tickets go on sale.", "A medical team, a radio plan and a weather plan.", "Arrival, exit, transport and sanitation planned.", "A steward team and one named incident lead.", "Insurance at the level the site and the authorities require."]},
+  {"id": "arena", "name": "Arena or stadium", "size": "10,000 and up", "example": "A tour stop or a sports final.",
+   "min": ["The facility's own rules, credentials and labor agreements come first.", "Background checks and accreditation wherever the facility requires them.", "A security and safety plan agreed with the facility.", "Broadcast and recording rights cleared in writing."]},
+  {"id": "global", "name": "Global event", "size": "Beyond", "example": "A world championship or a games.",
+   "min": ["The governing body's rules and the host city's agreements come first.", "A written charter, reviewed by counsel before anything is booked.", "Coordination with police, medical and transport agencies.", "Fair labor and welfare standards for every worker, written into the charter.", "Agon's role stays limited to introductions unless a written agreement says otherwise."]}
+ ],
+ "pay": {
+  "title": "How money will work in an Agon Night",
+  "status": "Planned, not active. No money moves through Agon until a lawyer has approved the agreements and the payment account is open.",
+  "rules": [
+   "If you worked, you get paid. Paying the staff is the event owner's first rule, whatever happens.",
+   "The staff budget is paid in and locked before the event can go live or tickets can open.",
+   "Money put into an event cannot be taken out and run. It leaves only by the payout order, or back to whoever funded it if the event is cancelled.",
+   "Payout order: crew first, then venue and fixed costs, then fees, then the backers' money back, then any agreed share, then a reserve.",
+   "Crew are paid automatically 72 hours after the event if the owner has not pressed Pay.",
+   "If the owner cancels: crew get nothing more than 72 hours before, and half their agreed pay inside 72 hours. People who did work before the event (promotion, design) are paid for what they delivered.",
+   "Crew who drop out before the event are not paid for it, and the owner books a replacement.",
+   "A no-show is not paid. The event's steward records who showed up, and the crew member can see it and answer.",
+   "There is a 48-hour window after the event for incident notes before money moves.",
+   "Whoever holds the money carries the loss, and is told so plainly before putting a dollar in. Backers carry their own gain or loss.",
+   "Funding above $1,000 comes by bank transfer.",
+   "Planned Agon fee: 5% of profit only, nothing on an event that breaks even or loses. Payment fees pass at cost."
+  ]
+ },
+ "disputes": [
+  "Talk first, on the day, with the steward or call lead.",
+  "Write it down: an incident report within 48 hours, with each person's account.",
+  "Agon's team reads the accounts and helps you settle. Who makes the final call on pay and attendance inside an Agon Night is still being decided.",
+  "If you cannot settle, use the mediation step in the agreement you signed.",
+  "The courts named in your agreement are the last step."
+ ]
+}

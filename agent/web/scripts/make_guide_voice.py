@@ -22,6 +22,7 @@ IPA = {
     "Delphi": "dˈɛlfI", "Parnassus": "pɑɹnˈæsəs", "Pneuma": "nˈumə", "Castalian": "kæstˈAliən",
     "Pythia": "pˈɪθiə", "pelanos": "pˈɛlənɑs", "Aether": "ˈiθəɹ", "Heliodrome": "hˈiliədɹˌOm",
     "Mouseion": "mjuzˈiən", "Agon": "ˈæɡɑn", "Psyche": "sˈIki", "Omphalos": "ˈɑmfəlɑs",
+    "verified": "vˈɛɹəfˌId",
 }
 
 # id -> list of segments (each spoken with GAP silence between). Displayed text = " ".join(segments).

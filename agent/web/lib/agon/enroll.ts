@@ -10,8 +10,10 @@
  */
 
 import { CERT_LABEL, DAY_IDS, GEAR_LABEL, isSlotKey, NOTICE_LABEL, RADIUS_LABEL, slotsLine, VISION_LABEL } from "./catalog";
+import { TERMS_VERSION } from "./rules";
 
-export const ENROLL_KINDS = ["venue", "investor", "promoter", "role"] as const;
+/** `client`: whoever has an event and needs it made (a conference planner, a bar owner, a festival board). Private, never in the public directory. */
+export const ENROLL_KINDS = ["venue", "investor", "promoter", "role", "client"] as const;
 export type EnrollKind = (typeof ENROLL_KINDS)[number];
 
 /** How a backer appears publicly. Money is never asked — only presence and intent. */
@@ -41,6 +43,20 @@ export const ORG_TYPES = [
 export const SERVES = [
   "Bars & small rooms", "Clubs & concerts", "Corporate & conferences", "Festivals",
   "Sports & large-scale events", "Community & cultural",
+] as const;
+
+/** The Client / Host box. */
+export const EVENT_TYPES = [
+  "Conference / convention", "Corporate event", "Concert / show", "Festival", "Club or bar night",
+  "Private party / wedding", "Sports event", "Community / cultural event", "Broadcast / production", "Other",
+] as const;
+export const ATTENDANCE = ["Under 150", "150 to 500", "500 to 2,000", "2,000 to 10,000", "10,000 or more", "Not sure yet"] as const;
+export const STAFFING = [
+  "A production or staffing company to run it", "Individual crew members", "Both", "Not sure yet",
+] as const;
+export const LABOR = ["No preference", "Union labor required", "The venue sets the labor rules", "Not sure yet"] as const;
+export const BUDGETS = [
+  "Under $5,000", "$5,000 to $25,000", "$25,000 to $100,000", "$100,000 to $500,000", "$500,000 or more", "Prefer to discuss",
 ] as const;
 
 /** Fields safe to show in the public Agon directory. */
@@ -276,6 +292,29 @@ export function validateEnrollment(input: Input, now = Date.now()): EnrollResult
       ["Travel", RADIUS_LABEL.get(radius) || ""],
       ["Can't do", blackout],
     ]);
+  } else if (kind === "client") {
+    // A request for help making an event. Private: it never reaches the public directory (toPublicEntry).
+    const event_type = oneOf(input.event_type, EVENT_TYPES);
+    if (!event_type) bad.push("event_type");
+    const attendance = oneOf(input.attendance, ATTENDANCE);
+    const event_when = str(input.event_when, LIMITS.short);
+    const event_venue = str(input.event_venue, LIMITS.short);
+    const depts = list(input.depts, 12);
+    const staffing = oneOf(input.staffing, STAFFING);
+    const labor = oneOf(input.labor, LABOR);
+    const budget = oneOf(input.budget, BUDGETS);
+    headline = [event_type, attendance].filter(Boolean).join(" · ").slice(0, LIMITS.short);
+    data = { event_type, attendance, event_when, event_venue, depts, staffing, labor, budget };
+    details = detailLines([
+      ["Event", event_type],
+      ["Expected attendance", attendance],
+      ["When", event_when],
+      ["Venue", event_venue],
+      ["Needs", depts.join(", ")],
+      ["Wants", staffing],
+      ["Labor", labor],
+      ["Budget (private)", budget],
+    ]);
   }
 
   if (bad.length) return { ok: false, error: "invalid", fields: bad };
@@ -293,7 +332,8 @@ export function validateEnrollment(input: Input, now = Date.now()): EnrollResult
       headline,
       details,
     },
-    data,
+    // Which rules and terms text was current, and which one the person's browser showed them.
+    data: { ...data, terms_version: TERMS_VERSION, terms_seen: str(input.terms_version, 20) },
     certs,
   };
 }
@@ -301,6 +341,11 @@ export function validateEnrollment(input: Input, now = Date.now()): EnrollResult
 /** Escapes every string cell so the sheet never evaluates user input. */
 export function toSheetRow(row: EnrollRow): EnrollRow {
   const out = { ...row };
+  if (out.kind === "client") {
+    // The team's sheet script only knows the older boxes: a client request goes in as a promoter-box row, marked.
+    out.kind = "promoter";
+    out.details = `Box: Client / Host\n${out.details}`;
+  }
   for (const k of Object.keys(out) as (keyof EnrollRow)[]) {
     (out as Record<string, string>)[k] = sheetSafe(String(out[k]));
   }
@@ -314,6 +359,7 @@ export function toPublicEntry(raw: unknown): PublicEntry | null {
   const kind = oneOf(r.kind, ENROLL_KINDS);
   const display_name = str(r.display_name, LIMITS.short).replace(/^'/, "");
   if (!kind || !display_name) return null;
+  if (kind === "client") return null; // client requests are private
   const clean = (v: unknown, max: number) => str(v, max).replace(/^'/, "");
   return {
     id: clean(r.id, 40),

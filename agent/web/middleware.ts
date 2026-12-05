@@ -11,8 +11,8 @@ const UNDER_CONSTRUCTION_HTML =
   "<body><p>Under construction</p></body></html>";
 
 /** Open while the rest is closed (Paulo, Dec 4 2026): the Agon page and what it needs, nothing else. */
-const OPEN_EXACT = new Set(["/agon", "/agonprivacy", "/manifest.webmanifest"]);
-const OPEN_PREFIX = ["/api/agon/", "/agon-", "/voice/agon-guide-pythia", "/voice/agon-tour-"];
+const OPEN_EXACT = new Set(["/agon", "/agonprivacy", "/agonrules", "/agonterms", "/agonagreements", "/manifest.webmanifest"]);
+const OPEN_PREFIX = ["/api/agon/", "/agon-", "/agonagreements/", "/voice/agon-guide-pythia", "/voice/agon-tour-"];
 function openWhileClosed(path: string): boolean {
   const p = path.length > 1 ? path.replace(/\/+$/, "") : path;
   return OPEN_EXACT.has(p) || OPEN_PREFIX.some((x) => p.startsWith(x));
