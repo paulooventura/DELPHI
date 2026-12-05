@@ -21,7 +21,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. There is no extra `DELPHI/` parent folder in git.
+Open http://localhost:3000. From the repo root, `.\serve.ps1` does the same and opens http://127.0.0.1:8312/. While the public site is the Agon door, this local server still loads the full app. There is no extra `DELPHI/` parent folder in git.
 
 ## Two doors, one domain
 

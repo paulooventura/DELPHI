@@ -18,12 +18,20 @@ function openWhileClosed(path: string): boolean {
   return OPEN_EXACT.has(p) || OPEN_PREFIX.some((x) => p.startsWith(x));
 }
 
+/** The public site stays on the Agon door. A local `next dev` (npm run dev / serve.ps1) loads the whole app. */
+function constructionWall(): boolean {
+  if (process.env.VERCEL) return process.env.UNDER_CONSTRUCTION === "1";
+  if (process.env.NODE_ENV === "development") return false;
+  return process.env.UNDER_CONSTRUCTION === "1";
+}
+
 /** Never cache HTML/shell routes — phones and PWAs otherwise freeze on old builds. */
 export function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
   // Paulo, Dec 4 2026: while the UNDER-CONSTRUCTION file exists at the repo root (next.config.ts reads it
   // at build time), every page, API call and public file answers with one line and nothing else.
-  if (process.env.UNDER_CONSTRUCTION === "1" && !openWhileClosed(path)) {
+  // Local dev is the exception: the full Pneuma Mundi app loads on this machine.
+  if (constructionWall() && !openWhileClosed(path)) {
     if (path === "/robots.txt")
       return new NextResponse("User-agent: *" + String.fromCharCode(10) + "Disallow: /" + String.fromCharCode(10), { headers: { "Content-Type": "text/plain" } });
     return new NextResponse(UNDER_CONSTRUCTION_HTML, {
