@@ -11,6 +11,9 @@ const underConstruction = fs.existsSync(path.join(appRoot, "..", "..", "UNDER-CO
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // 127.0.0.1 is how serve.ps1 and a pasted local link reach the dev server.
+  // Without this, Next blocks the scripts and the app stays a black screen.
+  allowedDevOrigins: ["127.0.0.1", "localhost"],
   env: { UNDER_CONSTRUCTION: underConstruction ? "1" : "" },
   turbopack: {
     root: appRoot,
