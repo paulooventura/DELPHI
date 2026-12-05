@@ -1,83 +1,19 @@
 /*
  * /agon, the only door that is open (Paulo, 2026-12-04): film, then a short title card, then the spoken guide, then the lobby.
- * The lobby is the Agon page itself (venue, promoter, backer, crew) standing in front of Delphi's amphitheatre.
- * Only runs on the direct link (html.agon-solo). The amphitheatre is drawn here as an SVG, so no image file is needed.
+ * The lobby is the Agon page itself (venue, promoter, backer, crew) standing on the film's last frame.
+ * Only runs on the direct link (html.agon-solo).
  */
 (function () {
   var root = document.documentElement;
   if (!root.classList.contains("agon-solo")) return;
 
-  function amphitheatre() {
-    var W = 1600, H = 900, cx = 800, cy = 820;
-    var s = [];
-    s.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid slice" aria-hidden="true">');
-    s.push('<defs>' +
-      '<linearGradient id="agsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05040c"/><stop offset=".55" stop-color="#17133a"/><stop offset="1" stop-color="#3b2a63"/></linearGradient>' +
-      '<radialGradient id="agmoon" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f4eeff" stop-opacity=".95"/><stop offset=".25" stop-color="#b9a8ff" stop-opacity=".35"/><stop offset="1" stop-color="#8a7bff" stop-opacity="0"/></radialGradient>' +
-      '<radialGradient id="agfloor" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#e9d39a" stop-opacity=".55"/><stop offset="1" stop-color="#e9d39a" stop-opacity="0"/></radialGradient>' +
-      '<linearGradient id="agstone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6c6489"/><stop offset="1" stop-color="#2a2540"/></linearGradient>' +
-      '</defs>');
-    s.push('<rect width="' + W + '" height="' + H + '" fill="url(#agsky)"/>');
-    // stars, placed by a fixed formula so the sky never changes between visits
-    for (var i = 0; i < 90; i++) {
-      var x = (i * 977) % W, y = (i * 389) % 360, r = 0.5 + ((i * 7) % 5) * 0.28;
-      s.push('<circle cx="' + x + '" cy="' + y + '" r="' + r.toFixed(2) + '" fill="#efeaff" opacity="' + (0.25 + ((i * 13) % 6) * 0.1).toFixed(2) + '"/>');
-    }
-    s.push('<circle cx="1220" cy="150" r="190" fill="url(#agmoon)"/><circle cx="1220" cy="150" r="30" fill="#f7f2ff"/>');
-    // Parnassus: two ridges behind the seats
-    s.push('<path d="M0 470 L170 380 L300 430 L470 300 L620 390 L800 260 L980 370 L1130 300 L1300 400 L1450 330 L1600 420 L1600 900 L0 900Z" fill="#1d1844"/>');
-    s.push('<path d="M0 560 L220 470 L380 520 L560 430 L760 520 L940 450 L1120 540 L1330 470 L1600 560 L1600 900 L0 900Z" fill="#141033"/>');
-    // seating: tiers are bands between arcs, widening as they climb
-    var rows = 17, x0 = 150, y0 = 36, dx = 41, dy = 33;
-    function arc(k) {
-      var rx = x0 + k * dx, ry = y0 + k * dy;
-      return { rx: rx, ry: ry };
-    }
-    for (var k = rows - 1; k >= 0; k--) {
-      var o = arc(k + 1), n = arc(k);
-      var shade = 0.55 + 0.45 * (k / rows);
-      var d = 'M' + (cx - o.rx) + ' ' + cy + ' A' + o.rx + ' ' + o.ry + ' 0 0 1 ' + (cx + o.rx) + ' ' + cy +
-        ' L' + (cx + n.rx) + ' ' + cy + ' A' + n.rx + ' ' + n.ry + ' 0 0 0 ' + (cx - n.rx) + ' ' + cy + 'Z';
-      s.push('<path d="' + d + '" fill="url(#agstone)" opacity="' + shade.toFixed(2) + '"/>');
-      s.push('<path d="M' + (cx - o.rx) + ' ' + cy + ' A' + o.rx + ' ' + o.ry + ' 0 0 1 ' + (cx + o.rx) + ' ' + cy +
-        '" fill="none" stroke="#b6a9ff" stroke-opacity="' + (0.10 + 0.22 * (1 - k / rows)).toFixed(2) + '" stroke-width="1.6"/>');
-    }
-    // stairways: eight wedges
-    var outer = arc(rows), inner = arc(0);
-    for (var a = 1; a < 8; a++) {
-      var t = Math.PI * a / 8;
-      var cs = Math.cos(t), sn = Math.sin(t);
-      s.push('<line x1="' + (cx - inner.rx * cs).toFixed(1) + '" y1="' + (cy - inner.ry * sn).toFixed(1) + '" x2="' + (cx - outer.rx * cs).toFixed(1) +
-        '" y2="' + (cy - outer.ry * sn).toFixed(1) + '" stroke="#0d0a22" stroke-opacity=".75" stroke-width="3"/>');
-    }
-    // cypress trees on the rim
-    [[170, 600], [260, 520], [1340, 520], [1440, 600], [90, 700], [1510, 700]].forEach(function (p) {
-      s.push('<path d="M' + p[0] + ' ' + p[1] + ' q-16 -70 0 -150 q16 80 0 150Z" fill="#0b0a1c"/>');
-    });
-    // orchestra: the dancing floor, lit
-    s.push('<ellipse cx="' + cx + '" cy="' + (cy + 12) + '" rx="' + (inner.rx + 60) + '" ry="' + (inner.ry + 48) + '" fill="#0a0817"/>');
-    s.push('<ellipse cx="' + cx + '" cy="' + (cy + 12) + '" rx="' + (inner.rx + 20) + '" ry="' + (inner.ry + 28) + '" fill="url(#agfloor)"/>');
-    s.push('<ellipse cx="' + cx + '" cy="' + (cy + 12) + '" rx="' + (inner.rx - 40) + '" ry="' + (inner.ry - 10) + '" fill="none" stroke="#e9d39a" stroke-opacity=".5" stroke-width="2"/>');
-    // the stage building: low wall and columns
-    s.push('<rect x="' + (cx - 420) + '" y="' + (cy + 46) + '" width="840" height="60" fill="#120f26"/>');
-    for (var c = 0; c < 12; c++) {
-      var px = cx - 396 + c * 72;
-      s.push('<rect x="' + px + '" y="' + (cy + 8) + '" width="14" height="96" fill="#4a4268"/><rect x="' + (px - 5) + '" y="' + (cy + 2) + '" width="24" height="8" fill="#6c6489"/>');
-    }
-    // torches
-    [[cx - 470, cy - 30], [cx + 470, cy - 30], [cx - 250, cy - 110], [cx + 250, cy - 110]].forEach(function (p) {
-      s.push('<circle cx="' + p[0] + '" cy="' + p[1] + '" r="34" fill="#e9d39a" opacity=".16"/><circle cx="' + p[0] + '" cy="' + p[1] + '" r="5" fill="#ffe9a8"/>');
-    });
-    s.push('</svg>');
-    return s.join("");
-  }
 
   function css() {
     var st = document.createElement("style");
     st.textContent =
       "#agon-amph{position:fixed;inset:0;z-index:0;pointer-events:none;background:#05040c}" +
-      "#agon-amph svg{width:100%;height:100%;display:block}" +
-      "#agon-amph::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,4,12,.55) 0%,rgba(5,4,12,.18) 40%,rgba(5,4,12,.62) 100%)}" +
+      "#agon-amph img{width:100%;height:100%;object-fit:cover;object-position:center center;display:block}" +
+      "#agon-amph::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,4,12,.34) 0%,rgba(5,4,12,.08) 42%,rgba(5,4,12,.40) 100%)}" +
       "html.agon-solo body,html.agon-solo #screen-tonal{background:transparent!important}" +
       "html.agon-solo #screen-tonal,html.agon-solo .screen-chrome{position:relative;z-index:2}" +
       "html.agon-splashing #screen-tonal,html.agon-splashing .screen-chrome{visibility:hidden}" +
@@ -124,7 +60,7 @@
     css();
     var bg = document.createElement("div");
     bg.id = "agon-amph";
-    bg.innerHTML = amphitheatre();
+    bg.innerHTML = '<img src="/agon-last-frame.jpg" alt="">';
     document.body.insertBefore(bg, document.body.firstChild);
 
     var sp = document.createElement("div");
