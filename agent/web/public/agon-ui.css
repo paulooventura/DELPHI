@@ -11,7 +11,7 @@
 #screen-tonal h1.ttitle{color:var(--ag-ink-bright)}
 #screen-tonal .tsub{color:var(--ag-ink)}
 
-/* the four enrol boxes: glass with the gemstone showing through */
+/* the five enrol boxes: glass with the gemstone showing through */
 #screen-tonal .evccard{
   position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;
   background:
@@ -57,7 +57,8 @@ html.agon-solo:has(.backdrop.open){overflow:hidden}
 }
 @media (max-height:520px) and (orientation:landscape){
   html.agon-solo #screen-tonal .evccard p{display:none}
-  html.agon-solo .agenrollfirst{margin:10px auto 8px;grid-template-columns:repeat(4,1fr);gap:8px}
+  html.agon-solo .agenrollfirst{display:grid;margin:10px auto 8px;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+  html.agon-solo .agenrollfirst .evccard:nth-child(3){grid-column:auto;justify-self:stretch;width:auto;max-width:none}
   html.agon-solo #screen-tonal .evccard{padding:10px}
   html.agon-solo #screen-tonal h1.ttitle{font-size:32px}
   html.agon-solo #screen-tonal .ttagline{margin-top:2px}
