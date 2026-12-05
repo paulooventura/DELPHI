@@ -138,17 +138,24 @@
       "#agtour .agt-top{display:flex;align-items:center;gap:10px;margin-bottom:6px}" +
       "#agtour .agt-title{flex:1;font:600 10px/1.2 'Geist Mono',ui-monospace,monospace;letter-spacing:.2em;text-transform:uppercase;color:#a99cff}" +
       "#agtour .agt-speed{min-width:52px;letter-spacing:.06em}" +
-      "#agtour .agt-scrub{display:flex;align-items:center;gap:10px;margin:2px 0 8px}" +
-      "#agtour .agt-scrub input{flex:1;min-width:0;height:28px;margin:0;accent-color:#e9d39a;cursor:pointer}" +
-      "#agtour .agt-clock{flex:none;min-width:7.2em;text-align:right;font:600 11px/1 'Geist Mono',ui-monospace,monospace;" +
+      "#agtour .agt-scrub{display:flex;align-items:center;gap:10px;margin:2px 0 4px}" +
+      "#agtour .agt-track{position:relative;flex:1;min-width:0}" +
+      "#agtour .agt-track input{width:100%;height:28px;margin:0;accent-color:#e9d39a;cursor:pointer}" +
+      "#agtour .agt-marks{position:absolute;left:8px;right:8px;top:0;bottom:0;pointer-events:none}" +
+      "#agtour .agt-marks i{position:absolute;top:9px;width:1px;height:10px;background:rgba(233,211,154,.75)}" +
+      "#agtour .agt-clock{flex:none;min-width:9.4em;text-align:right;font:600 11px/1 'Geist Mono',ui-monospace,monospace;" +
       "letter-spacing:.04em;color:#e9d39a;font-variant-numeric:tabular-nums}" +
+      "#agtour .agt-parts{display:flex;gap:10px;overflow-x:auto;margin:0 0 8px;scrollbar-width:none}" +
+      "#agtour .agt-parts button{flex:none;min-height:22px;padding:2px 0;border:0;background:transparent;color:#8a8494;" +
+      "letter-spacing:.08em;font-size:9px}" +
+      "#agtour .agt-parts button.on{color:#e9d39a}" +
       "#agtour button{flex:none;min-height:30px;padding:0 12px;border-radius:8px;border:1px solid rgba(201,162,74,.55);background:transparent;" +
       "color:#e9d39a;font:600 10px/1 'Geist Mono',ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}" +
       "#agtour .agt-text{margin:0;font:400 16px/1.5 Georgia,'Times New Roman',serif;color:#b9b3a3}" +
       "#agtour .agt-text span{transition:color .12s,background-color .12s;border-radius:4px;padding:0 1px}" +
       "#agtour .agt-text span.said{color:#e9d39a}" +
       "#agtour .agt-text span.now{color:#0b0b10;background:#e9d39a}" +
-      "html.agon-touring #modalHost{padding-bottom:190px}" +
+      "html.agon-touring #modalHost{padding-bottom:230px}" +
       ".agguidebtn{margin-top:4px;background:none;border:0;color:var(--ag-ink-soft,#bdb6a4);cursor:pointer;" +
       "font:400 11px/1.2 'Geist Mono',ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;min-height:32px}" +
       ".agguidebtn:hover{color:var(--ag-ink-bright,#fff)}";
@@ -171,13 +178,15 @@
     bar.innerHTML = '<div class="agt-top"><span class="agt-title"></span>' +
       '<button type="button" class="agt-speed"></button>' +
       '<button type="button" class="agt-pause">Pause</button><button type="button" class="agt-skip">Skip tour</button></div>' +
-      '<div class="agt-scrub"><input type="range" class="agt-range" min="0" max="0" step="0.1" value="0" aria-label="Position in this part of the guide">' +
+      '<div class="agt-scrub"><div class="agt-track"><div class="agt-marks"></div>' +
+      '<input type="range" class="agt-range" min="0" max="0" step="0.1" value="0" aria-label="Position in the guide"></div>' +
       '<span class="agt-clock">0:00 / 0:00</span></div>' +
+      '<div class="agt-parts"></div>' +
       '<p class="agt-text"></p>';
     document.body.appendChild(shield);
     document.body.appendChild(cursor);
     document.body.appendChild(bar);
-    ui = { shield: shield, cursor: cursor, bar: bar, title: $(".agt-title", bar), text: $(".agt-text", bar), skip: $(".agt-skip", bar), pause: $(".agt-pause", bar), speed: $(".agt-speed", bar), range: $(".agt-range", bar), clock: $(".agt-clock", bar) };
+    ui = { shield: shield, cursor: cursor, bar: bar, title: $(".agt-title", bar), text: $(".agt-text", bar), skip: $(".agt-skip", bar), pause: $(".agt-pause", bar), speed: $(".agt-speed", bar), range: $(".agt-range", bar), clock: $(".agt-clock", bar), marks: $(".agt-marks", bar), parts: $(".agt-parts", bar) };
     ui.range.disabled = true;
     ui.speed.textContent = rateLabel(guideRate());
     ui.speed.setAttribute("aria-label", "Guide speed");
@@ -201,8 +210,8 @@
     ui.skip.addEventListener("click", function () { stop(true); });
     ui.pause.addEventListener("click", function () {
       if (!run || !run.audio) return;
-      if (run.audio.paused) { run.audio.play().catch(function () { }); ui.pause.textContent = "Pause"; }
-      else { run.audio.pause(); ui.pause.textContent = "Resume"; }
+      if (run.audio.paused) { run.playing = true; run.audio.play().catch(function () { }); ui.pause.textContent = "Pause"; }
+      else { run.playing = false; run.audio.pause(); ui.pause.textContent = "Resume"; }
     });
     shield.addEventListener("pointerdown", function (e) { e.preventDefault(); e.stopPropagation(); });
   }
@@ -412,118 +421,225 @@
     });
   }
 
-  function playClip(id, title, n, total) {
-    var clip = script.clips.filter(function (c) { return c.id === id; })[0];
+  /** One timeline for the whole guide. Part names sit under it and jump to that part's start. */
+  function retimeline(parts) {
+    var t = 0;
+    parts.forEach(function (p) { p.start = t; t += p.dur; });
+    return t;
+  }
+  function partAt(parts, total, g) {
+    var i;
+    for (i = 0; i < parts.length; i++) {
+      if (g < parts[i].start + parts[i].dur - 0.001) return parts[i];
+    }
+    return parts[parts.length - 1] || null;
+  }
+  function playAll(parts) {
     var me = run;
-    return loadWords(id).then(function (j) {
-      var words = j.words, p = plan(clip, words);
-      var knownDur = (typeof j.duration === "number" && j.duration > 0) ? j.duration : 0;
-      ui.title.textContent = title + "  ·  " + n + " of " + total;
-      var chain = Promise.resolve();
-      var curSeg = -1, lastWord = -1;
-      return new Promise(function (resolveClip) {
-        var audio = new Audio(clipUrl(id, "m4a"));
-        audio.preload = "auto";
-        applyRate(audio);
-        me.audio = audio;
-        function dur() {
-          var d = audio.duration;
-          if (isFinite(d) && d > 0) return d;
-          return knownDur;
-        }
-        function paintWords(t) {
-          var si = 0;
-          for (var s = 0; s < p.segs.length; s++) if (p.segs[s].start - 0.05 <= t) si = s;
-          if (si !== curSeg) { curSeg = si; lastWord = -1; renderSeg(p.segs[si]); }
-          var seg = p.segs[si], wi = -1;
-          for (var k = 0; k < seg.count; k++) { var w = words[seg.from + k]; if (w && w.s <= t) wi = k; }
-          if (wi !== lastWord) {
-            var spans = ui.text.querySelectorAll("span");
-            for (var q = 0; q < spans.length; q++) spans[q].className = q < wi ? "said" : q === wi ? "now" : "";
-            lastWord = wi;
-          }
-        }
-        function paintClock(t) {
-          if (!ui) return;
-          var d = dur();
-          ui.range.max = String(d > 0 ? d : 0);
-          ui.range.disabled = !(d > 0);
-          if (!me.scrubbing) ui.range.value = String(Math.min(Math.max(t, 0), d || 0));
-          ui.clock.textContent = clock(t) + " / " + clock(d);
-          ui.range.setAttribute("aria-valuetext", clock(t) + " of " + clock(d));
-        }
-        // A jump moves the voice and the highlighted words. Cues already passed are left done so the
-        // cursor does not retype the form; cues still ahead keep their place.
-        var pending = null;
-        me.seek = function (t) {
-          if (me.aborted || !isFinite(t)) return;
-          var d = dur();
-          if (d > 0) t = Math.max(0, Math.min(t, d));
-          pending = t;
-          try { audio.currentTime = t; } catch (e) { /* applied again once the file is ready */ }
-          for (var i = 0; i < p.cues.length; i++) if (p.cues[i].t <= t) p.cues[i].done = true;
-          paintWords(t);
-          paintClock(t);
-        };
-        paintClock(0);
-        function frame() {
-          if (me.aborted) return;
-          var t = audio.currentTime;
-          if (!me.scrubbing) {
-            for (var i = 0; i < p.cues.length; i++) {
-              var c = p.cues[i];
-              if (!c.done && c.t <= t) {
-                c.done = true;
-                (function (cue) {
-                  chain = chain.then(function () {
-                    if (me.aborted) return null;
-                    var fn = ACTIONS[cue.a];
-                    return fn ? fn(cue) : null;
-                  }).catch(function () { });
-                })(c.cue);
-              }
-            }
-          }
-          paintWords(t);
-          paintClock(t);
-          me.raf = setTimeout(frame, Math.max(16, Math.round(48 / guideRate())));
-        }
-        function go() { me.raf = setTimeout(frame, Math.max(16, Math.round(48 / guideRate()))); }
-        audio.addEventListener("loadedmetadata", function () {
-          if (pending != null) { try { audio.currentTime = pending; } catch (e) { /* ignore */ } pending = null; }
-          paintClock(audio.currentTime || 0);
-        });
-        audio.addEventListener("ended", function () {
-          clearTimeout(me.raf);
-          chain.then(function () { resolveClip(); });
-        });
-        audio.addEventListener("error", function () { clearTimeout(me.raf); resolveClip(); });
-        var started = audio.play();
-        if (started && started.then) {
-          started.then(go).catch(function () {
-            if (me.aborted) return resolveClip();
-            // Autoplay blocked: say so in the caption, then begin on the first tap or key.
-            ui.title.textContent = title;
-            ui.text.textContent = "Tap anywhere to begin the tour.";
-            ui.shield.style.pointerEvents = "none";
-            var begin = function () {
-              window.removeEventListener("pointerdown", begin, true);
-              window.removeEventListener("keydown", begin, true);
-              if (me.aborted) return resolveClip();
-              ui.shield.style.pointerEvents = "";
-              audio.play().then(go).catch(function () { resolveClip(); });
-            };
-            window.addEventListener("pointerdown", begin, true);
-            window.addEventListener("keydown", begin, true);
-          });
-        } else go();
+    if (!parts.length) { stop(true); return; }
+    var total = retimeline(parts);
+    me.parts = parts;
+    me.total = total;
+    me.partIndex = -1;
+    me.curSeg = -1;
+    me.lastWord = -1;
+    me.shown = -1;
+    me.chain = Promise.resolve();
+    me.seekGen = 0;
+    me.playing = true;
+    me.wantPlay = true;
+    me.ignoreEnd = false;
+    me.pendingOffset = null;
+    var audio = new Audio();
+    audio.preload = "auto";
+    applyRate(audio);
+    me.audio = audio;
+    ui.parts.innerHTML = "";
+    parts.forEach(function (p) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = p.title;
+      b.addEventListener("click", function (e) {
+        e.stopPropagation();
+        if (run && run.seek) run.seek(p.start);
       });
-    }).then(function () {
-      if (me.aborted) return null;
-      return (clip.after || []).reduce(function (pr, name) {
-        return pr.then(function () { return ACTIONS[name] ? ACTIONS[name]({}) : null; });
-      }, Promise.resolve());
+      ui.parts.appendChild(b);
     });
+    function drawMarks() {
+      ui.marks.innerHTML = "";
+      if (!(me.total > 0)) return;
+      parts.forEach(function (p, i) {
+        if (i === 0) return;
+        var tick = document.createElement("i");
+        tick.style.left = (p.start / me.total * 100) + "%";
+        ui.marks.appendChild(tick);
+      });
+    }
+    drawMarks();
+    function noteDuration(part) {
+      var d = audio.duration;
+      if (!isFinite(d) || d <= 0 || Math.abs(d - part.dur) < 0.05) return;
+      part.dur = d;
+      me.total = retimeline(parts);
+      drawMarks();
+    }
+    function paintWords(part, local) {
+      if (!part || !ui) return;
+      if (me.shown !== part.index) { me.shown = part.index; me.curSeg = -1; me.lastWord = -1; }
+      ui.title.textContent = part.title + "  ·  " + (part.index + 1) + " of " + parts.length;
+      var buttons = ui.parts.querySelectorAll("button");
+      for (var b = 0; b < buttons.length; b++) buttons[b].classList.toggle("on", b === part.index);
+      var segs = part.plan.segs, words = part.words, si = 0;
+      for (var s = 0; s < segs.length; s++) if (segs[s].start - 0.05 <= local) si = s;
+      if (si !== me.curSeg) { me.curSeg = si; me.lastWord = -1; renderSeg(segs[si]); }
+      var seg = segs[si], wi = -1;
+      for (var k = 0; k < seg.count; k++) { var w = words[seg.from + k]; if (w && w.s <= local) wi = k; }
+      if (wi !== me.lastWord) {
+        var spans = ui.text.querySelectorAll("span");
+        for (var q = 0; q < spans.length; q++) spans[q].className = q < wi ? "said" : q === wi ? "now" : "";
+        me.lastWord = wi;
+      }
+    }
+    function paintClock(g) {
+      if (!ui) return;
+      var d = me.total;
+      ui.range.max = String(d > 0 ? d : 0);
+      ui.range.disabled = !(d > 0);
+      if (!me.scrubbing) ui.range.value = String(Math.min(Math.max(g, 0), d || 0));
+      ui.clock.textContent = clock(g) + " / " + clock(d);
+      var part = parts[me.partIndex] || parts[0];
+      ui.range.setAttribute("aria-valuetext", clock(g) + " of " + clock(d) + (part ? ", " + part.title : ""));
+    }
+    function globalNow() {
+      var part = parts[me.partIndex];
+      if (!part) return 0;
+      return part.start + (audio.currentTime || 0);
+    }
+    function settle(g) {
+      parts.forEach(function (p) {
+        p.plan.cues.forEach(function (c) {
+          if (p.start + c.t <= g + 0.02) c.done = true;
+        });
+      });
+    }
+    function fireDue(part, local) {
+      part.plan.cues.forEach(function (c) {
+        if (c.done || c.t > local) return;
+        c.done = true;
+        var cue = c.cue;
+        me.chain = me.chain.then(function () {
+          if (!run || run.aborted) return null;
+          var fn = ACTIONS[cue.a];
+          return fn ? fn(cue) : null;
+        }).catch(function () { });
+      });
+    }
+    function needTap() {
+      if (me.aborted || !ui) return;
+      ui.shield.style.pointerEvents = "none";
+      if (!ui.text.querySelector("span")) ui.text.textContent = "Tap anywhere to begin the guide.";
+      var begin = function () {
+        window.removeEventListener("pointerdown", begin, true);
+        window.removeEventListener("keydown", begin, true);
+        if (me.aborted) return;
+        ui.shield.style.pointerEvents = "";
+        me.playing = true;
+        me.wantPlay = true;
+        audio.play().catch(function () { });
+      };
+      window.addEventListener("pointerdown", begin, true);
+      window.addEventListener("keydown", begin, true);
+    }
+    function arm(part, offset, shouldPlay) {
+      if (!part || me.aborted) return;
+      offset = Math.max(0, Math.min(offset, Math.max(0, part.dur - 0.05)));
+      var same = me.partIndex === part.index && audio.src && audio.src.indexOf("agon-tour-" + part.id + "-pythia") >= 0;
+      me.partIndex = part.index;
+      me.wantPlay = shouldPlay;
+      paintWords(part, offset);
+      paintClock(part.start + offset);
+      if (same && audio.readyState >= 1) {
+        try { audio.currentTime = offset; } catch (e) { me.pendingOffset = offset; }
+        if (shouldPlay && audio.paused) audio.play().catch(needTap);
+        return;
+      }
+      me.ignoreEnd = true;
+      me.pendingOffset = offset;
+      me.curSeg = -1;
+      me.lastWord = -1;
+      applyRate(audio);
+      audio.src = clipUrl(part.id, "m4a");
+    }
+    // A jump moves through the whole guide. Cues already passed stay done, so the cursor does not retype a form.
+    me.seek = function (g) {
+      if (me.aborted || !isFinite(g) || !parts.length) return;
+      if (me.total > 0) g = Math.max(0, Math.min(g, me.total));
+      me.seekGen++;
+      var part = partAt(parts, me.total, g);
+      if (!part) return;
+      settle(g);
+      if ($("#modalHost .enform")) {
+        var pastForm = false;
+        for (var i = 0; i < part.index; i++) {
+          if ((parts[i].clip.after || []).indexOf("closeForm") >= 0) pastForm = true;
+        }
+        if (pastForm) closeForm();
+      }
+      arm(part, g - part.start, me.playing);
+    };
+    function frame() {
+      if (!run || me.aborted) return;
+      var part = parts[me.partIndex];
+      if (part && !me.scrubbing) {
+        var local = audio.currentTime || 0;
+        fireDue(part, local);
+        paintWords(part, local);
+        paintClock(part.start + local);
+      }
+      me.raf = setTimeout(frame, Math.max(16, Math.round(48 / guideRate())));
+    }
+    audio.addEventListener("loadedmetadata", function () {
+      var part = parts[me.partIndex];
+      if (!part || me.aborted) return;
+      noteDuration(part);
+      if (me.pendingOffset != null) {
+        var off = Math.min(me.pendingOffset, Math.max(0, (audio.duration || part.dur) - 0.05));
+        me.pendingOffset = null;
+        try { audio.currentTime = off; } catch (e) { /* ignore */ }
+      }
+      paintWords(part, audio.currentTime || 0);
+      paintClock(globalNow());
+      if (me.wantPlay && audio.paused) audio.play().catch(needTap);
+    });
+    audio.addEventListener("playing", function () { me.ignoreEnd = false; me.playing = true; });
+    audio.addEventListener("ended", function () {
+      if (!run || me.aborted || me.scrubbing || me.ignoreEnd) return;
+      var part = parts[me.partIndex];
+      if (!part) return;
+      var gen = me.seekGen;
+      var next = parts[part.index + 1];
+      var after = part.clip.after || [];
+      var seq = after.reduce(function (pr, name) {
+        return pr.then(function () {
+          if (!run || run.aborted || run.seekGen !== gen) return null;
+          return ACTIONS[name] ? ACTIONS[name]({}) : null;
+        });
+      }, me.chain);
+      me.chain = seq;
+      seq.then(function () {
+        if (!run || me.aborted || me.seekGen !== gen) return;
+        if (!next) { me.chain.then(function () { if (run && !me.aborted) stop(true); }); return; }
+        arm(next, 0, true);
+      });
+    });
+    audio.addEventListener("error", function () {
+      if (!run || me.aborted || me.ignoreEnd) return;
+      var next = parts[me.partIndex + 1];
+      if (next) arm(next, 0, me.playing);
+      else stop(false);
+    });
+    me.raf = setTimeout(frame, 48);
+    arm(parts[0], 0, true);
   }
 
   /* ---------- the tour ---------- */
@@ -541,18 +657,20 @@
       return closeForm();
     }).then(function () {
       try { window.scrollTo(0, 0); var sc = $("#screen-tonal"); if (sc) sc.scrollTop = 0; } catch (e) { /* ignore */ }
-      var chain = Promise.resolve();
-      ORDER.forEach(function (id, i) {
-        chain = chain.then(function () {
-          if (me.aborted) return null;
-          var clip = script.clips.filter(function (c) { return c.id === id; })[0];
-          if (!clip) return null;
-          return playClip(id, clip.title, i + 1, ORDER.length).then(function () { return wait(450); });
+      return Promise.all(ORDER.map(function (id) {
+        var clip = script.clips.filter(function (c) { return c.id === id; })[0];
+        if (!clip) return Promise.resolve(null);
+        return loadWords(id).then(function (j) {
+          var dur = (typeof j.duration === "number" && j.duration > 0) ? j.duration : 0;
+          if (!dur && j.words && j.words.length) dur = j.words[j.words.length - 1].e || 0;
+          return { id: id, title: clip.title, clip: clip, words: j.words || [], plan: plan(clip, j.words || []), dur: dur };
         });
-      });
-      return chain;
-    }).then(function () {
-      if (!me.aborted) stop(true);
+      }));
+    }).then(function (rows) {
+      if (me.aborted) return;
+      var parts = (rows || []).filter(Boolean);
+      parts.forEach(function (p, i) { p.index = i; });
+      playAll(parts);
     }).catch(function (err) {
       try { console.info("[agon-tour] stopped by an error:", err && err.message ? err.message : err); } catch (e) { /* ignore */ }
       if (!me.aborted) stop(false);
