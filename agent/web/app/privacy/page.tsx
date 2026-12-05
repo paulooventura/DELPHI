@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
 };
 
-const UPDATED = "28 November 2026";
+const UPDATED = "5 December 2026";
 
 
 /** Keep this page true to the code: lib/lore/birthStore, lib/vault, public/pm-telemetry.js, lib/native/skyAlerts. */
@@ -90,10 +90,10 @@ export default function PrivacyPage() {
           upload, with a key only your recovery key can open; we hold only the ciphertext and your email.
         </li>
         <li>
-          <b>Agon enrollment</b>, only if you submit it: the name, contact details and answers you enter, and for crew the
-          certificate files you upload (kept in private storage, opened only to review the enrollment). A few automatic
-          checks run when you send it (the email&apos;s domain takes mail, the phone looks like a phone, the link opens). Your
-          public card shows only the fields marked public, after review.
+          <b>Agon enrollment</b>, only if you submit it. The{" "}
+          <Link href="/agonprivacy">Agon privacy statement</Link> lists what each box asks and who can see it. Email,
+          phone, certification files and a client request stay private. Nothing is sold, and the form never asks for a
+          social security number, a W-9, or bank details.
         </li>
       </ul>
       <p>Providers: Vercel (hosting), Supabase (database and sign-in) and Google Sheets (usage and enrollment log).</p>

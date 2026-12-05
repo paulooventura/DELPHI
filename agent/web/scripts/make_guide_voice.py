@@ -85,6 +85,7 @@ LINES = {
     "agon.guide.pythia": [
         "Welcome to Agon, the gathering.",
         "Venues, promoters, backers and crew show themselves here. Choose the box that fits you, and fill in a short form to enroll. Nothing is shared until you send it.",
+        "Privacy. After you send the form, we keep your answers to review the enrollment and to reach you for work. Email and phone stay private. If you are approved, the directory can show your name, city, headline, about, and link. An anonymous backer shows only as Anonymous backer. Nothing is sold, and this form never asks for a social security number, a tax form, or bank details. The Privacy link opens the full page.",
         "To bring someone in, tap Share this link. The guide button plays this again.",
     ],
 }
@@ -172,6 +173,29 @@ def main():
                     times[k] = (lo + step * (k - i), lo + step * (k - i + 1))
                 i = j
             i += 1
+        # Whisper sometimes stamps a function word with start == end, or clips it
+        # into the pause before it. Give each word a visible slice without
+        # crossing the next word.
+        MIN_W = 0.12
+        for i, t in enumerate(times):
+            s, e = t
+            prev_e = times[i - 1][1] if i else 0.0
+            nxt_s = times[i + 1][0] if i + 1 < len(times) else dur
+            nxt_e = times[i + 1][1] if i + 1 < len(times) else dur
+            if e < s:
+                e = s
+            if s - prev_e > 0.05 and e - s < MIN_W:
+                s = max(prev_e, e - MIN_W)
+            if e - s < MIN_W and nxt_e - nxt_s > MIN_W:
+                give = min(MIN_W - (e - s), (nxt_e - nxt_s) * 0.45)
+                e = s + (e - s) + give
+                times[i + 1] = (e, nxt_e)
+                nxt_s = e
+            if e > nxt_s:
+                e = nxt_s
+            if e < s:
+                e = s
+            times[i] = (s, e)
         words = [{"w": re.sub(r"^[^\w']+|[^\w']+$", "", w) or w, "s": round(t[0], 2), "e": round(t[1], 2)}
                  for w, t in zip(shown, times)]
         json.dump({"id": lid, "text": text, "duration": round(dur, 3), "words": words},

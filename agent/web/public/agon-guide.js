@@ -12,7 +12,7 @@
 (function () {
   "use strict";
   var SEEN_KEY = "pm-agon-tour-seen";
-  var ORDER = ["lobby", "client", "venue", "promoter", "backer", "crew", "role", "wrap"];
+  var ORDER = ["lobby", "client", "venue", "promoter", "backer", "crew", "role", "privacy", "wrap"];
   try { // test aid: /agon?tourclips=crew,wrap plays only those parts
     var only = new URLSearchParams(location.search).get("tourclips");
     if (only) ORDER = only.split(",").filter(function (x) { return ORDER.indexOf(x) >= 0; });
@@ -76,6 +76,7 @@
     if (k === "cards") return $(".agenrollfirst");
     if (k === "card") return cardFor(v);
     if (k === "share") return $("#agshare-btn");
+    if (k === "privacy") return $(".agpriv");
     if (k === "guidebtn") return $("#agguide-btn");
     if (k === "f") { var el = $('#modalHost [data-f="' + v + '"]'); return el ? (el.closest("label") || el) : null; }
     if (k === "sec") return secFor(v);

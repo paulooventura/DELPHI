@@ -825,6 +825,46 @@
       ]
     },
     {
+      "id": "privacy",
+      "title": "Privacy",
+      "segments": [
+        {
+          "t": "Privacy. Nothing is sent until you press Submit for review. We keep what you send to review the enrollment and to connect you for work. Nothing is sold.",
+          "cues": [
+            {
+              "a": "hl",
+              "to": "privacy"
+            }
+          ]
+        },
+        {
+          "t": "Email, phone and certification files stay private. A client request is never listed in the public directory. After review, a public card can show your name, city, headline, about, and link. An anonymous backer shows only as Anonymous backer.",
+          "cues": [
+            {
+              "w": "private",
+              "a": "hl",
+              "to": "privacy"
+            }
+          ]
+        },
+        {
+          "t": "We never ask for a social security number, a tax form, or bank details. The Agon privacy link next to Share opens the full page.",
+          "cues": [
+            {
+              "w": "Privacy",
+              "a": "hl",
+              "to": "privacy"
+            },
+            {
+              "w": "Share",
+              "a": "hl",
+              "to": "share"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "wrap",
       "title": "Back to the lobby",
       "before": [
