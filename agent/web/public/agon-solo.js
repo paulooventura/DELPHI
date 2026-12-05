@@ -133,27 +133,39 @@
     sp.setAttribute("tabindex", "0");
     document.body.appendChild(sp);
 
-    var stage = reduced() ? "card" : "film";
+    // The film always plays first. A system "reduce motion" setting used to skip it and
+    // open on the title card; that setting still skips the fade, not the movie.
+    var stage = "film";
     var done = false;
     var timer = 0;
     function paintFilm() {
-      sp.className = "film on";
+      sp.className = reduced() ? "film on" : "film";
       sp.removeAttribute("role");
       sp.setAttribute("aria-label", "Agon opening film.");
-      sp.innerHTML = '<video autoplay muted playsinline preload="auto" poster="/allow-access-gem.jpg">' +
+      sp.innerHTML = '<video autoplay muted playsinline webkit-playsinline preload="auto">' +
         '<source src="/agon-intro-g.mp4" type="video/mp4"></video>' +
         '<div class="agsp-mark">AGON</div>';
       var video = sp.querySelector("video");
-      video.addEventListener("ended", toCard);
-      video.addEventListener("error", toCard);
-      video.addEventListener("loadedmetadata", function () {
+      video.muted = true;
+      video.defaultMuted = true;
+      video.playsInline = true;
+      function armEnd() {
         if (stage !== "film") return;
-        var ms = Math.ceil((video.duration || 5) * 1000) + 400;
+        var d = video.duration;
+        if (!(d > 0.4) || !isFinite(d)) return;
         clearTimeout(timer);
-        timer = setTimeout(toCard, ms);
-      });
-      var started = video.play();
-      if (started && started.catch) started.catch(toCard);
+        timer = setTimeout(toCard, Math.ceil(d * 1000) + 300);
+      }
+      video.addEventListener("loadedmetadata", armEnd);
+      video.addEventListener("durationchange", armEnd);
+      video.addEventListener("ended", toCard);
+      function tryPlay() {
+        var started = video.play();
+        if (started && started.catch) started.catch(function () { /* keep the film up; ended or the cap moves on */ });
+      }
+      video.addEventListener("canplay", tryPlay);
+      tryPlay();
+      if (!reduced()) requestAnimationFrame(function () { sp.classList.add("on"); });
       timer = setTimeout(toCard, 12000);
     }
     function paintCard() {
@@ -187,8 +199,7 @@
     sp.addEventListener("keydown", function (e) {
       if (e.key === "Enter" || e.key === " " || e.key === "Escape") { e.preventDefault(); advance(); }
     });
-    if (stage === "film") paintFilm();
-    else paintCard();
+    paintFilm();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
