@@ -60,7 +60,7 @@
     css();
     var bg = document.createElement("div");
     bg.id = "agon-amph";
-    bg.innerHTML = '<img src="/agon-last-frame.jpg" alt="">';
+    bg.innerHTML = '<img src="/agon-last-frame.jpg?v=2026-12-05g" alt="">';
     document.body.insertBefore(bg, document.body.firstChild);
 
     var sp = document.createElement("div");
@@ -79,7 +79,7 @@
       sp.removeAttribute("role");
       sp.setAttribute("aria-label", "Agon opening film.");
       sp.innerHTML = '<video autoplay muted playsinline webkit-playsinline preload="auto">' +
-        '<source src="/agon-intro-g.mp4" type="video/mp4"></video>' +
+        '<source src="/agon-intro-g.mp4?v=2026-12-05g" type="video/mp4"></video>' +
         '<div class="agsp-mark">AGON</div>';
       var video = sp.querySelector("video");
       video.muted = true;
