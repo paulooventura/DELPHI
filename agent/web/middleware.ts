@@ -10,12 +10,20 @@ const UNDER_CONSTRUCTION_HTML =
   'p{letter-spacing:.18em;text-transform:uppercase;font-size:14px;opacity:.8;text-align:center}</style></head>' +
   "<body><p>Under construction</p></body></html>";
 
+/** Open while the rest is closed (Paulo, Dec 4 2026): the Agon page and what it needs, nothing else. */
+const OPEN_EXACT = new Set(["/agon", "/privacy", "/manifest.webmanifest"]);
+const OPEN_PREFIX = ["/api/agon/", "/agon-", "/voice/agon-guide-pythia"];
+function openWhileClosed(path: string): boolean {
+  const p = path.length > 1 ? path.replace(/\/+$/, "") : path;
+  return OPEN_EXACT.has(p) || OPEN_PREFIX.some((x) => p.startsWith(x));
+}
+
 /** Never cache HTML/shell routes — phones and PWAs otherwise freeze on old builds. */
 export function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
   // Paulo, Dec 4 2026: while the UNDER-CONSTRUCTION file exists at the repo root (next.config.ts reads it
   // at build time), every page, API call and public file answers with one line and nothing else.
-  if (process.env.UNDER_CONSTRUCTION === "1") {
+  if (process.env.UNDER_CONSTRUCTION === "1" && !openWhileClosed(path)) {
     if (path === "/robots.txt")
       return new NextResponse("User-agent: *" + String.fromCharCode(10) + "Disallow: /" + String.fromCharCode(10), { headers: { "Content-Type": "text/plain" } });
     return new NextResponse(UNDER_CONSTRUCTION_HTML, {

@@ -121,6 +121,11 @@
 
   function onAgon() {
     addReplayButton();
+    // /agon opens with a splash; the guide speaks after it, not under it.
+    if (document.documentElement.classList.contains("agon-solo") && !window.agonSplashDone) {
+      window.addEventListener("agon-splash-done", onAgon, { once: true });
+      return;
+    }
     if (get(SEEN_KEY) === "1" || !voiceOn()) return;
     play();
   }
