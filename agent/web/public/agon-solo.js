@@ -94,8 +94,27 @@
       "#agon-splash h1{margin:6px 0 0;font:500 clamp(48px,13vw,96px)/1 'Bodoni Moda',Georgia,serif;letter-spacing:.14em;text-indent:.14em}" +
       "#agon-splash .agsp-s{font:italic 400 clamp(15px,3.6vw,22px)/1.3 'Bodoni Moda',Georgia,serif;color:#d3d0e2;letter-spacing:.08em}" +
       "#agon-splash .agsp-t{margin-top:20px;font:400 11px/1 'Geist Mono',ui-monospace,monospace;letter-spacing:.2em;text-transform:uppercase;color:#8f8ca3}" +
+      "#agon-splash.film{background:#000;padding:0;cursor:pointer}" +
+      "#agon-splash.film video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}" +
+      "#agon-splash .agsp-mark{position:absolute;left:0;right:0;bottom:max(48px,calc(18px + env(safe-area-inset-bottom,0px)));z-index:3;" +
+      "font:500 clamp(28px,8vw,56px)/1 'Bodoni Moda',Georgia,serif;letter-spacing:.28em;text-indent:.28em;opacity:0;transition:opacity .7s ease}" +
+      "#agon-splash.film.on .agsp-mark{opacity:1}" +
+      "#agon-splash.film .agsp-t{position:absolute;left:0;right:0;bottom:max(112px,calc(82px + env(safe-area-inset-bottom,0px)));z-index:3;margin:0;color:rgba(255,248,240,.82)}" +
       "@media (prefers-reduced-motion:reduce){#agon-splash{transition:none}}";
     document.head.appendChild(st);
+  }
+
+  var SEEN_KEY = "delphi-agon-intro-seen";
+  function markSeen() {
+    try { sessionStorage.setItem(SEEN_KEY, "1"); } catch (e) { /* private mode */ }
+  }
+  function reduced() {
+    try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; }
+  }
+  function release() {
+    root.classList.remove("agon-splashing");
+    window.agonSplashDone = true;
+    window.dispatchEvent(new Event("agon-splash-done"));
   }
 
   function boot() {
@@ -107,26 +126,45 @@
 
     var sp = document.createElement("div");
     sp.id = "agon-splash";
-    sp.setAttribute("role", "presentation");
-    sp.innerHTML = '<div class="agsp-card"><span class="agsp-k">Pneuma Mundi &middot; Delphi</span><h1>AGON</h1>' +
-      '<span class="agsp-s">Show Thyself</span><span class="agsp-t">Tap to enter</span></div>';
+    sp.setAttribute("role", "button");
+    sp.setAttribute("tabindex", "0");
+    sp.setAttribute("aria-label", "Agon opening film. Tap to enter.");
+    var film = !reduced();
+    if (film) {
+      sp.className = "film";
+      sp.innerHTML = '<video autoplay muted playsinline preload="auto" poster="/allow-access-gem.jpg">' +
+        '<source src="/agon-intro-g.mp4" type="video/mp4"></video>' +
+        '<div class="agsp-mark">AGON</div><span class="agsp-t">Tap to enter</span>';
+    } else {
+      sp.innerHTML = '<div class="agsp-card"><span class="agsp-k">Pneuma Mundi &middot; Delphi</span><h1>AGON</h1>' +
+        '<span class="agsp-s">Show Thyself</span><span class="agsp-t">Tap to enter</span></div>';
+    }
     document.body.appendChild(sp);
 
     var done = false;
+    var video = sp.querySelector("video");
     function finish() {
       if (done) return;
       done = true;
+      markSeen();
+      if (video) { try { video.pause(); } catch (e) { /* ignore */ } }
       sp.classList.remove("on");
       sp.classList.add("off");
-      root.classList.remove("agon-splashing");
-      window.agonSplashDone = true;
-      window.dispatchEvent(new Event("agon-splash-done"));
-      setTimeout(function () { sp.remove(); }, 1200);
+      release();
+      setTimeout(function () { if (sp.parentNode) sp.remove(); }, 1200);
     }
     requestAnimationFrame(function () { requestAnimationFrame(function () { sp.classList.add("on"); }); });
     sp.addEventListener("pointerdown", finish);
-    window.addEventListener("keydown", finish, { once: true });
-    setTimeout(finish, 3600);
+    sp.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " " || e.key === "Escape") { e.preventDefault(); finish(); }
+    });
+    if (video) {
+      video.addEventListener("ended", finish);
+      video.addEventListener("error", finish);
+      var started = video.play();
+      if (started && started.catch) started.catch(function () { /* poster stays until a tap */ });
+    }
+    setTimeout(finish, film ? 12000 : 3600);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
