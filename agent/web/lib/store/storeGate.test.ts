@@ -14,6 +14,7 @@ beforeEach(() => {
 describe("store gate (demo: Agon, Heliodrome, Studies)", () => {
   it("is off by default, so every room opens", () => {
     expect(STORE_GATE.enabled).toBe(false);
+    expect(STORE_GATE.priceLabel).toBe("US$2.29");
     expect(chamberOpen("sky", storeGateState(0, ""))).toBe(true);
   });
 

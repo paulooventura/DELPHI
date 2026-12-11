@@ -8,17 +8,19 @@
  * (/agon, /tonal) sits outside the app shell and is never gated. The Omphalos stays open
  * so the doors can be seen, and About stays open for privacy and the replay.
  *
- * OFF until the App Store purchase is wired (`STORE_GATE.enabled`). QA: `?gate=1` or
- * localStorage pm-store-gate=on turns it on in one browser. A native purchase (StoreKit,
- * later) calls `grantPurchase()`; nothing here takes payment. The trial mechanics remain
- * (trialDays > 0 offers a free window) but the chosen model is the demo.
+ * Paulo, 2026-12-11: the unlock shown here is US$2.29. The 2 December US$9.99 label
+ * is retired. OFF until the App Store purchase is wired (`STORE_GATE.enabled`). QA:
+ * `?gate=1` or localStorage pm-store-gate=on turns it on in one browser. A native
+ * purchase (StoreKit, later) calls `grantPurchase()`; nothing here takes payment.
+ * The trial mechanics remain (trialDays > 0 offers a free window) but the chosen
+ * model is the demo.
  */
 
 export const STORE_GATE = {
   enabled: false,
   trialDays: 0,
-  /** Display price; the App Store sets the real one per region. */
-  priceLabel: "US$9.99",
+  /** Display price; the App Store sets the real one per region. Paulo, 2026-12-11. */
+  priceLabel: "US$2.29",
   /** Open in the demo. "studies" is the Mouseion door (/studies). */
   demoModes: ["home", "rings", "studies", "tools", "about"] as readonly string[],
 } as const;
