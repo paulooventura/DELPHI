@@ -1,5 +1,0 @@
-While this file exists, the whole site answers with the words "Under construction" and nothing else,
-EXCEPT /agon (and what it needs: /api/agon/*, the agon-* files, its guide voice, /privacy).
-See agent/web/middleware.ts (OPEN_EXACT / OPEN_PREFIX); next.config.ts switches it on at build time.
-/agon: splash, then the spoken guide, then the lobby (venue, promoter, backer, crew) in front of Delphi's amphitheatre.
-Paulo, Dec 4 2026: private while we test. To open everything again: delete this file, commit, ship.
