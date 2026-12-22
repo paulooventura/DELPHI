@@ -1,0 +1,65 @@
+# Builds the Pneuma Mundi Android app: a test APK to install on a phone, and the release bundle (AAB) for Google Play.
+# The AAB is NOT signed here. Play needs an upload key that only Paulo holds; signing is added once it is in repo secrets.
+# Nothing here publishes to Google Play.
+name: Android build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev]
+    paths:
+      - agent/web/android/**
+      - agent/web/capacitor.config.ts
+      - agent/web/scripts/build-ios.mjs
+      - .github/workflows/android-build.yml
+
+concurrency:
+  group: android-build
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: agent/web
+    env:
+      BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: agent/web/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # The same offline bundle as the iPhone app (www-ios), copied into the Android project.
+      - name: Export the bundled app and sync Android
+        run: |
+          npm ci
+          npm run build:ios -- --no-sync
+          npx cap sync android
+          test -f android/app/src/main/assets/public/index.html
+
+      - name: Build the test APK and the Play bundle
+        working-directory: agent/web/android
+        run: ./gradlew --no-daemon assembleDebug bundleRelease lintVitalRelease
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pneuma-mundi-android-test
+          path: agent/web/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pneuma-mundi-play-bundle-unsigned
+          path: agent/web/android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error

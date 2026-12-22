@@ -18,10 +18,12 @@
     "notices": "node scripts/gen-notices.mjs",
     "build:ios": "node scripts/build-ios.mjs",
     "cap:sync": "npx cap sync ios",
+    "cap:sync:android": "npx cap sync android",
     "cap:open": "npx cap open ios"
   },
   "dependencies": {
     "@capacitor-community/keep-awake": "^8.0.1",
+    "@capacitor/android": "^8.7.1",
     "@capacitor/core": "^8.4.2",
     "@capacitor/haptics": "^8.0.2",
     "@capacitor/local-notifications": "^8.3.1",
