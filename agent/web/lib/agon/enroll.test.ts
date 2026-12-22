@@ -166,7 +166,7 @@ describe("validateEnrollment", () => {
     expect(r.ok && r.row.headline).toBe("Conference / convention · 500 to 2,000");
     expect(r.ok && r.row.details).toContain("Needs: audio, video");
     expect(r.ok && r.row.details).toContain("Labor: Union labor required");
-    expect(r.ok && r.data).toMatchObject({ event_type: "Conference / convention", terms_version: "0.1", terms_seen: "0.1" });
+    expect(r.ok && r.data).toMatchObject({ event_type: "Conference / convention", terms_version: "0.2", terms_seen: "0.1" });
     const missing = validateEnrollment({ ...base, kind: "client" }, NOW);
     expect(missing).toEqual({ ok: false, error: "invalid", fields: ["event_type"] });
     const odd = validateEnrollment({ ...base, kind: "client", event_type: "Conference / convention", budget: "a billion" }, NOW);

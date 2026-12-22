@@ -6,9 +6,9 @@
     "node": ">=20.9.0"
   },
   "scripts": {
-    "predev": "node scripts/build-sat-worker.mjs",
+    "predev": "node scripts/build-sat-worker.mjs && node scripts/build-agon-page.mjs",
     "dev": "next dev",
-    "prebuild": "node scripts/build-sat-worker.mjs",
+    "prebuild": "node scripts/build-sat-worker.mjs && node scripts/build-agon-page.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

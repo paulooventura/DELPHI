@@ -21,6 +21,25 @@ export const RULES = raw as {
   boxes: Record<"client" | "venue" | "promoter" | "investor" | "role", Box>;
   rules: { h: string; p: string }[];
   scale: Scale[];
+  today: {
+    title: string;
+    line: string;
+    rules: string[];
+    servicesTitle: string;
+    servicesLine: string;
+    services: { name: string; url: string; fit: string }[];
+  };
+  hiring: {
+    title: string;
+    line: string;
+    steps: string[];
+    presets: { id: string; roles: string; start: string; pay: string; check: string }[];
+    quickTitle: string;
+    quickLine: string;
+    quick: string[];
+    note: string;
+    sources: { name: string; url: string }[];
+  };
   pay: { title: string; status: string; rules: string[] };
   disputes: string[];
 };

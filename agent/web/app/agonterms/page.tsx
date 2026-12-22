@@ -67,6 +67,11 @@ export default function AgonTermsPage() {
           <li>Agon is not an employer, a staffing agency, a talent agent, a promoter, an insurer, a lawyer, an accountant or a financial adviser.</li>
           <li>You are responsible for your own agreements, insurance, licences, permits and taxes, and for how you engage the people who work for you.</li>
           <li>
+            If you hold an event&apos;s budget, the event is yours: its safety, its money, and paying everyone who works on it. Before you
+            confirm any crew, you show them or the steward that their pay is set aside.
+          </li>
+          <li>A dispute about an event, a payment or someone&apos;s conduct is between the people involved. Agon may help you talk, but does not have to, and does not decide it.</li>
+          <li>
             The <Link href="/agonagreements">templates</Link> are drafts for planning and discussion. They are not legal advice. Have a lawyer
             read any agreement before you rely on it.
           </li>
@@ -76,8 +81,16 @@ export default function AgonTermsPage() {
         <h2>7. Money</h2>
         <p>
           Agon does not hold, move or guarantee anyone&apos;s money today. If that changes, extra terms will be shown, and you will accept them,
-          before any money moves. Nothing here makes Agon a party to a payment, or responsible for one.
+          before any money moves. Nothing here makes Agon a party to a payment between participants, or responsible for one.
         </p>
+        <ul>
+          <li>The organizer, meaning whoever holds the event&apos;s budget, pays the crew, the venue and the vendors directly.</li>
+          <li>
+            When an event is put together through Agon, the organizer pays a platform fee: 5% of the first $10,000 of the event&apos;s
+            budget, and 2.5% of the rest. The budget is counted before the fee. Nothing is taken from anyone&apos;s pay.
+          </li>
+          <li>The fee is invoiced by Music Mecca Records LLC, through Stripe, and is due 7 days before the event.</li>
+        </ul>
 
         <h2>8. Safety</h2>
         <p>
@@ -95,7 +108,9 @@ export default function AgonTermsPage() {
         <h2>10. No guarantee</h2>
         <p>
           Agon is provided as it is. To the extent the law allows, we are not responsible for what participants do or fail to do, or for
-          losses from deals between participants. Nothing in these terms limits responsibility that the law does not allow to be limited.
+          losses from deals between participants. Paying Agon&apos;s fee, or being reviewed or introduced by Agon, does not make Agon
+          responsible for an event, for anyone&apos;s pay or for anyone&apos;s conduct. If someone makes a claim against Agon because of
+          something you did or failed to do at your event, you are responsible for that claim. Nothing in these terms limits responsibility that the law does not allow to be limited.
         </p>
 
         <h2>11. If we disagree with you</h2>

@@ -129,6 +129,71 @@ export default function AgonRulesPage() {
         </p>
         <Scale />
 
+        <h2>{RULES.today.title}</h2>
+        <p>
+          <b>{RULES.today.line}</b>
+        </p>
+        <ul>
+          {RULES.today.rules.map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
+        <h3>{RULES.today.servicesTitle}</h3>
+        <p>{RULES.today.servicesLine}</p>
+        <ul>
+          {RULES.today.services.map((s) => (
+            <li key={s.name}>
+              <a href={s.url} target="_blank" rel="noopener noreferrer">
+                {s.name}
+              </a>
+              : {s.fit}
+            </li>
+          ))}
+        </ul>
+
+        <h2 id="hiring">{RULES.hiring.title}</h2>
+        <p>
+          <b>{RULES.hiring.line}</b>
+        </p>
+        <ol>
+          {RULES.hiring.steps.map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ol>
+        {RULES.hiring.presets.map((p) => (
+          <div className="agd-level" key={p.id}>
+            <h3>
+              {p.roles}
+              <span>{p.start}</span>
+            </h3>
+            <p>
+              <i>Pay by:</i> {p.pay}.
+            </p>
+            <p>
+              <i>Know:</i> {p.check}
+            </p>
+          </div>
+        ))}
+        <h3>{RULES.hiring.quickTitle}</h3>
+        <p>{RULES.hiring.quickLine}</p>
+        <ul>
+          {RULES.hiring.quick.map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
+        <p>{RULES.hiring.note}</p>
+        <p>
+          Read more:{" "}
+          {RULES.hiring.sources.map((s, i) => (
+            <span key={s.url}>
+              {i > 0 ? " · " : ""}
+              <a href={s.url} target="_blank" rel="noopener noreferrer">
+                {s.name}
+              </a>
+            </span>
+          ))}
+        </p>
+
         <h2>{RULES.pay.title}</h2>
         <p>
           <b>{RULES.pay.status}</b>

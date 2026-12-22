@@ -1,7 +1,7 @@
 {
- "version": "0.1",
- "updated": "4 December 2026",
- "status": "Draft v0.1. Written for planning and discussion, and waiting for a lawyer's review. Not legal advice.",
+ "version": "0.2",
+ "updated": "22 December 2026",
+ "status": "Draft v0.2. Written for planning and discussion, and waiting for a lawyer's review. Not legal advice.",
  "tagline": "Agon introduces the people who make events happen, and gives them clear rules to work by.",
  "potential": "One structure, any size. The same boxes, agreements and rules can run a bar's Thursday night, a medical conference in a hotel ballroom, a festival and, with counsel, an arena show or a world championship. The aim is to help visionaries and philanthropists bring great gatherings to life, and some day the Pythian Games.",
  "role": {
@@ -16,7 +16,7 @@
    "Not a party to the agreements between you, unless we sign one that says so.",
    "Not an insurer, a lawyer, an accountant or a financial adviser.",
    "Not a guarantee. We cannot promise that anyone shows up, is qualified, is insured or pays. We help you ask the right questions.",
-   "Not holding anyone's money. Today nothing is paid, signed or funded inside Agon."
+   "Not holding anyone's money. The organizer pays the crew directly, and nothing is paid, signed or funded inside Agon today. Agon bills the organizer for its own fee, and nothing else."
   ]
  },
  "reviewed": {
@@ -47,7 +47,7 @@
   {"id": "night", "name": "Agon Night", "status": "Planned, after a lawyer approves",
    "what": "One event runs on Agon: stored agreements, a staff budget that is paid in and locked before the event goes live, a steward who records who showed up, a written payout order and a ledger everyone on the event can read.",
    "you": "Sign in the app, fund the staff budget, follow the payout order.",
-   "agon": "Holds that event's money in the open, pays out in the written order, and keeps the record. Planned fee: 5% of profit only, nothing if the event breaks even or loses."},
+   "agon": "Holds that event's money in the open, pays out in the written order, and keeps the record. The platform fee is the same as today: 5% of the first $10,000 of the event's budget, and 2.5% of the rest."},
   {"id": "endeavor", "name": "Endeavor", "status": "Planned, with counsel",
    "what": "Festival-size events and beyond: several days, stages or venues, a written charter and a steward team.",
    "you": "Agree a charter before anything is booked.",
@@ -66,6 +66,8 @@
    "agree": [
     "Give honest details: the date, the place, the size and what you need.",
     "Pay what you agree, when you agree. If people worked, they get paid.",
+    "If you hold the event's budget, you pay the crew directly, and Agon's fee is one line in that budget.",
+    "If you hold the event's budget, show that the crew's pay is set aside before you confirm anyone.",
     "Tell your producer early when plans change, and follow the cancellation terms you signed.",
     "Give the crew a safe place to work and the access they need."
    ]
@@ -97,6 +99,8 @@
    "agree": [
     "Deliver what you promised, or tell the client early.",
     "Pay your crew what you agreed, on time. If people worked, they get paid.",
+    "If you hold the event's budget, you pay the crew directly, and Agon's fee is one line in that budget.",
+    "If you hold the event's budget, show that the crew's pay is set aside before you confirm anyone.",
     "Carry the insurance and licences your clients and venues require, and say honestly what you carry.",
     "Say plainly who employs your crew and who pays their taxes.",
     "Provide a steward or call lead for larger calls."
@@ -123,6 +127,8 @@
    "benefits": [
     "Be found for the work you actually do, with your certifications on file.",
     "Know the call, the pay and the cancellation terms in writing before you say yes.",
+    "Know who pays you: the organizer who booked you, directly. Agon takes nothing from your pay, and cannot promise that an organizer will pay.",
+    "You can ask to see that the pay is set aside before you say yes.",
     "Planned: your pay is already paid in and locked before the event goes live."
    ],
    "agree": [
@@ -161,6 +167,60 @@
   {"id": "global", "name": "Global event", "size": "Beyond", "example": "A world championship or a games.",
    "min": ["The governing body's rules and the host city's agreements come first.", "A written charter, reviewed by counsel before anything is booked.", "Coordination with police, medical and transport agencies.", "Fair labor and welfare standards for every worker, written into the charter.", "Agon's role stays limited to introductions unless a written agreement says otherwise."]}
  ],
+ "today": {
+  "title": "How money works today",
+  "line": "The organizer pays the crew. Agon's fee is one line in the event's budget.",
+  "rules": [
+   "The organizer is whoever holds the event's budget: a client, a venue, a promoter or a production manager. The organizer pays the crew, the venue and the vendors directly.",
+   "Before any crew are confirmed, the organizer signs the Event Owner Agreement and shows the crew or the steward that the crew's pay is set aside: a deposit already paid, or proof of funds with the account numbers covered. Never send bank details through Agon.",
+   "Agon never holds the crew's money and takes nothing from anyone's pay. Agon cannot make anyone pay and does not promise that they will. An organizer who does not pay the crew can be removed from Agon.",
+   "Agon's platform fee is 5% of the first $10,000 of the event's budget, and 2.5% of everything above that. The budget is counted before Agon's fee.",
+   "Examples: a budget of $8,000 pays $400. A budget of $20,000 pays $750. A budget of $50,000 pays $1,500.",
+   "The fee is invoiced to the organizer by Music Mecca Records LLC, through Stripe, and is due 7 days before the event.",
+   "The organizer decides how each person is engaged, employee or independent contractor, and gets it right under the law. For contractors, the organizer collects a W-9 outside Agon and files any 1099 the law requires."
+  ],
+  "servicesTitle": "Ways to pay your crew",
+  "servicesLine": "Suggestions, not requirements. The organizer opens the account and pays from it. Check the current price and terms before you sign up.",
+  "services": [
+   {"name": "Square Payroll, contractor plan", "url": "https://squareup.com/us/en/payroll/contractors", "fit": "Best for a single event or a small crew. Priced per contractor paid, with no long-term contract. Files Form 1099-NEC."},
+   {"name": "QuickBooks Contractor Payments", "url": "https://quickbooks.intuit.com/payroll/1099-efile/", "fit": "Best for organizers who pay a crew every month. A monthly plan. Contractors can fill in their W-9 online, and 1099 e-filing is included."}
+  ]
+ },
+ "hiring": {
+  "title": "The default hiring setup",
+  "line": "Start here for each role. Change it when the job works differently.",
+  "steps": [
+   "Find the role below and start with its default.",
+   "Run the quick check. If it points the other way, switch.",
+   "Fill in a Crew Call Agreement with the role, the pay and how the person is engaged.",
+   "Collect the right form outside Agon: a W-9 for a contractor, a W-4 and an I-9 for an employee.",
+   "Pay the person directly, and keep the record for tax time."
+  ],
+  "presets": [
+   {"id": "artists", "roles": "DJs, artists and performers", "start": "Contractor", "pay": "Contractor payment, W-9", "check": "They bring their own act and play for many different hosts."},
+   {"id": "tech", "roles": "Sound, lighting and video techs", "start": "Contractor", "pay": "Contractor payment, W-9", "check": "They run their own work, usually with their own tools. If you direct how they do it, switch to payroll."},
+   {"id": "creative", "roles": "Photo, design and promotion", "start": "Contractor", "pay": "Contractor payment, W-9", "check": "They deliver a finished piece of work, for an agreed price."},
+   {"id": "hands", "roles": "Stagehands, door, runners and cleaning", "start": "Payroll or a staffing company", "pay": "Payroll, W-4, or the company's invoice", "check": "You set the hours and direct the work, which points toward an employee."},
+   {"id": "bar", "roles": "Bartenders and servers", "start": "The venue's own staff or a staffing company", "pay": "The venue or company pays them. If you hire them yourself, use payroll", "check": "Everyone serving alcohol holds the permit the state requires."},
+   {"id": "security", "roles": "Security", "start": "A licensed security company", "pay": "The company's invoice", "check": "In Tennessee a guard works for a licensed security company, or for the venue's own registered security team. Do not hire a guard as a contractor. Ask to see the licence."},
+   {"id": "specialist", "roles": "Riggers and electricians", "start": "A qualified, insured company", "pay": "The company's invoice", "check": "Ask for the certification and the insurance certificate before the day."}
+  ],
+  "quickTitle": "The quick check",
+  "quickLine": "The more of these are true, the more the person looks like an employee. No single one decides it.",
+  "quick": [
+   "You tell them how to do the work, not only what you need done.",
+   "You train them.",
+   "You set their hours and pay them by the hour.",
+   "You provide the tools, the gear or the uniform.",
+   "They work for you again and again, and rarely for anyone else."
+  ],
+  "note": "A default is a starting point, not a legal answer. How the job really works decides it, not the form or the label. The organizer makes the call. Rules outside Tennessee may differ. When it is not clear, ask a lawyer or an accountant.",
+  "sources": [
+   {"name": "IRS: contractor or employee", "url": "https://www.irs.gov/taxtopics/tc762"},
+   {"name": "Tennessee: employee or contractor", "url": "https://www.tn.gov/workforce/employers/tax-and-insurance-redirect/unemployment-insurance-tax/employee-or-contractor.html"},
+   {"name": "Tennessee: security guards", "url": "https://www.tn.gov/commerce/regboards/pps/license/get/unarmed-security-guard.html"}
+  ]
+ },
  "pay": {
   "title": "How money will work in an Agon Night",
   "status": "Planned, not active. No money moves through Agon until a lawyer has approved the agreements and the payment account is open.",
@@ -176,7 +236,7 @@
    "There is a 48-hour window after the event for incident notes before money moves.",
    "Whoever holds the money carries the loss, and is told so plainly before putting a dollar in. Backers carry their own gain or loss.",
    "Funding above $1,000 comes by bank transfer.",
-   "Planned Agon fee: 5% of profit only, nothing on an event that breaks even or loses. Payment fees pass at cost."
+   "Agon's platform fee is a line in the event's budget: 5% of the first $10,000 and 2.5% of the rest. Payment fees pass at cost."
   ]
  },
  "disputes": [

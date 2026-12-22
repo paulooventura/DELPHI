@@ -18,7 +18,7 @@ export default function AgreementsPage() {
       <DocHead
         kicker="Agon · Show Thyself"
         title="Agreement templates"
-        meta={`Version ${AGREEMENTS_VERSION}, 4 December 2026. Simple words, real depth: for a bar night, a conference or a festival.`}
+        meta={`Version ${AGREEMENTS_VERSION}, 22 December 2026. Simple words, real depth: for a bar night, a conference or a festival.`}
       />
       <DraftBanner>
         Use them to plan and to talk. Have a lawyer read any agreement before you rely on it, especially for larger events.
@@ -42,7 +42,7 @@ export default function AgreementsPage() {
         <ul>
           <li><b>You are hiring a company to staff or produce an event:</b> Event Services Agreement. Add the Mutual Confidentiality Agreement if plans are private.</li>
           <li><b>You hold the budget:</b> Event Owner Agreement.</li>
-          <li><b>You are booking a crew member:</b> Crew Call Agreement, and name a steward with the Steward&apos;s Charter.</li>
+          <li><b>You are booking a crew member:</b> Crew Call Agreement, and name a steward with the Steward&apos;s Charter. Not sure how to hire them? Start with the <Link href="/agonrules#hiring">default hiring setup</Link>.</li>
           <li><b>You are using a room or a site:</b> Venue Use Agreement.</li>
           <li><b>You want to back an event:</b> Backer Introduction Letter.</li>
           <li><b>On the day:</b> Call Sheet and Check-in Log, and an Incident Report if something happens.</li>

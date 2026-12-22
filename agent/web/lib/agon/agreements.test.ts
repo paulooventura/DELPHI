@@ -88,6 +88,22 @@ describe("agreement templates", () => {
 });
 
 describe("agon rules", () => {
+  it("asks for pay to be set aside first, and never promises that anyone will be paid", () => {
+    const today = RULES.today.rules.join(" ");
+    expect(today).toMatch(/pay is set aside/);
+    expect(today).toMatch(/does not promise/);
+    for (const id of ["client", "promoter"] as const) expect(RULES.boxes[id].agree.join(" ")).toMatch(/pay is set aside/);
+    expect(toPlainText(bySlug("event-owner")!)).toMatch(/money is set aside/);
+  });
+
+  it("gives a default for each kind of crew, and never offers a guard as a contractor", () => {
+    const h = RULES.hiring;
+    expect(new Set(h.presets.map((p) => p.id)).size).toBe(h.presets.length);
+    for (const p of h.presets) for (const f of [p.roles, p.start, p.pay, p.check]) expect(f.length).toBeGreaterThan(3);
+    expect(h.presets.find((p) => p.id === "security")!.start).not.toMatch(/contractor/i);
+    expect(h.note).toMatch(/not a legal answer/);
+  });
+
   it("covers every box and every involvement level with something to read", () => {
     for (const id of ["client", "venue", "promoter", "investor", "role"] as const) {
       const b = RULES.boxes[id];

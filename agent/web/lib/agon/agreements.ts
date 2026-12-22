@@ -1,7 +1,7 @@
 /**
  * Agon's agreement templates (Paulo 2026-12-04): simple words, real depth. One list feeds the /agonagreements pages.
  *
- * DRAFT v0.1, written for planning and discussion and waiting for a lawyer's review. Not legal advice.
+ * DRAFT v0.2, written for planning and discussion and waiting for a lawyer's review. Not legal advice.
  * It follows Paulo's approved money rules (Homebase decisions/dec-agon-money-core.md, staging/delphi/AGON-MONEY.md):
  * if you worked you get paid; money put into an event leaves only by the payout order; whoever holds the money carries
  * the loss; no promised upside; crew who drop out are not paid, no-shows are not paid, the steward records attendance;
@@ -10,7 +10,7 @@
  */
 import { createHash } from "node:crypto";
 
-export const AGREEMENTS_VERSION = "0.1";
+export const AGREEMENTS_VERSION = "0.2";
 
 export type Clause = { h: string; p: string };
 export type Agreement = {
@@ -52,7 +52,7 @@ export const AGREEMENTS: Agreement[] = [
       "Money put into the event stays for the event. It cannot be pulled out and run.",
       "If plans change, you follow the cancellation terms in writing.",
     ],
-    fill: ["Owner's name", "Event name", "Date or dates", "Venue", "Staff budget", "Steward's name"],
+    fill: ["Owner's name", "Event name", "Date or dates", "Venue", "Staff budget", "Payment service", "Agon's fee", "Steward's name"],
     clauses: [
       { h: "The event", p: "[Owner's name] (the Owner) is producing [event name] on [date or dates] at [venue] (the Event)." },
       {
@@ -61,7 +61,7 @@ export const AGREEMENTS: Agreement[] = [
       },
       {
         h: "The staff budget comes first",
-        p: "Before the Event goes live or tickets open, the Owner sets aside the full staff budget: every crew member's agreed pay, an overtime buffer of [10]%, and payment fees. The staff budget is [amount].",
+        p: "Before the Event goes live or tickets open, the Owner sets aside the full staff budget: every crew member's agreed pay, an overtime buffer of [10]%, and payment fees. The staff budget is [amount]. Before confirming any crew, the Owner shows them or the steward that this money is set aside, by a deposit already paid or proof of funds with the account numbers covered.",
       },
       {
         h: "Money stays for the Event",
@@ -69,7 +69,15 @@ export const AGREEMENTS: Agreement[] = [
       },
       {
         h: "Paying on time",
-        p: "The Owner pays each crew member the agreed pay within [3] days after the Event ends, unless an incident note about that person is still open. Overtime is paid only when it was approved at the time.",
+        p: "The Owner pays each crew member directly, through [payment service], and not through Agon. The Owner pays the agreed pay within [3] days after the Event ends, unless an incident note about that person is still open. Overtime is paid only when it was approved at the time.",
+      },
+      {
+        h: "Tax forms",
+        p: "The Owner decides how each person is engaged, employee or independent contractor, and is responsible for getting it right. The Owner collects the tax forms the law requires, outside Agon, and files them.",
+      },
+      {
+        h: "Agon's platform fee",
+        p: "If the Event was put together through Agon, the Owner pays Agon's platform fee as one line in the budget: 5% of the first $10,000 of the Event's budget and 2.5% of the rest, counted before the fee. For this Event that is [fee amount]. Music Mecca Records LLC invoices it, and it is due 7 days before the Event. It is never taken from anyone's pay.",
       },
       {
         h: "If the money is short",
@@ -208,7 +216,7 @@ export const AGREEMENTS: Agreement[] = [
       },
       {
         h: "Pay",
-        p: "You are paid [rate] for the scheduled hours, with a minimum of [minimum hours] hours. Overtime is paid only when the steward or the Hiring Party approves it at the time, at [overtime rate]. You are paid by [method] within [number] days after the event.",
+        p: "You are paid [rate] for the scheduled hours, with a minimum of [minimum hours] hours. Overtime is paid only when the steward or the Hiring Party approves it at the time, at [overtime rate]. The Hiring Party pays you directly, by [method], within [number] days after the event. Agon does not pay you and takes nothing from your pay.",
       },
       {
         h: "How you are engaged",

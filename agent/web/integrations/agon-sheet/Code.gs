@@ -8,6 +8,7 @@
  *  3. Project Settings → Script properties → add:
  *       AGON_SECRET   = a long random string (the same value goes in Vercel)
  *       NOTIFY_EMAIL  = (optional) address to ping on each new enrollment
+ *       CONFIRM       = (optional) on = email each person that their enrollment arrived
  *  4. Run `setup` once from the editor and approve the permissions prompt.
  *     It creates the Enrollments, Sessions, Events, and Dashboard tabs.
  *     Re-running `setup` rebuilds the Dashboard formulas (data is untouched).
@@ -237,6 +238,7 @@ function enroll_(row, meta) {
   }
 
   notify_(values);
+  confirm_(values);
   return json_({ ok: true, id: id });
 }
 
@@ -276,11 +278,37 @@ function notify_(v) {
         'Contact: ' + v.contact_email + (v.phone ? ' · ' + v.phone : ''),
         'Link: ' + v.link,
         '',
-        'Approve by setting status to "approved": ' + SpreadsheetApp.getActive().getUrl()
+        'Review: https://delphi.pauloventura.org/admin',
+        'Log: ' + SpreadsheetApp.getActive().getUrl()
       ].join('\n')
     });
   } catch (err) {
     console.warn('notify failed: ' + err);
+  }
+}
+
+/** Tells the person it arrived. Fixed words only: nothing typed into the form is repeated, so it can't be used to send spam. */
+function confirm_(v) {
+  if (String(PropertiesService.getScriptProperties().getProperty('CONFIRM')).toLowerCase() !== 'on') return;
+  try {
+    MailApp.sendEmail({
+      to: String(v.contact_email).replace(/^'/, ''),
+      name: 'Agon',
+      replyTo: 'delphi@pauloventura.org',
+      subject: 'We got your Agon enrollment',
+      body: [
+        'Thanks for enrolling in Agon. Your enrollment arrived, and a person will review it.',
+        '',
+        'We will write to this address when it is approved or if we have a question. Your email and phone stay private.',
+        '',
+        'Agon introduces people. Any agreement, and any pay, is between you and them.',
+        'The rules: https://delphi.pauloventura.org/agonrules',
+        '',
+        'If this was not you, or you want your entry removed, reply to this email.'
+      ].join('\n')
+    });
+  } catch (err) {
+    console.warn('confirm failed: ' + err);
   }
 }
 

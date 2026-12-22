@@ -292,10 +292,12 @@
         (anon ? '<p class="ennote">You\'ll show as “Anonymous backer”. We still need a name to call you and a way to reach you, for when an event gets planned.</p>' : "")
       : "";
     var consentText = anon
-      ? "I agree to be contacted about Agon, and to Agon's rules and terms. If approved, I appear only as “Anonymous backer” with my vision and note. My name, email and phone stay private."
+      ? "I am 18 or older. I agree to be contacted about Agon, and to Agon's rules and terms. If approved, I appear only as “Anonymous backer” with my vision and note. My name, email and phone stay private."
       : st.kind === "client"
-        ? "I agree to be contacted about Agon, and to Agon's rules and terms. My request is private: it is shared only with Agon's team and, if approved, with companies and crew who may fit it. Email and phone stay private."
-        : "I agree to be contacted about Agon, and to Agon's rules and terms. If approved, my name, city, headline, about, and link can appear in the public directory. Email and phone stay private.";
+        ? "I am 18 or older. I agree to be contacted about Agon, and to Agon's rules and terms. If I hold the event's budget, I am responsible for paying everyone who works on it. My request is private: it is shared only with Agon's team and, if approved, with companies and crew who may fit it. Email and phone stay private."
+        : "I am 18 or older. I agree to be contacted about Agon, and to Agon's rules and terms. " +
+          (st.kind === "promoter" || st.kind === "venue" ? "If I hold an event's budget, I am responsible for paying everyone who works on it. " : "") +
+          "If approved, my name, city, headline, about, and link can appear in the public directory. Email and phone stay private.";
     modal(
       '<form class="wzwrap enform" novalidate>' +
         '<div class="enhead"><p class="pmkick">✦ Enroll in Agon</p><div class="enkinds">' + tabs + "</div></div>" +

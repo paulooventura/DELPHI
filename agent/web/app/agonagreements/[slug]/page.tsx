@@ -30,7 +30,7 @@ export default async function AgreementPage({ params }: { params: Promise<{ slug
   const text = toPlainText(a);
   return (
     <main className="pm-doc">
-      <DocHead kicker="Agon · Agreement template" title={a.title} meta={`Template v${AGREEMENTS_VERSION}, 4 December 2026. ${a.line}`} />
+      <DocHead kicker="Agon · Agreement template" title={a.title} meta={`Template v${AGREEMENTS_VERSION}, 22 December 2026. ${a.line}`} />
       <DraftBanner>
         This template is for planning and discussion. A lawyer should read it before you sign, and the law where you are decides what
         it means.
