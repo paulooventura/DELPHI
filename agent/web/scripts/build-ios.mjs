@@ -124,6 +124,7 @@ function run(cmd, args, cwd, env) {
 }
 
 run(process.execPath, [path.join("scripts", "build-sat-worker.mjs")], web, {});
+run(process.execPath, [path.join("scripts", "build-agon-page.mjs")], web, {}); // public/agon.html is gitignored
 console.log(`[build-ios] scratch ${scratch}`);
 fs.mkdirSync(scratch, { recursive: true });
 clearScratch();
