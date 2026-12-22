@@ -1,6 +1,7 @@
 # Builds the Pneuma Mundi iOS shell, signs it with Xcode cloud signing, and uploads it to TestFlight.
-# Skips cleanly (green, with a notice) until all four secrets exist:
-#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (full text of AuthKey_XXXX.p8), APPLE_TEAM_ID
+# Skips cleanly (green, with a notice) until all three secrets exist:
+#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (full text of AuthKey_XXXX.p8)
+# The Team ID is public (it ships inside every app), so it is written below, checked on developer.apple.com 2026-12-22.
 # The app loads the live site, so web-only changes never need a new build: this runs only when the
 # native shell changes on main, or by hand (Actions > iOS TestFlight > Run workflow).
 # Nothing here submits for App Review; that stays a click in App Store Connect.
@@ -34,10 +35,9 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           missing=""
-          for n in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID; do
+          for n in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
             [ -n "${!n}" ] || missing="$missing $n"
           done
           if [ -n "$missing" ]; then
@@ -59,7 +59,7 @@ jobs:
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      APPLE_TEAM_ID: W52FXSP65K
       BUILD_NUMBER: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
@@ -93,7 +93,9 @@ jobs:
           printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
           chmod 600 "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
 
-      - name: Archive (Release, cloud signing)
+      # Archived unsigned on purpose: a signed archive needs a development profile, and run 8 (2026-12-16) failed there
+      # ("No Account for Team"). The export step below signs with Apple's cloud distribution certificate.
+      - name: Archive (Release, unsigned)
         run: |
           xcodebuild archive \
             -project ios/App/App.xcodeproj \
@@ -101,12 +103,8 @@ jobs:
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/App.xcarchive" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
-            CODE_SIGN_STYLE=Automatic \
+            CODE_SIGNING_ALLOWED=NO \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
 
       - name: Export and upload to TestFlight

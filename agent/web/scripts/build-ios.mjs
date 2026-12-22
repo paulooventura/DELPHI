@@ -26,7 +26,10 @@ const SKIP_TOP = new Set([
   "node_modules", ".next", ".vercel", "ios", "android", "www", "www-ios", "out", "coverage",
   "middleware.ts", "next.config.ts", "tsconfig.tsbuildinfo", "next-env.d.ts",
 ]);
-const SKIP_REL = new Set([path.join("app", "api"), path.join("app", "admin")]);
+// robots.txt and sitemap.xml are for the website only; the static export refuses them.
+const SKIP_REL = new Set([
+  path.join("app", "api"), path.join("app", "admin"), path.join("app", "robots.ts"), path.join("app", "sitemap.ts"),
+]);
 
 function copyTree(from, to, rel = "") {
   fs.mkdirSync(to, { recursive: true });
