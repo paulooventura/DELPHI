@@ -12,7 +12,7 @@
  * After an edit: Deploy → Manage deployments → edit → New version.
  */
 
-var ALERT_TO = 'paulooventura@gmail.com';
+var ALERT_TO = 'contact@pauloventura.org';
 var FROM = 'agon@pauloventura.org';
 var SUPABASE_URL = 'https://ookjqagkelkoggpqwbti.supabase.co';
 var SUPABASE_PUBLIC_KEY = 'sb_publishable_bxwxlcOcIzDILRK6KHcfcQ_0BpVeha-';
