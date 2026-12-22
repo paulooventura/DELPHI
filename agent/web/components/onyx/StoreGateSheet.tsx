@@ -6,12 +6,20 @@ import { GuideReadalong, type GuideProgress } from "./GuideReadalong";
 import { guideVoiceEnabled, speakGuideLine, stopGuideVoice, subscribeGuideVoice } from "../../lib/guideVoice";
 import { loadWordTiming, type GuideWordTiming } from "../../lib/guideWords";
 import {
-  PURCHASE_REQUEST_EVENT,
   STORE_GATE,
   startTrial,
   type PreviewId,
   type StoreGateState,
 } from "../../lib/store/storeGate";
+import { buyTemple, restoreTemple, templePrice, type PurchaseResult } from "../../lib/native/purchase";
+
+/** What to say when the store did not unlock it. A cancel needs no words. */
+const PURCHASE_NOTES: Partial<Record<PurchaseResult, string>> = {
+  pending: "Your payment is waiting for approval. The temple opens once the store confirms it.",
+  none: "No earlier purchase was found on this store account.",
+  unavailable: "The unlock is sold in the Pneuma Mundi app for iPhone and Android.",
+  failed: "The store could not finish that. Try again in a moment.",
+};
 
 /** What each locked room holds, read by the pilgrimage's narrator (scripts/make_guide_voice.py). */
 const PREVIEWS: Record<PreviewId, { title: string; then: string; now: string; art: string; plates?: string[] }> = {
@@ -66,6 +74,29 @@ export function StoreGateSheet({
   const lineId = `preview.${preview}.pythia`;
   const [timing, setTiming] = useState<GuideWordTiming | null>(null);
   const [progress, setProgress] = useState<GuideProgress | null>(null);
+  const [price, setPrice] = useState<string>(STORE_GATE.priceLabel);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    void templePrice().then(v => {
+      if (alive && v) setPrice(v);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const ask = async (action: () => Promise<PurchaseResult>) => {
+    if (busy) return;
+    setBusy(true);
+    setNote(null);
+    const result = await action();
+    setBusy(false);
+    if (result === "unlocked") onUnlocked();
+    else setNote(PURCHASE_NOTES[result] ?? null);
+  };
 
   useEffect(() => {
     let alive = true;
@@ -101,14 +132,20 @@ export function StoreGateSheet({
       <div className="pm-preview-read">
         <GuideReadalong title={p.title} then={p.then} now={p.now} timing={timing} progress={progress} />
       </div>
+      {note ? <p role="status">{note}</p> : null}
       <div className="pm-list">
         <button
           type="button"
           className="pm-row pm-row-unlock"
-          onClick={() => window.dispatchEvent(new CustomEvent(PURCHASE_REQUEST_EVENT))}
+          disabled={busy}
+          onClick={() => void ask(buyTemple)}
         >
           Unlock the whole temple
-          <span>{STORE_GATE.priceLabel}, once · through the App Store</span>
+          <span>{busy ? "Asking the store…" : `${price}, once · no subscription`}</span>
+        </button>
+        <button type="button" className="pm-row" disabled={busy} onClick={() => void ask(restoreTemple)}>
+          Restore purchase
+          <span>Already unlocked it on this store account</span>
         </button>
         {state.trialAvailable ? (
           <button

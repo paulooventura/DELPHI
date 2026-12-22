@@ -38,6 +38,7 @@ export async function bootNativeShell(): Promise<void> {
     /* older shell without the plugin */
   }
   void refreshSkyAlerts().catch(() => {});
+  void import("./purchase").then(m => m.watchTemplePurchase()).catch(() => {});
 }
 
 export type ShareResult = "shared" | "copied" | "cancelled";

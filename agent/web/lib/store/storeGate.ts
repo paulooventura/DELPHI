@@ -9,15 +9,16 @@
  * so the doors can be seen, and About stays open for privacy and the replay.
  *
  * Paulo, 2026-12-11: the unlock shown here is US$2.29. The 2 December US$9.99 label
- * is retired. OFF until the App Store purchase is wired (`STORE_GATE.enabled`). QA:
- * `?gate=1` or localStorage pm-store-gate=on turns it on in one browser. A native
- * purchase (StoreKit, later) calls `grantPurchase()`; nothing here takes payment.
+ * is retired. OFF until the product exists in both stores: build the phone bundle with
+ * NEXT_PUBLIC_STORE_GATE=1 to turn it on there (the website stays open). QA:
+ * `?gate=1` or localStorage pm-store-gate=on turns it on in one browser. The native
+ * purchase (lib/native/purchase.ts) calls `grantPurchase()`; nothing here takes payment.
  * The trial mechanics remain (trialDays > 0 offers a free window) but the chosen
  * model is the demo.
  */
 
 export const STORE_GATE = {
-  enabled: false,
+  enabled: process.env.NEXT_PUBLIC_STORE_GATE === "1",
   trialDays: 0,
   /** Display price; the App Store sets the real one per region. Paulo, 2026-12-11. */
   priceLabel: "US$2.29",
@@ -101,6 +102,3 @@ export function startTrial(now = Date.now()): void {
 export function grantPurchase(): void {
   write(PURCHASED_KEY, "1");
 }
-
-/** The native shell listens for this to open its purchase sheet. */
-export const PURCHASE_REQUEST_EVENT = "pm-purchase-request";
