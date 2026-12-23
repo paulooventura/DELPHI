@@ -56,13 +56,13 @@ const PREVIEWS: Record<PreviewId, { title: string; then: string; now: string; ar
   },
   heliodrome: {
     title: "The Heliodrome, the great clock.",
-    then: "Every calendar people have kept turns here as one wheel. Spin it through the ages, stop on a ring, and see what this moment is called in each.",
+    then: "The clocks of the world, turning together. Each ring is a different way people have counted time. Tap one to read where it comes from and what it says now.",
     now: "The Heliodrome opens with the full temple.",
     art: "/aether-sky-splash-g.jpg",
   },
   mouseion: {
-    title: "The Mouseion, the house of studies.",
-    then: "Short studies on the oracle at Delphi, the stars and the measures of time, to read at your own pace.",
+    title: "The Mouseion, the library.",
+    then: "Every quality is an axis: cold to hot, still to moving, silence to noise. Walk the scales between opposites, and find where the balance sits in each.",
     now: "The Mouseion opens with the full temple.",
     art: "/studies-atmosphere.jpg",
   },
