@@ -30,7 +30,7 @@ function walk(plan: OpeningPlan): OpeningStep[] {
   for (let guard = 0; guard < 20; guard++) {
     const cur = steps[steps.length - 1]!;
     if (cur.kind === "end") return steps;
-    steps.push(cur.kind === "clip" ? afterClip(cur.idx, plan) : afterGuide(cur.idx, plan));
+    steps.push(cur.kind === "clip" ? afterClip(cur.idx, plan) : afterGuide(cur.idx));
   }
   throw new Error("opening never ends");
 }
@@ -41,24 +41,18 @@ describe("opening sequence", () => {
     expect(LAST_CLIP).toBe(3);
   });
 
-  it("returning open with Allow already chosen: all four films, then Enter", () => {
-    expect(walk({ guide: false, needsGate: false })).toEqual([
+  it("a returning open: all four films, then one Enter", () => {
+    expect(walk({ guide: false })).toEqual([
       { kind: "clip", idx: 0 },
       { kind: "clip", idx: 1 },
       { kind: "clip", idx: 2 },
       { kind: "clip", idx: 3 },
-      { kind: "end", end: "enter" },
+      { kind: "end" },
     ]);
   });
 
-  it("Allow still needed: the cake still plays, then the gate", () => {
-    const steps = walk({ guide: false, needsGate: true });
-    expect(steps.filter(s => s.kind === "clip")).toHaveLength(4);
-    expect(steps.at(-1)).toEqual({ kind: "end", end: "gate" });
-  });
-
-  it("first-ever open with the guide: a box after each film, in order, then the gate", () => {
-    expect(walk({ guide: true, needsGate: true })).toEqual([
+  it("the first open with the guide: a box after each film, and nothing between the last box and home", () => {
+    expect(walk({ guide: true })).toEqual([
       { kind: "clip", idx: 0 },
       { kind: "guide", idx: 0 },
       { kind: "clip", idx: 1 },
@@ -67,13 +61,12 @@ describe("opening sequence", () => {
       { kind: "guide", idx: 2 },
       { kind: "clip", idx: 3 },
       { kind: "guide", idx: 3 },
-      { kind: "end", end: "gate" },
+      { kind: "end" },
     ]);
   });
 
-  it("a skip always lands on the cake's last frame (gate or Enter), never straight home", () => {
-    expect(skipTo({ guide: true, needsGate: true })).toEqual({ kind: "end", end: "gate" });
-    expect(skipTo({ guide: false, needsGate: false })).toEqual({ kind: "end", end: "enter" });
+  it("a skip lands on the cake's last frame", () => {
+    expect(skipTo()).toEqual({ kind: "end" });
   });
 });
 

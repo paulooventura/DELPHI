@@ -64,25 +64,6 @@ export const PILGRIM_STEPS: readonly PilgrimStep[] = [
   },
 ];
 
-// ── Guided-intro → accept handoff ────────────────────────────────────────────
-
-/**
- * The accept that follows the guided intro comes from the offering step, so the
- * permission screen echoes the pilgrim's own button instead of a generic "Continue".
- */
-let gateHandoffCta: string | null = null;
-
-/** Remember whose step handed into the accept gate / the home. */
-export function notePilgrimGateHandoff(cta: string | null): void {
-  gateHandoffCta = cta;
-}
-
-/** The accept CTA for the gate: the handoff step's cta, or the offering's "Begin". */
-export function pilgrimGateCta(): string {
-  const last = PILGRIM_STEPS[PILGRIM_STEPS.length - 1];
-  return gateHandoffCta ?? last?.cta ?? "Begin";
-}
-
 // ── After the offering: the Omphalos room tour ─────────────────────────────────
 
 /** One room of the Omphalos (home) the narrator points out after the guided intro. */

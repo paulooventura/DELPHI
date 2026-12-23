@@ -1293,8 +1293,8 @@ export default function Home() {
       bootReady={launchReady && accessReady}
       showSplash={showLaunch && !chorusEmbed}
       onSplashDone={() => {
+        setNeedsAccessGate(false);
         if (hasAccessThisSession()) {
-          setNeedsAccessGate(false);
           void captureSensors();
           void startOrientationWatch();
           if (clockSfxOn) void enableSfx();
@@ -1302,22 +1302,16 @@ export default function Home() {
         completeLaunch();
       }}
       onPrimeAccess={() => {
-        if (hasAccessThisSession()) void primeDeviceAccess();
+        // The tap that opens the Omphalos is the one gesture that asks for location and motion
+        // the first time, and unlocks sound with it.
+        if (needsAccessGate) {
+          setAccessChoice("continue");
+          armAudio();
+          void primeDeviceAccess();
+        } else if (hasAccessThisSession()) void primeDeviceAccess();
       }}
-      showAccessGate={needsAccessGate && !chorusEmbed}
+      asksAccess={needsAccessGate && !chorusEmbed}
       sensorsUnlocked={!needsAccessGate}
-      onAllowAccess={() => {
-        // Unlock Web Audio in the same gesture as Allow — orrery chord is ready
-        // before Heliodrome opens; home film soundtrack can unmute after.
-        setAccessChoice("continue");
-        armAudio();
-        void primeDeviceAccess();
-      }}
-      onLaterAccess={() => {
-        setAccessChoice("later");
-        armAudio();
-        setNeedsAccessGate(false);
-      }}
       accessBusy={accessBusy}
       now={cosmic?.now ?? animNow}
       lat={mapLat}

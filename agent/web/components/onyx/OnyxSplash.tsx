@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
 import { DELPHI_BUILD } from "../../lib/buildStamp";
 import { getClockAudio } from "../../lib/clockSfx";
 import { trackEvent } from "../../lib/telemetry/client";
@@ -22,7 +22,7 @@ import {
   type OpeningPlan,
   type OpeningStep,
 } from "../../lib/openingSequence";
-import { PILGRIM_STEPS, notePilgrimGateHandoff, type PilgrimStep, wantOmphalosHomeTour } from "../../lib/lore/pilgrimGuide";
+import { PILGRIM_STEPS, type PilgrimStep, wantOmphalosHomeTour } from "../../lib/lore/pilgrimGuide";
 import { GuideFilmLoop } from "./GuideFilmLoop";
 import { GuideSlowFilm } from "./GuideSlowFilm";
 import { GuideReadalong, type GuideProgress } from "./GuideReadalong";
@@ -37,10 +37,11 @@ import {
   subscribeGuideVoice,
 } from "../../lib/guideVoice";
 import { mediaArrived } from "../../lib/bundledMedia";
+import { isNativeShell } from "../../lib/native/shell";
 
 /**
- * Boot: Historical → Pythia → stairs → the cake offering (void), then the Allow gate
- * over the cake's last frame, or one quiet Enter into the home.
+ * Boot: Historical → Pythia → stairs → the cake offering (void), then the last guide box
+ * or one quiet Enter opens the home. That tap also asks for location and motion.
  *
  * Hard rules:
  * - Videos are silent files (no AAC). Only matching Web Audio beds play sound.
@@ -80,6 +81,7 @@ const CLIPS: readonly ClipDef[] = [
 
 export const CAKE_LAST_FRAME = `/pneuma-boot-void-last.jpg?v=${DELPHI_BUILD}`;
 
+const noSubscribe = () => () => {};
 const HOLD_MS = 600;
 /** A film that has not ended this long after it was asked to play is treated as ended. */
 const STALL_MS = 25_000;
@@ -100,19 +102,19 @@ function guideScript(step: PilgrimStep): string {
 export function OnyxSplash({
   onEnter,
   onPrimeAccess,
-  endsAtGate = false,
+  asksAccess = false,
 }: {
   onEnter: () => void;
   onPrimeAccess?: () => void;
-  /** Allow is still needed: the gate takes over on the cake's last frame. */
-  endsAtGate?: boolean;
+  /** Location and motion have not been asked for yet: the closing tap will ask. */
+  asksAccess?: boolean;
 }) {
   const [guideOn] = useState(pilgrimGuideWanted);
   /** Narration preference: kind, soft-spoken, and the person's to switch off. */
   const [voiceOn, setVoiceOn] = useState(guideVoiceEnabled);
   const [voiceAvailable] = useState(guideNarrationAvailable);
-  const planRef = useRef<OpeningPlan>({ guide: guideOn, needsGate: endsAtGate });
-  planRef.current.needsGate = endsAtGate;
+  const planRef = useRef<OpeningPlan>({ guide: guideOn });
+  const native = useSyncExternalStore(noSubscribe, isNativeShell, () => false);
   /** Which film's pilgrim box is open over its last frame, or null. */
   const [guideIdx, setGuideIdx] = useState<number | null>(null);
   const [wordTiming, setWordTiming] = useState<GuideWordTiming | null>(null);
@@ -584,17 +586,13 @@ export function OnyxSplash({
     }
     if (step.kind === "guide") {
       if (!PILGRIM_STEPS.some(s => s.id === CLIPS[step.idx]?.id)) {
-        runStep(afterGuide(step.idx, planRef.current), fromGesture);
+        runStep(afterGuide(step.idx), fromGesture);
         return;
       }
       guideIdxRef.current = step.idx;
       guideArmedAt.current = Date.now() + GUIDE_ARM_MS;
       setGuideLeaving(false);
       setGuideIdx(step.idx);
-      return;
-    }
-    if (step.end === "gate") {
-      finish(fromGesture);
       return;
     }
     const v = videoRef.current;
@@ -630,22 +628,19 @@ export function OnyxSplash({
     const fromStep = skipIdx != null ? PILGRIM_STEPS.find(s => s.id === CLIPS[skipIdx]?.id) : undefined;
     closeGuide();
     if (planRef.current.guide && fromStep) {
-      notePilgrimGateHandoff(fromStep.cta);
       wantOmphalosHomeTour();
     }
-    runStep(skipTo(planRef.current), true);
+    runStep(skipTo(), true);
   };
 
   /** The box's button: the next film starts in this gesture; after the cake, into the gate or home. */
   const onGuideNext = () => {
     const idx = guideIdxRef.current;
     if (idx == null || guideLeaving || Date.now() < guideArmedAt.current) return;
-    const step = afterGuide(idx, planRef.current);
+    const step = afterGuide(idx);
     if (step.kind === "end") {
       const fromStep = PILGRIM_STEPS.find(s => s.id === CLIPS[idx]?.id);
       if (fromStep) {
-        // The guided intro's final step handed into the accept gate / the home.
-        notePilgrimGateHandoff(fromStep.cta);
         wantOmphalosHomeTour();
       }
     }
@@ -667,7 +662,6 @@ export function OnyxSplash({
     const skipIdx = guideIdxRef.current;
     const fromStep = skipIdx != null ? PILGRIM_STEPS.find(s => s.id === CLIPS[skipIdx]?.id) : undefined;
     if (guideIdxRef.current != null && fromStep) {
-      notePilgrimGateHandoff(fromStep.cta);
       wantOmphalosHomeTour();
     }
     markPilgrimGuideSeen();
@@ -861,6 +855,11 @@ export function OnyxSplash({
     if (!needTap) skipAllowedAt.current = Math.max(skipAllowedAt.current, Date.now() + BEGIN_TO_SKIP_MS);
   }, [needTap]);
 
+  const accessNote = !asksAccess
+    ? ""
+    : `Next, your ${native ? "phone" : "browser"} will ask for location and motion, so the real sky can find you.${
+        native ? "" : " Anonymous usage counts help tune Pneuma; turn them off under About."
+      }`;
   const onCake = unlocked && clipIdx === LAST_CLIP;
   const guideStep = guideIdx != null ? PILGRIM_STEPS.find(s => s.id === CLIPS[guideIdx]?.id) : undefined;
   const guideLineId = guideStep ? `guide.0${guideStep.step}.pythia` : "";
@@ -914,6 +913,7 @@ export function OnyxSplash({
         >
           Enter
         </button>
+        {atEnd && !veilOn && guideIdx == null && accessNote ? <p className="onyx-access-note">{accessNote}</p> : null}
 
         <div className="onyx-pilgrim-live" aria-live="polite">
           {guideStep ? (
@@ -924,6 +924,7 @@ export function OnyxSplash({
               data-voice={voiceOn ? "on" : "off"}
               onPointerDown={e => e.stopPropagation()}
             >
+              <span className="onyx-pilgrim-sheen" aria-hidden />
               <div className="onyx-pilgrim-body">
                 <p className="onyx-pilgrim-count">
                   Step <b>{guideStep.step}</b> / {PILGRIM_STEPS.length}
@@ -935,6 +936,7 @@ export function OnyxSplash({
                   timing={wordTiming?.id === guideLineId ? wordTiming : null}
                   progress={voiceProgress}
                 />
+                {guideIdx === LAST_CLIP && accessNote ? <p className="onyx-access-note">{accessNote}</p> : null}
                 <div className="onyx-pilgrim-actions">
                   <button ref={ctaRef} type="button" className="onyx-pilgrim-cta" onClick={onGuideNext}>
                     {guideStep.cta}

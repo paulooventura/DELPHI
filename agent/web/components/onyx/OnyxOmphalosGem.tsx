@@ -3,8 +3,12 @@
 import { useEffect, useId, useRef } from "react";
 import { pulseHaptic } from "../../lib/haptics";
 import { watchDeviceOrientation } from "../../lib/localSignals";
+import { DELPHI_BUILD } from "../../lib/buildStamp";
 
-/** Polished taijitu marble — a ball, not a flat badge. Light + tilt follow pointer / gimbal. */
+/**
+ * The omphalos seen from above: the app icon's ember stone (net woven on 8 and 13 spirals),
+ * at the centre of the compass. A ball, not a flat badge: light and tilt follow pointer / gimbal.
+ */
 
 type Light = { lx: number; ly: number };
 
@@ -18,27 +22,22 @@ function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
 
-export function OnyxYinYang({
+export function OnyxOmphalosGem({
   aiming = false,
   locked = false,
   spinning = false,
   sensorsUnlocked = false,
-  copyFlash = false,
-  shareFlash = false,
 }: {
   aiming?: boolean;
   locked?: boolean;
   spinning?: boolean;
   sensorsUnlocked?: boolean;
-  copyFlash?: boolean;
-  shareFlash?: boolean;
 }) {
   const uid = useId().replace(/:/g, "");
   const svgRef = useRef<SVGSVGElement>(null);
   const shadeRef = useRef<SVGRadialGradientElement>(null);
   const specRef = useRef<SVGRadialGradientElement>(null);
   const specCircleRef = useRef<SVGCircleElement>(null);
-  const windowRef = useRef<SVGRectElement>(null);
   const rimRef = useRef<SVGCircleElement>(null);
   const target = useRef<Light>({ ...IDLE });
   const current = useRef<Light>({ ...IDLE });
@@ -70,8 +69,6 @@ export function OnyxYinYang({
       const cy = 14 + (l.ly / 100) * 52;
       specCircleRef.current?.setAttribute("cx", cx.toFixed(1));
       specCircleRef.current?.setAttribute("cy", cy.toFixed(1));
-      windowRef.current?.setAttribute("x", (l.lx * 0.42 + 8).toFixed(1));
-      windowRef.current?.setAttribute("y", (l.ly * 0.28 + 36).toFixed(1));
 
       // Ball tilt — stronger than the light alone so it reads as volume.
       const rx = clamp((50 - l.ly) * 0.28, -14, 14);
@@ -87,7 +84,7 @@ export function OnyxYinYang({
       svg.style.setProperty("--yy-sh-y", `${shY.toFixed(2)}px`);
       rimRef.current?.setAttribute(
         "stroke",
-        `rgba(${180 + (l.lx / 100) * 40}, ${170 + (l.ly / 100) * 30}, 255, 0.42)`,
+        `rgba(255, ${190 + (l.lx / 100) * 30}, ${120 + (l.ly / 100) * 40}, 0.42)`,
       );
     };
 
@@ -185,35 +182,23 @@ export function OnyxYinYang({
       className={`onyx-yy-svg${aiming ? " aiming" : ""}${locked ? " locked" : ""}${spinning ? " spinning" : ""}`}
       viewBox="0 0 100 100"
       role="img"
-      aria-label="Yin yang — you"
+      aria-label="The omphalos — you"
     >
       <defs>
         <clipPath id={`${uid}-clip`}>
           <circle cx="50" cy="50" r="48" />
         </clipPath>
-        <radialGradient id={`${uid}-yang`} cx="31%" cy="20%" r="92%">
-          <stop offset="0%" stopColor="#ffffff" />
-          <stop offset="38%" stopColor="#f7f5fb" />
-          <stop offset="72%" stopColor="#dedbea" />
-          <stop offset="100%" stopColor="#9690a8" />
-        </radialGradient>
-        <radialGradient id={`${uid}-yin`} cx="28%" cy="18%" r="96%">
-          <stop offset="0%" stopColor="#5e5965" />
-          <stop offset="12%" stopColor="#292631" />
-          <stop offset="46%" stopColor="#09080d" />
-          <stop offset="100%" stopColor="#000000" />
-        </radialGradient>
         <radialGradient id={`${uid}-shade`} ref={shadeRef} cx="34%" cy="28%" r="78%">
-          <stop offset="0%" stopColor="rgba(255,255,255,0.76)" />
-          <stop offset="11%" stopColor="rgba(255,255,255,0.3)" />
+          <stop offset="0%" stopColor="rgba(255,255,255,0.26)" />
+          <stop offset="11%" stopColor="rgba(255,236,210,0.12)" />
           <stop offset="39%" stopColor="rgba(0,0,0,0)" />
-          <stop offset="75%" stopColor="rgba(0,0,0,0.34)" />
-          <stop offset="94%" stopColor="rgba(0,0,0,0.72)" />
-          <stop offset="100%" stopColor="rgba(0,0,0,0.9)" />
+          <stop offset="75%" stopColor="rgba(20,4,0,0.10)" />
+          <stop offset="94%" stopColor="rgba(16,3,0,0.40)" />
+          <stop offset="100%" stopColor="rgba(10,2,0,0.62)" />
         </radialGradient>
         <radialGradient id={`${uid}-spec`} ref={specRef} cx="34%" cy="28%" r="18%">
-          <stop offset="0%" stopColor="rgba(255,255,255,1)" />
-          <stop offset="30%" stopColor="rgba(255,255,255,0.72)" />
+          <stop offset="0%" stopColor="rgba(255,244,226,0.62)" />
+          <stop offset="30%" stopColor="rgba(255,236,206,0.30)" />
           <stop offset="100%" stopColor="rgba(255,255,255,0)" />
         </radialGradient>
         <radialGradient id={`${uid}-ao`} cx="50%" cy="62%" r="70%">
@@ -230,12 +215,6 @@ export function OnyxYinYang({
         <filter id={`${uid}-soft`} x="-40%" y="-40%" width="180%" height="180%">
           <feGaussianBlur stdDeviation="0.65" />
         </filter>
-        <filter id={`${uid}-win`} x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="0.35" />
-        </filter>
-        <filter id={`${uid}-gloss`} x="-30%" y="-30%" width="160%" height="160%">
-          <feGaussianBlur stdDeviation="1.15" />
-        </filter>
       </defs>
 
       {/* Grounded contact shadow — shifts with tilt via CSS vars on the host gem */}
@@ -251,33 +230,14 @@ export function OnyxYinYang({
       <circle cx="50" cy="51.8" r="47.2" fill="rgba(0,0,0,0.28)" />
 
       <g clipPath={`url(#${uid}-clip)`}>
-        <rect width="100" height="100" fill={`url(#${uid}-yin)`} />
-        <path
-          d="M50,2 a24,24 0 0,1 0,48 a24,24 0 0,0 0,48 a48,48 0 0,1 0,-96 z"
-          fill={`url(#${uid}-yang)`}
+        <image
+          href={`/omphalos-gem.webp?v=${DELPHI_BUILD}`}
+          x="1"
+          y="1"
+          width="98"
+          height="98"
+          preserveAspectRatio="xMidYMid slice"
         />
-
-        <rect
-          ref={windowRef}
-          x="20"
-          y="40"
-          width="16"
-          height="22"
-          rx="0.35"
-          fill="rgba(255,255,255,0.34)"
-          filter={`url(#${uid}-win)`}
-          transform="rotate(-18 28 51)"
-        />
-        <rect
-          x="27"
-          y="43"
-          width="7"
-          height="15"
-          rx="0.25"
-          fill="rgba(255,255,255,0.16)"
-          transform="rotate(-18 30.5 50.5)"
-        />
-
         <circle cx="50" cy="50" r="48" fill={`url(#${uid}-shade)`} />
         <circle cx="50" cy="50" r="48" fill={`url(#${uid}-ao)`} />
         <circle
@@ -288,47 +248,6 @@ export function OnyxYinYang({
           fill={`url(#${uid}-spec)`}
           filter={`url(#${uid}-soft)`}
         />
-        <path
-          d="M14 43 C18 20 34 8 57 7 C40 11 27 22 21 43"
-          fill="none"
-          stroke="rgba(255,255,255,0.5)"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          filter={`url(#${uid}-gloss)`}
-        />
-        <path
-          d="M72 13 C88 26 94 45 90 65"
-          fill="none"
-          stroke="rgba(255,255,255,0.2)"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          filter={`url(#${uid}-soft)`}
-        />
-        <ellipse
-          cx="29"
-          cy="20"
-          rx="11"
-          ry="4.2"
-          fill="rgba(255,255,255,0.2)"
-          transform="rotate(-24 29 20)"
-          filter={`url(#${uid}-gloss)`}
-        />
-        <circle cx="50" cy="26" r="8" fill={shareFlash ? "#2fbf71" : `url(#${uid}-yin)`} />
-        <circle cx="50" cy="74" r="8" fill={copyFlash ? "#2fbf71" : `url(#${uid}-yang)`} />
-        {shareFlash && (
-          <g transform="translate(50 26)" fill="none" stroke="#f7fff9" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="0" cy="-2.2" r="1.15" fill="#f7fff9" stroke="none" />
-            <circle cx="-2.4" cy="2.1" r="1.15" fill="#f7fff9" stroke="none" />
-            <circle cx="2.4" cy="2.1" r="1.15" fill="#f7fff9" stroke="none" />
-            <path d="M-1.4 1.4 L-0.5 -1.1 M1.4 1.4 L0.5 -1.1 M-1.3 2.1 H1.3" />
-          </g>
-        )}
-        {copyFlash && (
-          <g transform="translate(50 74)" fill="none" stroke="#0b1a12" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="-2.6" y="-1.4" width="4.4" height="4.4" rx="0.6" />
-            <rect x="-1.4" y="-2.8" width="4.4" height="4.4" rx="0.6" />
-          </g>
-        )}
       </g>
 
       <circle
@@ -337,7 +256,7 @@ export function OnyxYinYang({
         cy="50"
         r="48.15"
         fill="none"
-        stroke="rgba(236,232,255,0.42)"
+        stroke="rgba(255,214,150,0.42)"
         strokeWidth="0.55"
       />
       <circle

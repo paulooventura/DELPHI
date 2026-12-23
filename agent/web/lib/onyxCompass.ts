@@ -1,4 +1,4 @@
-/** Home compass — yin-yang doors. Chamber display names live in `chambers.ts`. */
+/** Home compass — the omphalos and its four doors. Chamber display names live in `chambers.ts`. */
 
 import type { CompassDoor } from "./chambers";
 

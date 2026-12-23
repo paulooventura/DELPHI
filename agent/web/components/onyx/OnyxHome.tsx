@@ -21,7 +21,7 @@ import { OnyxHomeFilm } from "./OnyxHomeFilm";
 import { OnyxDistillSheet } from "./OnyxDistillSheet";
 import { destinationsFor, OnyxShareSheet, type ShareDest } from "./OnyxShareSheet";
 import { OnyxCompassRose } from "./OnyxCompassRose";
-import { OnyxYinYang } from "./OnyxYinYang";
+import { OnyxOmphalosGem } from "./OnyxOmphalosGem";
 import { OnyxDoorArrows, type DoorArrowDir } from "./OnyxDoorArrows";
 import type { BrainAvailability, DistillPrefs } from "../../lib/lore/distillPrefs";
 import {
@@ -391,7 +391,7 @@ export function OnyxHome({
     if (!el?.closest) return false;
     return Boolean(
       el.closest(
-        ".onyx-stone-track, .onyx-compass, .onyx-phase-moon, .onyx-yy-dot, .onyx-share-sheet, .onyx-share-scrim, .onyx-yy-dirs, .onyx-distill-chip, .onyx-treasury-door, .onyx-aulos-btn, input, textarea, a",
+        ".onyx-stone-track, .onyx-compass, .onyx-phase-moon, .onyx-home-share, .onyx-share-sheet, .onyx-share-scrim, .onyx-yy-dirs, .onyx-distill-chip, .onyx-treasury-door, .onyx-aulos-btn, input, textarea, a",
       ),
     );
   };
@@ -506,33 +506,13 @@ export function OnyxHome({
                     resetCompass();
                   }}
                 >
-                  <OnyxYinYang
+                  <OnyxOmphalosGem
                     aiming={Boolean(compassAim) || Boolean(gemSpin) || Boolean(bowShoot)}
                     locked={compassLocked}
                     spinning={Boolean(gemSpin)}
                     sensorsUnlocked={sensorsUnlocked}
-                    copyFlash={ballFlash === "copy"}
-                    shareFlash={ballFlash === "share"}
                   />
                 </button>
-                <button
-                  type="button"
-                  className="onyx-yy-dot yin"
-                  aria-label="Share this reading"
-                  aria-haspopup="dialog"
-                  aria-expanded={shareOpen}
-                  onPointerDown={e => e.stopPropagation()}
-                  onClick={openShareSheet}
-                />
-                <button
-                  type="button"
-                  className="onyx-yy-dot yang"
-                  aria-label="Share this reading"
-                  aria-haspopup="dialog"
-                  aria-expanded={shareOpen}
-                  onClick={openShareSheet}
-                  onPointerDown={e => e.stopPropagation()}
-                />
               </div>
             </div>
             <OnyxDoorArrows
@@ -569,6 +549,21 @@ export function OnyxHome({
             </div>
           </div>
         </div>
+
+        {/* Share lived on the yin-yang's two dots; the omphalos has none, so it has its own button. */}
+        <button
+          type="button"
+          className={`onyx-home-share${ballFlash ? " done" : ""}`}
+          aria-label="Share this reading"
+          aria-haspopup="dialog"
+          aria-expanded={shareOpen}
+          onPointerDown={e => e.stopPropagation()}
+          onClick={openShareSheet}
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            {ballFlash ? <path d="M3 8.5 6.5 12 13 4.5" /> : <path d="M8 10V2M5.2 4.6 8 1.8l2.8 2.8M4.5 7H3v7h10V7h-1.5" />}
+          </svg>
+        </button>
 
         {shareOpen && (
           <OnyxShareSheet

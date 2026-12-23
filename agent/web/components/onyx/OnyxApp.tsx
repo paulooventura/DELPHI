@@ -33,7 +33,7 @@ import {
   type DistillPrefs,
 } from "../../lib/lore/distillPrefs";
 import { byId } from "../../lib/lore/qualia";
-import { omphalosTourScript, pilgrimGateCta, takeOmphalosHomeTour } from "../../lib/lore/pilgrimGuide";
+import { omphalosTourScript, takeOmphalosHomeTour } from "../../lib/lore/pilgrimGuide";
 import { speakGuide } from "../../lib/guideVoice";
 import { clearPronaosReplay, pronaosReplayWanted, requestPilgrimGuideReplay } from "../../lib/openingSequence";
 import { ensureLaunchEpoch } from "../../lib/launchSession";
@@ -56,7 +56,6 @@ import { OnyxAbout } from "./OnyxAbout";
 import { OnyxDecompose } from "./OnyxDecompose";
 import { OnyxOrrery } from "./OnyxOrrery";
 import { OnyxStarfield } from "./OnyxStarfield";
-import { DeviceAccessGate } from "./DeviceAccessGate";
 import { TreasurySheet, type TreasuryPick } from "./TreasurySheet";
 import { StoreGateSheet } from "./StoreGateSheet";
 import { TimePulse } from "./TimePulse";
@@ -216,9 +215,7 @@ export function OnyxApp({
   showSplash,
   onSplashDone,
   onPrimeAccess,
-  showAccessGate = false,
-  onAllowAccess,
-  onLaterAccess,
+  asksAccess = false,
   accessBusy = false,
   sensorsUnlocked = false,
   now,
@@ -274,10 +271,8 @@ export function OnyxApp({
   /** Sync from splash tap — iOS sensor permission must stay on the gesture. */
   onPrimeAccess?: () => void;
   /** After splash, once per app open until Allow. */
-  showAccessGate?: boolean;
-  onAllowAccess?: () => void;
+  asksAccess?: boolean;
   /** "Not now": skip the up-front ask; features ask when first used. */
-  onLaterAccess?: () => void;
   accessBusy?: boolean;
   /** True after Allow access — crystal + sky can bind to DeviceOrientation. */
   sensorsUnlocked?: boolean;
@@ -367,7 +362,6 @@ export function OnyxApp({
     replaceMode(parent, 0);
   };
   /** The opening ran in this load, so the gate holds on the cake's last frame. */
-  const [openingPlayed, setOpeningPlayed] = useState(false);
   /** First-run welcome over the live home; once per device (localStorage pm-welcomed). */
   const [pronaosOpen, setPronaosOpen] = useState(() => !hasBeenWelcomed() || pronaosReplayWanted());
   /** Set while history unwinds to the Omphalos entry; popstate then pushes this mode. */
@@ -516,13 +510,22 @@ export function OnyxApp({
   }
 
   const phaseFraction = cosmic?.lunarPhaseFraction ?? cycles?.lunar?.fraction ?? 0.35;
-  const homeReady = bootReady && !showAccessGate && !showSplash;
+  const homeReady = bootReady && !showSplash;
   void onRingSelect;
+  // The phone's own questions come up over the Omphalos: the narrated welcome waits for them,
+  // but never long, since finding a location can take a while after the answer.
+  const [welcomeHeld, setWelcomeHeld] = useState(false);
+  useEffect(() => {
+    setWelcomeHeld(accessBusy);
+    if (!accessBusy) return;
+    const t = window.setTimeout(() => setWelcomeHeld(false), 8000);
+    return () => window.clearTimeout(t);
+  }, [accessBusy]);
 
   useEffect(() => {
     if (!bootReady) return;
-    trackScreen(showSplash ? "splash" : showAccessGate ? "gate" : TRACK_SCREEN[mode]);
-  }, [bootReady, showSplash, showAccessGate, mode]);
+    trackScreen(showSplash ? "splash" : TRACK_SCREEN[mode]);
+  }, [bootReady, showSplash, mode]);
 
   // Snapshot locks when home opens or when the user returns — not on the clock tick.
   useEffect(() => {
@@ -697,33 +700,10 @@ export function OnyxApp({
     return (
       <OnyxSplash
         onEnter={() => {
-          setOpeningPlayed(true);
           onSplashDone();
         }}
         onPrimeAccess={onPrimeAccess}
-        endsAtGate={showAccessGate}
-      />
-    );
-  }
-
-  if (showAccessGate && onAllowAccess) {
-    return (
-      <DeviceAccessGate
-        fromCake={openingPlayed}
-        onAllow={() => {
-          trackEvent("allow_access");
-          onAllowAccess();
-        }}
-        onLater={
-          onLaterAccess
-            ? () => {
-                trackEvent("access_later");
-                onLaterAccess();
-              }
-            : undefined
-        }
-        busy={accessBusy}
-        ctaLabel={pilgrimGateCta()}
+        asksAccess={asksAccess}
       />
     );
   }
@@ -1028,7 +1008,7 @@ export function OnyxApp({
         />
       )}
       <WebUnlock onUnlocked={() => setGateFor(null)} />
-      {mode === "home" && homeReady && pronaosOpen && (
+      {mode === "home" && homeReady && !welcomeHeld && pronaosOpen && (
         <OnyxPronaos
           onDone={meet => {
             markWelcomed();

@@ -1,44 +1,39 @@
 /**
  * The opening: Historical → Pythia → Stairs → the cake offering (void), on every app open.
- * The cake closes it every time. Its last frame holds under the access gate when Allow is
- * still needed, otherwise under one quiet Enter into the home.
+ * The cake closes it every time: its last guide box, or one quiet Enter, opens the Omphalos.
+ * That same tap is where location and motion are asked for, over the home, never on a screen
+ * of their own (Paulo, Dec 22 2026).
  * With the pilgrim guide on, each film holds on its last frame for that step's box.
  */
 
 export const OPENING_CLIPS = ["historical", "pythia", "stairs", "void"] as const;
 export type OpeningClipId = (typeof OPENING_CLIPS)[number];
 
-export type OpeningEnd = "gate" | "enter";
-
 export type OpeningStep =
   | { kind: "clip"; idx: number }
   | { kind: "guide"; idx: number }
-  | { kind: "end"; end: OpeningEnd };
+  | { kind: "end" };
 
-export type OpeningPlan = { guide: boolean; needsGate: boolean };
+export type OpeningPlan = { guide: boolean };
 
 export const LAST_CLIP = OPENING_CLIPS.length - 1;
-
-export function openingEnd(needsGate: boolean): OpeningEnd {
-  return needsGate ? "gate" : "enter";
-}
 
 /** What follows when clip `idx` reaches its last frame. */
 export function afterClip(idx: number, plan: OpeningPlan): OpeningStep {
   if (plan.guide) return { kind: "guide", idx };
   if (idx < LAST_CLIP) return { kind: "clip", idx: idx + 1 };
-  return { kind: "end", end: openingEnd(plan.needsGate) };
+  return { kind: "end" };
 }
 
 /** What follows the guide box's button on clip `idx`. */
-export function afterGuide(idx: number, plan: OpeningPlan): OpeningStep {
+export function afterGuide(idx: number): OpeningStep {
   if (idx < LAST_CLIP) return { kind: "clip", idx: idx + 1 };
-  return { kind: "end", end: openingEnd(plan.needsGate) };
+  return { kind: "end" };
 }
 
 /** A deliberate skip (tap after the guard, Esc, or "Skip the guide") lands on the cake's last frame. */
-export function skipTo(plan: OpeningPlan): OpeningStep {
-  return { kind: "end", end: openingEnd(plan.needsGate) };
+export function skipTo(): OpeningStep {
+  return { kind: "end" };
 }
 
 /** v2: re-offer the emerald+voice walk once after the 2026-12-02 ship (old installs had v1=seen). */

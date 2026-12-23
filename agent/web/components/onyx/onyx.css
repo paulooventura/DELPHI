@@ -553,9 +553,10 @@ html.chorus-embed .onyx-root {
   --gem-rim-shadow: rgba(3, 22, 13, 0.80);
   --gem-light: #bff5d4;
   --gem-caustic: #7fe7b0;
-  --smoke-top: rgba(11, 27, 19, 0.80);
-  --smoke-mid: rgba(8, 19, 13, 0.85);
-  --smoke-deep: rgba(5, 11, 8, 0.90);
+  --smoke-top: rgba(8, 80, 52, 0.28);
+  --smoke-mid: rgba(5, 54, 35, 0.35);
+  --smoke-deep: rgba(3, 34, 22, 0.46);
+  --bevel: 20px;
   --gem-ink-soft: #bcb8d0;
   --temple-gold: #d8b980;
   --gold-leaf: #f4e9c8;
@@ -570,15 +571,16 @@ html.chorus-embed .onyx-root {
   flex-direction: column;
   isolation: isolate;
   overflow: hidden;
-  padding: 24px 24px 22px;
+  padding: 36px 30px 32px;
   border: 0;
   border-radius: 0;
   color: var(--ink-bright);
   font-family: var(--font-text);
   font-size: var(--type-body);
   line-height: 1.5;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 10px rgba(2, 18, 11, 0.7);
   background:
+    radial-gradient(80% 62% at 50% 52%, rgba(2, 20, 12, 0.40) 0%, rgba(2, 20, 12, 0.26) 58%, transparent 100%),
     linear-gradient(152deg, hsl(var(--emerald) / 0.30) 0%, hsl(var(--emerald) / 0.08) 24%, transparent 50%),
     linear-gradient(90deg, hsl(var(--emerald) / 0.20) 0, transparent 11%, transparent 89%, hsl(var(--emerald) / 0.14) 100%),
     linear-gradient(180deg, var(--smoke-top) 0%, var(--smoke-mid) 42%, var(--smoke-deep) 100%);
@@ -596,30 +598,69 @@ html.chorus-embed .onyx-root {
     inset 0 0 0 1px var(--gem-rim),
     inset 0 0 18px hsl(var(--emerald) / 0.30),
     inset 0 -34px 54px rgba(0, 0, 0, 0.42);
-  -webkit-backdrop-filter: blur(20px) saturate(120%) brightness(0.62);
-          backdrop-filter: blur(20px) saturate(120%) brightness(0.62);
+  -webkit-backdrop-filter: blur(4px) saturate(165%) brightness(0.92);
+          backdrop-filter: blur(4px) saturate(165%) brightness(0.92);
   filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.55));
   animation: onyx-pilgrim-in 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-/* Five concentric planes: the step cut, kept off the text. */
+/* The step cut: four mitred facets (a real border, so the corners meet on the diagonal),
+   each catching the light differently, then one thin inner step. Kept off the text. */
 .onyx-pilgrim::before {
   content: "";
   position: absolute;
-  inset: var(--facet);
+  inset: 0;
   z-index: 0;
   pointer-events: none;
-  clip-path: polygon(
-    calc(var(--cut) * 0.62) 0, calc(100% - var(--cut) * 0.62) 0,
-    100% calc(var(--cut) * 0.62), 100% calc(100% - var(--cut) * 0.62),
-    calc(100% - var(--cut) * 0.62) 100%, calc(var(--cut) * 0.62) 100%,
-    0 calc(100% - var(--cut) * 0.62), 0 calc(var(--cut) * 0.62)
-  );
+  border: var(--bevel) solid;
+  border-color:
+    rgba(191, 245, 212, 0.30)
+    rgba(6, 58, 37, 0.42)
+    rgba(2, 26, 16, 0.58)
+    rgba(127, 231, 176, 0.17);
   box-shadow:
-    inset 0 0 0 1px rgba(223, 255, 236, 0.30),
-    inset 0 0 0 2px hsl(var(--emerald) / 0.16),
-    inset 0 0 0 5px rgba(3, 22, 13, 0.42),
-    inset 0 0 0 6px rgba(223, 255, 236, 0.10),
-    inset 0 0 0 11px rgba(0, 0, 0, 0.20);
+    inset 0 0 0 1px rgba(223, 255, 236, 0.34),
+    inset 0 0 0 5px rgba(127, 231, 176, 0.07),
+    inset 0 0 0 6px rgba(223, 255, 236, 0.12),
+    inset 0 0 26px rgba(127, 231, 176, 0.12);
+}
+/* A slow gleam crossing the table of the stone, the way a gem turns in the light. */
+.onyx-pilgrim-sheen {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 40%;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, rgba(191, 245, 212, 0.05) 30%, rgba(223, 255, 236, 0.16) 50%, rgba(191, 245, 212, 0.05) 70%, transparent 100%);
+  transform: translateX(-190%) skewX(-18deg);
+  animation: onyx-pilgrim-sheen 11s cubic-bezier(0.45, 0, 0.55, 1) 1.4s infinite;
+}
+@keyframes onyx-pilgrim-sheen {
+  0% { transform: translateX(-190%) skewX(-18deg); }
+  42%, 100% { transform: translateX(400%) skewX(-18deg); }
+}
+/* What the phone is about to ask, said once, right before the home opens. */
+.onyx-pilgrim .onyx-access-note,
+.onyx-splash-only .onyx-access-note {
+  max-width: 34ch;
+  margin: 14px auto 0;
+  font-family: var(--font-text);
+  font-size: var(--type-caption);
+  line-height: 1.45;
+  text-align: center;
+  color: rgba(246, 242, 255, 0.86);
+}
+.onyx-splash-only > .onyx-access-note {
+  position: absolute;
+  left: 50%;
+  bottom: max(118px, calc(86px + env(safe-area-inset-bottom, 0px)));
+  z-index: 46;
+  width: min(86%, 34ch);
+  margin: 0;
+  transform: translateX(-50%);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
 }
 /* Window catch + two glints + inner caustic, masked to the top of the stone. */
 .onyx-pilgrim::after {
@@ -636,7 +677,7 @@ html.chorus-embed .onyx-root {
   );
   background:
     linear-gradient(118deg, transparent 8%, rgba(223,255,236,0.16) 12%, transparent 17%),
-    linear-gradient(118deg, transparent 19%, var(--gem-light) 22%, transparent 26%),
+    linear-gradient(118deg, transparent 19%, rgba(191, 245, 212, 0.42) 22%, transparent 26%),
     radial-gradient(28px 5px at 26% 2%, rgba(255,255,255,0.72), transparent 70%),
     radial-gradient(20px 4px at 74% 3%, rgba(191,245,212,0.45), transparent 70%),
     radial-gradient(70% 46% at 28% 14%, hsl(var(--emerald) / 0.26), transparent 72%);
@@ -1549,7 +1590,6 @@ html[data-sky="twilight"] .onyx-yy-phrase .big {
   overflow: visible;
 }
 .onyx-yy-wrap .onyx-yy-gem { pointer-events: auto; }
-.onyx-yy-wrap .onyx-yy-dot,
 .onyx-yy-wrap .onyx-yy-phrase-btn,
 .onyx-yy-wrap .onyx-yy-bow { pointer-events: auto; }
 .onyx-yy-orb {
@@ -1762,23 +1802,6 @@ html[data-sky="twilight"] .onyx-yy-phrase .big {
   display: block;
   margin: 0;
 }
-.onyx-yy-dot {
-  position: absolute;
-  left: 50%;
-  width: 18%;
-  height: 18%;
-  transform: translate(-50%, -50%);
-  z-index: 13;
-  padding: 0;
-  margin: 0;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  cursor: pointer;
-  pointer-events: auto;
-}
-.onyx-yy-dot.yin { top: 26%; }
-.onyx-yy-dot.yang { top: 74%; }
 .onyx-yy-stage .onyx-yy-phrase {
   z-index: 12;
   pointer-events: none;
@@ -1824,7 +1847,6 @@ html[data-sky="twilight"] .onyx-yy-phrase .big {
   .onyx-yy-wrap { --yy-size: clamp(132px, 38vmin, 180px); }
 }
 .onyx-yy-home:has(.onyx-yy-gem.spinning) .onyx-yy-phrase,
-.onyx-yy-home:has(.onyx-yy-gem.spinning) .onyx-yy-dot,
 .onyx-yy-home:has(.onyx-yy-gem.spinning) .onyx-yy-arrows,
 .onyx-yy-home:has(.onyx-yy-gem.spinning) .onyx-yy-bows,
 .onyx-yy-home:has(.onyx-yy-gem.spinning) .onyx-compass-rose {
@@ -2049,11 +2071,7 @@ html[data-sky="twilight"] .onyx-yy-phrase .big {
   overflow: hidden;
   filter:
     drop-shadow(0 22px 26px rgba(0, 0, 0, 0.62))
-    drop-shadow(-5px -7px 12px rgba(220, 211, 255, 0.15));
-  box-shadow:
-    inset -18px -24px 38px rgba(0, 0, 0, 0.62),
-    inset 14px 12px 24px rgba(255, 255, 255, 0.26),
-    0 0 0 1px rgba(227, 220, 255, 0.16);
+    drop-shadow(0 0 14px rgba(255, 140, 50, 0.34));
 }
 .onyx-yy-contact-shadow {
   transform: translate(var(--yy-sh-x, 0), var(--yy-sh-y, 2px));
@@ -5218,66 +5236,75 @@ html[data-sky="twilight"] .onyx-overlay-close {
 @keyframes onyx-sheet-rise { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* ── Pronaos: first-run welcome ───────────────────────────────────────────── */
+/* The home stays lit: a ring of light rests on the real thing being named, with only a
+   breath of shade around it, and the words sit in the open space under the compass. */
 .onyx-pronaos {
-  position: fixed; inset: 0; z-index: 95;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  padding: 24px; text-align: center; cursor: pointer;
-  background: radial-gradient(70% 55% at 50% 45%, rgba(10, 8, 22, 0.72), rgba(0, 0, 0, 0.9));
+  position: fixed; inset: 0; z-index: 95; overflow: hidden;
+  text-align: center; cursor: pointer;
   animation: onyx-sheet-fade 420ms ease-out;
 }
+.onyx-pronaos-ring {
+  position: absolute; left: 0; top: 0; pointer-events: none;
+  border-radius: 18px;
+  border: 1.5px solid rgba(255, 214, 150, 0.95);
+  box-shadow:
+    0 0 0 200vmax rgba(4, 3, 10, 0.30),
+    0 0 22px rgba(255, 190, 110, 0.55),
+    inset 0 0 18px rgba(255, 200, 130, 0.22);
+  transition:
+    transform 620ms cubic-bezier(0.22, 0.8, 0.26, 1),
+    width 620ms cubic-bezier(0.22, 0.8, 0.26, 1),
+    height 620ms cubic-bezier(0.22, 0.8, 0.26, 1),
+    border-radius 620ms ease;
+}
+.onyx-pronaos-ring.is-round { border-radius: 50%; }
 .onyx-pronaos-skip {
-  position: absolute; top: max(18px, env(safe-area-inset-top, 0px)); right: 18px;
-  background: none; border: 0.5px solid var(--onyx-edge); border-radius: 16px;
-  padding: 6px 14px; color: var(--onyx-ink-soft); font-family: inherit; font-size: var(--type-caption);
+  min-height: 44px; margin-top: 2px; pointer-events: auto;
+  background: rgba(6, 5, 14, 0.55); border: 0.5px solid var(--onyx-edge); border-radius: 22px;
+  padding: 6px 22px; color: var(--onyx-ink-bright); font-family: inherit; font-size: var(--type-caption);
   letter-spacing: 0.1em; cursor: pointer;
 }
-.onyx-pronaos-beat {
-  display: flex; flex-direction: column; align-items: center; gap: 14px;
-  max-width: 340px; animation: onyx-sheet-rise 520ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-.onyx-pronaos-inscription {
-  margin: 0; font-family: var(--font-voice); font-size: var(--type-display); letter-spacing: 0.22em;
-  color: #efe6cf; text-shadow: 0 0 18px rgba(233, 214, 168, 0.35), var(--word-outline);
+.onyx-pronaos-caption {
+  position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 54px 28px max(26px, calc(env(safe-area-inset-bottom, 0px) + 14px));
+  background: linear-gradient(0deg, rgba(4, 3, 10, 0.72) 0%, rgba(4, 3, 10, 0.52) 60%, transparent 100%);
 }
 .onyx-pronaos-line {
-  margin: 0; font-family: var(--font-voice); font-size: var(--type-title); line-height: 1.35;
+  margin: 0; max-width: 22ch; font-family: var(--font-voice); font-size: var(--type-title); line-height: 1.3;
   color: var(--onyx-ink-bright); text-shadow: var(--word-outline);
 }
-.onyx-pronaos-sub { margin: 0; font-size: var(--type-small); line-height: 1.5; color: var(--onyx-ink-soft); opacity: 0.86; }
-.onyx-pronaos-hint { margin: 0; font-size: var(--type-caption); color: var(--onyx-ink-quiet); opacity: 0.7; }
+.onyx-pronaos-sub {
+  margin: 0; max-width: 36ch; font-size: var(--type-small); line-height: 1.5;
+  color: var(--onyx-ink-bright); text-shadow: var(--word-outline);
+}
 .onyx-pronaos-step {
-  position: absolute; bottom: max(26px, env(safe-area-inset-bottom, 0px)); margin: 0;
-  font-size: var(--type-caption); letter-spacing: 0.24em; color: var(--onyx-ink-quiet); opacity: 0.6;
-}
-.onyx-pronaos-cross { position: relative; width: min(300px, 88vw); height: 190px; }
-.onyx-pronaos-arm {
-  position: absolute; font-size: var(--type-caption); letter-spacing: 0.24em; text-transform: uppercase;
-  color: var(--onyx-ink-quiet); opacity: 0.35; transition: opacity 420ms ease, text-shadow 420ms ease;
-}
-.onyx-pronaos-arm.is-lit { opacity: 1; text-shadow: 0 0 14px rgba(160, 140, 255, 0.9), var(--word-outline); }
-.onyx-pronaos-arm.is-up { top: 0; left: 50%; transform: translateX(-50%); }
-.onyx-pronaos-arm.is-down { bottom: 0; left: 50%; transform: translateX(-50%); }
-.onyx-pronaos-arm.is-left { left: 0; top: 50%; transform: translateY(-50%); }
-.onyx-pronaos-arm.is-right { right: 0; top: 50%; transform: translateY(-50%); }
-.onyx-pronaos-gem {
-  position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 50% 25%, #0b0a12 0 12%, transparent 13%),
-    radial-gradient(circle at 50% 75%, #f2eefc 0 12%, transparent 13%),
-    linear-gradient(90deg, #f2eefc 50%, #0b0a12 50%);
-  box-shadow: 0 0 22px rgba(140, 124, 255, 0.45);
-  animation: onyx-pronaos-breathe 3.2s ease-in-out infinite;
-}
-.onyx-pronaos-gem.is-solo { position: relative; left: auto; top: auto; margin: 0 0 6px; width: 64px; height: 64px; }
-@keyframes onyx-pronaos-breathe {
-  0%, 100% { box-shadow: 0 0 16px rgba(140, 124, 255, 0.35); }
-  50% { box-shadow: 0 0 34px rgba(140, 124, 255, 0.75); }
+  margin: 6px 0 0; font-size: var(--type-caption); letter-spacing: 0.18em; color: var(--onyx-ink-soft);
 }
 @media (prefers-reduced-motion: reduce) {
-  .onyx-pronaos, .onyx-pronaos-beat, .onyx-compass-sheet-wrap, .onyx-treasury-wrap,
-  .onyx-compass-sheet, .onyx-treasury-sheet, .onyx-pronaos-gem { animation: none; }
+  .onyx-pronaos, .onyx-compass-sheet-wrap, .onyx-treasury-wrap,
+  .onyx-compass-sheet, .onyx-treasury-sheet { animation: none; }
+  .onyx-pronaos-ring { transition: none; }
 }
+/* The door being named lights its own word. */
+html[data-tour-door] .onyx-yy-dirs button { opacity: 0.25; }
+html[data-tour-door="up"] .onyx-yy-dirs .d-up,
+html[data-tour-door="right"] .onyx-yy-dirs .d-right,
+html[data-tour-door="down"] .onyx-yy-dirs .d-down,
+html[data-tour-door="left"] .onyx-yy-dirs .d-left,
+html[data-tour-door="all"] .onyx-yy-dirs button {
+  opacity: 1; color: #ffe6bf; text-shadow: 0 0 12px rgba(255, 180, 90, 0.8), var(--word-outline);
+}
+/* Home share: small, out of the compass's way. */
+.onyx-home-share {
+  position: absolute; right: 18px; bottom: max(20px, calc(env(safe-area-inset-bottom, 0px) + 10px)); z-index: 40;
+  width: 40px; height: 40px; padding: 0; border-radius: 50%; display: grid; place-items: center;
+  border: 0.5px solid var(--onyx-edge); background: rgba(6, 5, 14, 0.42);
+  color: var(--onyx-ink-soft); cursor: pointer;
+  transition: color var(--onyx-lift), border-color var(--onyx-lift);
+}
+.onyx-home-share:hover, .onyx-home-share:focus-visible { color: var(--onyx-ink-bright); border-color: var(--onyx-edge-bright); outline: none; }
+.onyx-home-share.done { color: #6fe3a4; border-color: #6fe3a4; }
 
 /* ── Aether orrery: the sky seen from outside ───────────────────── */
 .onyx-orr {
@@ -5720,6 +5747,7 @@ html[data-sky="twilight"] .onyx-overlay-close {
 }
 @media (prefers-reduced-motion: reduce) {
   .onyx-pilgrim { animation: none; }
+  .onyx-pilgrim-sheen { display: none; }
   .onyx-pilgrim.onyx-pilgrim-out { animation: none; opacity: 0; }
   .onyx-pilgrim .pm-word { transition: none; }
 }
