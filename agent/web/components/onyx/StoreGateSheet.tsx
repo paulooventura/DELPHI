@@ -11,13 +11,14 @@ import {
   type PreviewId,
   type StoreGateState,
 } from "../../lib/store/storeGate";
+import { isNativeShell } from "../../lib/native/shell";
 import { buyTemple, restoreTemple, templePrice, type PurchaseResult } from "../../lib/native/purchase";
 
 /** What to say when the store did not unlock it. A cancel needs no words. */
 const PURCHASE_NOTES: Partial<Record<PurchaseResult, string>> = {
   pending: "Your payment is waiting for approval. The temple opens once the store confirms it.",
   none: "No earlier purchase was found on this store account.",
-  unavailable: "The unlock is sold in the Pneuma Mundi app for iPhone and Android.",
+  unavailable: "Payment isn't open yet. Please try again soon.",
   failed: "The store could not finish that. Try again in a moment.",
 };
 
@@ -53,11 +54,26 @@ const PREVIEWS: Record<PreviewId, { title: string; then: string; now: string; ar
     now: "They open with the full temple.",
     art: "/studies-atmosphere.jpg",
   },
+  heliodrome: {
+    title: "The Heliodrome, the great clock.",
+    then: "Every calendar people have kept turns here as one wheel. Spin it through the ages, stop on a ring, and see what this moment is called in each.",
+    now: "The Heliodrome opens with the full temple.",
+    art: "/aether-sky-splash-g.jpg",
+  },
+  mouseion: {
+    title: "The Mouseion, the house of studies.",
+    then: "Short studies on the oracle at Delphi, the stars and the measures of time, to read at your own pace.",
+    now: "The Mouseion opens with the full temple.",
+    art: "/studies-atmosphere.jpg",
+  },
 };
+
+/** Rooms whose preview the Pythia has recorded. The others are read in silence, not by the device's voice. */
+const VOICED: readonly PreviewId[] = ["aether", "psyche", "cast", "instruments"];
 
 /**
  * A locked room in the demo: a short narrated preview of what it holds, then one clear choice,
- * Unlock or Not now. The Heliodrome, the Studies and Agon stay open.
+ * Unlock or Not now. Agon stays open to everyone.
  */
 export function StoreGateSheet({
   state,
@@ -75,6 +91,7 @@ export function StoreGateSheet({
   const [timing, setTiming] = useState<GuideWordTiming | null>(null);
   const [progress, setProgress] = useState<GuideProgress | null>(null);
   const [price, setPrice] = useState<string>(STORE_GATE.priceLabel);
+  const inApp = isNativeShell();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
@@ -100,14 +117,14 @@ export function StoreGateSheet({
 
   useEffect(() => {
     let alive = true;
-    void loadWordTiming(lineId).then(t => {
+    if (VOICED.includes(preview)) void loadWordTiming(lineId).then(t => {
       if (alive) setTiming(t);
     });
     const off = subscribeGuideVoice(v =>
       setProgress(v.playing && v.id === lineId ? { elapsed: v.elapsed, duration: v.duration } : null),
     );
     const t = window.setTimeout(() => {
-      if (guideVoiceEnabled()) void speakGuideLine(lineId, `${p.title} ${p.then} ${p.now}`);
+      if (VOICED.includes(preview) && guideVoiceEnabled()) void speakGuideLine(lineId, `${p.title} ${p.then} ${p.now}`);
     }, 350);
     return () => {
       alive = false;
@@ -115,7 +132,7 @@ export function StoreGateSheet({
       off();
       stopGuideVoice();
     };
-  }, [lineId, p.title, p.then, p.now]);
+  }, [lineId, preview, p.title, p.then, p.now]);
 
   return (
     <PmDialog title="A glimpse inside" size="m" onClose={onClose} closeLabel="Not now">
@@ -143,10 +160,17 @@ export function StoreGateSheet({
           Unlock the whole temple
           <span>{busy ? "Asking the store…" : `${price}, once · no subscription`}</span>
         </button>
-        <button type="button" className="pm-row" disabled={busy} onClick={() => void ask(restoreTemple)}>
-          Restore purchase
-          <span>Already unlocked it on this store account</span>
-        </button>
+        {inApp ? (
+          <button type="button" className="pm-row" disabled={busy} onClick={() => void ask(restoreTemple)}>
+            Restore purchase
+            <span>Already unlocked it on this store account</span>
+          </button>
+        ) : (
+          <a className="pm-row" href="mailto:contact@pauloventura.org?subject=Pneuma%20Mundi%20unlock">
+            Already paid?
+            <span>Open the link you saved after paying, or write to us with your receipt</span>
+          </a>
+        )}
         {state.trialAvailable ? (
           <button
             type="button"
@@ -162,7 +186,7 @@ export function StoreGateSheet({
         ) : null}
         <button type="button" className="pm-row" onClick={onClose}>
           Not now
-          <span>The Heliodrome, the Studies and Agon stay open</span>
+          <span>Agon stays free and open</span>
         </button>
       </div>
     </PmDialog>

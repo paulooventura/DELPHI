@@ -1,6 +1,10 @@
 /**
- * Store gate: the demo opens Agon, the Heliodrome and the Studies; everything else unlocks
- * with one purchase.
+ * Store gate: Agon is free for everyone; every other room of the temple unlocks with one purchase,
+ * in the apps and on the website.
+ *
+ * Paulo, 2026-12-22 (voice): "the Agon part is free and always accessible, regardless... all the
+ * other parts have to be locked." This replaces the 2 December list below (Heliodrome and Studies
+ * were open). The website is charged the same, through Stripe.
  *
  * Paulo, 2026-12-02 (inbox M583e535f): "Let's have the demo only give access to the agon,
  * heliodrome, and studies. They don't get the divinations, or aether, psyche... if they
@@ -10,7 +14,8 @@
  *
  * Paulo, 2026-12-11: the unlock shown here is US$2.29. The 2 December US$9.99 label
  * is retired. OFF until the product exists in both stores: build the phone bundle with
- * NEXT_PUBLIC_STORE_GATE=1 to turn it on there (the website stays open). QA:
+ * NEXT_PUBLIC_STORE_GATE=1 to turn it on there. The website uses the same switch on Vercel; turn it on
+ * only with STRIPE_SECRET_KEY set, or people are locked out with no way to pay. QA:
  * `?gate=1` or localStorage pm-store-gate=on turns it on in one browser. The native
  * purchase (lib/native/purchase.ts) calls `grantPurchase()`; nothing here takes payment.
  * The trial mechanics remain (trialDays > 0 offers a free window) but the chosen
@@ -22,17 +27,19 @@ export const STORE_GATE = {
   trialDays: 0,
   /** Display price; the App Store sets the real one per region. Paulo, 2026-12-11. */
   priceLabel: "US$2.29",
-  /** Open in the demo. "studies" is the Mouseion door (/studies). */
-  demoModes: ["home", "rings", "studies", "tools", "about"] as readonly string[],
+  /** Always open: the Omphalos (so the doors can be seen), the Treasury's list, and About. */
+  demoModes: ["home", "tools", "about"] as readonly string[],
 } as const;
 
 /** Which narrated preview a locked room plays (`/voice/preview-<id>-pythia.m4a`). */
-export type PreviewId = "aether" | "psyche" | "cast" | "instruments";
+export type PreviewId = "aether" | "psyche" | "cast" | "instruments" | "heliodrome" | "mouseion";
 
 export function previewFor(mode: string): PreviewId {
   if (mode === "sky") return "aether";
   if (mode === "you") return "psyche";
   if (mode === "cast") return "cast";
+  if (mode === "rings") return "heliodrome";
+  if (mode === "studies") return "mouseion";
   return "instruments";
 }
 

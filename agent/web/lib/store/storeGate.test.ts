@@ -11,17 +11,17 @@ beforeEach(() => {
   };
 });
 
-describe("store gate (demo: Agon, Heliodrome, Studies)", () => {
+describe("store gate (Agon free, the temple locked)", () => {
   it("is off by default, so every room opens", () => {
     expect(STORE_GATE.enabled).toBe(false);
     expect(STORE_GATE.priceLabel).toBe("US$2.29");
     expect(chamberOpen("sky", storeGateState(0, ""))).toBe(true);
   });
 
-  it("the demo opens the Heliodrome, the Studies and the Omphalos only", () => {
+  it("only the Omphalos, the Treasury list and About stay open", () => {
     const s = storeGateState(0, "?gate=1");
-    for (const open of ["home", "rings", "studies", "about"]) expect(chamberOpen(open, s)).toBe(true);
-    for (const locked of ["sky", "you", "cast", "atlas", "senses", "decompose"]) {
+    for (const open of ["home", "tools", "about"]) expect(chamberOpen(open, s)).toBe(true);
+    for (const locked of ["sky", "rings", "studies", "you", "cast", "atlas", "senses", "decompose", "oracle"]) {
       expect(chamberOpen(locked, s)).toBe(false);
     }
     expect(s.trialAvailable).toBe(false);
@@ -31,6 +31,8 @@ describe("store gate (demo: Agon, Heliodrome, Studies)", () => {
     expect(previewFor("sky")).toBe("aether");
     expect(previewFor("you")).toBe("psyche");
     expect(previewFor("cast")).toBe("cast");
+    expect(previewFor("rings")).toBe("heliodrome");
+    expect(previewFor("studies")).toBe("mouseion");
     expect(previewFor("atlas")).toBe("instruments");
   });
 

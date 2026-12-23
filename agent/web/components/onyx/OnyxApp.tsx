@@ -59,6 +59,7 @@ import { OnyxStarfield } from "./OnyxStarfield";
 import { DeviceAccessGate } from "./DeviceAccessGate";
 import { TreasurySheet, type TreasuryPick } from "./TreasurySheet";
 import { StoreGateSheet } from "./StoreGateSheet";
+import { WebUnlock } from "./WebUnlock";
 import { chamberOpen, previewFor, storeGateState } from "../../lib/store/storeGate";
 import { OnyxPronaos, hasBeenWelcomed, markWelcomed } from "./OnyxPronaos";
 import { ChamberHeader, ChamberNavContext, type ChamberDoor, type ChamberNav, type CompassLit } from "./ChamberHeader";
@@ -335,6 +336,10 @@ export function OnyxApp({
   });
   /** Store gate (off unless STORE_GATE.enabled / ?gate=1): a locked chamber opens this sheet. */
   const [gateFor, setGateFor] = useState<string | null>(() => {
+    // The Mouseion is its own page; when it is locked it sends the visitor here.
+    if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("locked") === "studies") {
+      return chamberOpen("studies") ? null : "studies";
+    }
     const start = modeFromSearch();
     return chamberOpen(start) ? null : start;
   });
@@ -1018,6 +1023,7 @@ export function OnyxApp({
           onUnlocked={() => setGateFor(null)}
         />
       )}
+      <WebUnlock onUnlocked={() => setGateFor(null)} />
       {mode === "home" && homeReady && pronaosOpen && (
         <OnyxPronaos
           onDone={meet => {

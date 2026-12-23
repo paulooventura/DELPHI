@@ -1,10 +1,11 @@
 /**
  * The temple unlock: one non-consumable purchase through the App Store or Google Play.
  * The store takes the payment and keeps the record; this file only asks it and, when it
- * confirms, calls `grantPurchase()`. In a browser every call reports "unavailable".
+ * confirms, calls `grantPurchase()`. In a browser, buying goes to Stripe (lib/store/webPurchase.ts).
  */
 
 import { grantPurchase } from "../store/storeGate";
+import { startWebCheckout } from "../store/webPurchase";
 import { isNativeShell } from "./shell";
 
 /** Must match the product ID in App Store Connect and in Play Console. */
@@ -67,7 +68,8 @@ export async function templePrice(): Promise<string | null> {
 }
 
 export async function buyTemple(): Promise<PurchaseResult> {
-  if (!isNativeShell()) return "unavailable";
+  // The website sells it through Stripe. The apps must use their own store.
+  if (!isNativeShell()) return startWebCheckout();
   try {
     const { NativePurchases, PURCHASE_TYPE } = await plugin();
     const t = await NativePurchases.purchaseProduct({

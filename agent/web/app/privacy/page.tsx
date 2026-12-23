@@ -96,7 +96,15 @@ export default function PrivacyPage() {
           social security number, a W-9, or bank details.
         </li>
       </ul>
-      <p>Providers: Vercel (hosting), Supabase (database and sign-in) and Google Sheets (usage and enrollment log).</p>
+      <h2>If you buy the unlock</h2>
+      <ul>
+        <li>
+          In the apps, Apple or Google takes the payment. On the website, <b>Stripe</b> does. We never see your card
+          number. For website purchases Stripe shows us your email, name, country and the amount, so we can help with a
+          receipt or refund.
+        </li>
+      </ul>
+      <p>Providers: Vercel (hosting), Stripe (website payments), Supabase (database and sign-in) and Google Sheets (usage and enrollment log).</p>
 
       <h2>Delete it</h2>
       <ul>

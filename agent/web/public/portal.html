@@ -23,6 +23,13 @@ if((q==='studies'||p.endsWith('/studies'))&&sessionStorage.getItem('delphi-studi
 document.documentElement.classList.add('pm-intro-pending');setTimeout(function(){document.documentElement.classList.remove('pm-intro-pending');},6000);}}catch(e){}})();
 </script>
 <script>
+/* Paulo 12-22: the Mouseion belongs to the temple unlock on the website; Agon never does. Asks the server whether the lock is on. */
+window.pmTempleGate=Promise.resolve(false);window.pmTempleShut=false;
+try{if(/^https?:$/.test(location.protocol)&&localStorage.getItem('pm-purchased')!=='1'&&!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())){
+window.pmTempleGate=fetch('/api/temple/status').then(function(r){return r.ok?r.json():{};}).then(function(d){window.pmTempleShut=!!(d&&d.enabled);
+var p=location.pathname.replace(/\/+$/,'');if(window.pmTempleShut&&(p.endsWith('/studies')||new URLSearchParams(location.search).get('screen')==='studies'))location.replace('/?locked=studies');return window.pmTempleShut;}).catch(function(){return false;});}}catch(e){}
+</script>
+<script>
 /* Agon direct link (/agon): film, short title card, then the lobby. No pilgrimage, no gate, no way into the rest of the app. */
 try{if(/\/agon$/.test(location.pathname.replace(/\/+$/,''))||new URLSearchParams(location.search).get('screen')==='agon')document.documentElement.classList.add('agon-solo','agon-splashing');setTimeout(function(){document.documentElement.classList.remove('agon-splashing');},20000);}catch(e){}
 </script>
@@ -1478,7 +1485,7 @@ function clearOverlays(){window.pmModalGuard=null;const g=document.getElementByI
 let _pmPending=0,_pmQueuedModal=false;
 function pmState(){const s=history.state;return s&&s.pm===1?s:null;}
 function pmPush(extra){const s=pmState()||{pm:1,d:0,screen:'portal',path:null,modal:0};history.pushState(Object.assign({},s,{d:s.d+1,modal:0},extra),'');}
-function go(name,dir,fromHistory){clearOverlays();if(!fromHistory)pmPush({screen:name,path:null});portal.style.opacity='0';portal.style.pointerEvents='none';
+function go(name,dir,fromHistory){if(name==='studies'&&window.pmTempleShut){location.href='/?locked=studies';return;}clearOverlays();if(!fromHistory)pmPush({screen:name,path:null});portal.style.opacity='0';portal.style.pointerEvents='none';
   const s=document.getElementById('screen-'+name);document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active','from-left','from-right','from-up','from-down','from-center'));
   s.classList.add('active','from-'+dir);if(name==='studies'){if(typeof ensureStudies==='function')ensureStudies();if(typeof pinStudiesDeck==='function')requestAnimationFrame(pinStudiesDeck);maybePlayStudiesIntro();}if(name==='tonal'&&typeof ensureTonal==='function')ensureTonal();window.scrollTo(0,0);}
 function home(fromHistory){const s=pmState();if(location.protocol!=='file:'&&hostedDeepLink()){let fromApp=false;try{fromApp=!!document.referrer&&new URL(document.referrer).origin===location.origin;}catch(e){}if(fromApp&&s){history.go(-(s.d+1));return;}location.href='/';return;}if(!fromHistory&&s&&s.d>0){history.go(-s.d);return;}clearOverlays();document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));portal.style.opacity='1';portal.style.pointerEvents='auto';portal.className='';}

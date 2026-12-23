@@ -8,9 +8,11 @@ const store = vi.hoisted(() => ({
   getProduct: vi.fn(),
   addListener: vi.fn(),
   grant: vi.fn(),
+  web: vi.fn(),
 }));
 vi.mock("./shell", () => ({ isNativeShell: () => store.native }));
 vi.mock("../store/storeGate", () => ({ grantPurchase: store.grant }));
+vi.mock("../store/webPurchase", () => ({ startWebCheckout: store.web }));
 vi.mock("@capgo/native-purchases", () => ({ NativePurchases: store, PURCHASE_TYPE: { INAPP: "inapp" } }));
 
 import { TEMPLE_PRODUCT_ID, buyTemple, restoreTemple, watchTemplePurchase } from "./purchase";
@@ -24,9 +26,11 @@ beforeEach(() => {
 });
 
 describe("temple purchase", () => {
-  it("does nothing in a browser", async () => {
+  it("sends a browser to the web checkout, never to the app store", async () => {
     store.native = false;
+    store.web.mockResolvedValue("unavailable");
     expect(await buyTemple()).toBe("unavailable");
+    expect(store.web).toHaveBeenCalledTimes(1);
     expect(store.purchaseProduct).not.toHaveBeenCalled();
   });
 
