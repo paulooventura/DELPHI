@@ -11,6 +11,11 @@ on:
       - agent/web/android/**
       - agent/web/capacitor.config.ts
       - agent/web/scripts/build-ios.mjs
+      - agent/web/package-lock.json
+      - agent/web/app/**
+      - agent/web/components/**
+      - agent/web/lib/**
+      - agent/web/public/**
       - .github/workflows/android-build.yml
 
 concurrency:
