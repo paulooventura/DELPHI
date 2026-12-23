@@ -40,10 +40,7 @@ function MiniCompass({ lit }: { lit: CompassLit }) {
       <path d="M27.5 15 L22.5 15" stroke={arm("right")} strokeWidth={lit === "right" ? 1.6 : 0.8} strokeLinecap="round" />
       <path d="M15 27.5 L15 22.5" stroke={arm("down")} strokeWidth={lit === "down" ? 1.6 : 0.8} strokeLinecap="round" />
       <path d="M2.5 15 L7.5 15" stroke={arm("left")} strokeWidth={lit === "left" ? 1.6 : 0.8} strokeLinecap="round" />
-      <circle cx="15" cy="15" r="6.2" fill="#f2eefc" stroke="var(--onyx-edge-bright)" strokeWidth="0.5" />
-      <path d="M15 8.8 A6.2 6.2 0 0 1 15 21.2 A3.1 3.1 0 0 1 15 15 A3.1 3.1 0 0 0 15 8.8 Z" fill="#0b0a12" />
-      <circle cx="15" cy="11.9" r="0.9" fill="#0b0a12" />
-      <circle cx="15" cy="18.1" r="0.9" fill="#f2eefc" />
+      <image href="/omphalos-opal-a.webp" x="8.8" y="8.8" width="12.4" height="12.4" style={{ clipPath: "circle(50%)" }} />
       {lit === "centre" && <circle cx="15" cy="15" r="8.4" stroke="var(--onyx-ink-bright)" strokeWidth="0.9" />}
     </svg>
   );

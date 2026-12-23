@@ -577,11 +577,13 @@ export default function Home() {
         (toggles.location && (signals?.lat == null || signals?.lon == null)) ||
         (toggles.network && !signals?.network) ||
         (toggles.emf && signals?.emfUt == null);
-      if (needsCapture) void captureSensors();
+      // Never during the opening, and never before the closing tap has asked: this minute tick used to
+      // raise the phone's location question in the middle of the guide (Paulo, Dec 22 2026, step 3).
+      if (needsCapture && !openingOn && hasAccessThisSession()) void captureSensors();
       void loadCycles(signals?.lat ?? undefined, signals?.lon ?? undefined);
     }, 60000);
     return () => clearInterval(id);
-  }, [signals?.lat, signals?.lon, signals?.network, signals?.emfUt, toggles, loadCycles]);
+  }, [signals?.lat, signals?.lon, signals?.network, signals?.emfUt, toggles, loadCycles, openingOn]);
 
   // Live EMF stream — keeps the gauge and clock hub honest while the toggle is on.
   useEffect(() => {

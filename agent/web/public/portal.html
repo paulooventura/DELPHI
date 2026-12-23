@@ -37,19 +37,19 @@ try{if(/\/agon$/.test(location.pathname.replace(/\/+$/,''))||new URLSearchParams
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Pneuma Mundi</title>
 <meta name="description" content="Know Thyself">
-<link rel="icon" href="/favicon.ico?v=2026-12-22b" sizes="48x48">
-<link rel="icon" href="/favicon-32.png?v=2026-12-22b" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2026-12-22b">
+<link rel="icon" href="/favicon.ico?v=2026-12-22c" sizes="48x48">
+<link rel="icon" href="/favicon-32.png?v=2026-12-22c" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2026-12-22c">
 <link rel="manifest" href="/manifest.webmanifest?v=2026-09-30a">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Paulo Ventura · Pneuma Mundi">
 <meta property="og:title" content="Pneuma Mundi">
 <meta property="og:description" content="Know Thyself">
-<meta property="og:image" content="https://delphi.pauloventura.org/og-image.png?v=2026-12-22b">
+<meta property="og:image" content="https://delphi.pauloventura.org/og-image.png?v=2026-12-22c">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://delphi.pauloventura.org/og-image.png?v=2026-12-22b">
+<meta name="twitter:image" content="https://delphi.pauloventura.org/og-image.png?v=2026-12-22c">
 <style>
   :root{--void:#000000;--ink:#050506;--card:#0c0c12;--card2:#12121a;--line:rgba(140,124,255,0.16);--lsoft:rgba(140,124,255,0.1);
     --fog:#ffffff;--fogd:#ffffff;--paper:#ffffff;--green:#4fd1a1;--yellow:#f5c451;--red:#ff5b5b;--cool:#8a7bff;--violet:#a99cff;--node:#a99cff;--amber:#c4b8ff;
@@ -960,7 +960,7 @@ try{if(/\/agon$/.test(location.pathname.replace(/\/+$/,''))||new URLSearchParams
   /* ===== fork: choose your path ===== */
   .tfork{max-width:900px;margin:0 auto;padding:48px 20px 10px;text-align:center}
   .forkcards{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:34px auto 18px;max-width:720px}
-  /* The enrollment wheel: the ember omphalos from above, its net opened into five petals.
+  /* The enrollment wheel: the opal omphalos from above, its net opened into five petals.
      Swipe it round, tap a petal to step in. */
   .agwheel{position:relative;width:min(100%,430px);border-radius:50%!important;aspect-ratio:1;margin:18px auto 6px;touch-action:none;cursor:grab;
     -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -969,14 +969,17 @@ try{if(/\/agon$/.test(location.pathname.replace(/\/+$/,''))||new URLSearchParams
   .agw-back,.agw-rotor,.agw-hub{position:absolute;inset:0;pointer-events:none}
   .agw-rotor{will-change:transform}
   .agw-rotor>svg,.agw-back>svg{width:100%;height:100%}
-  .agw-petal{fill:url(#agwEmber);stroke:#e9a55a;stroke-width:.9;stroke-linejoin:round;transition:fill .3s}
-  .agw-petal.on{fill:url(#agwEmberLit)}
-  .agw-net{fill:none;stroke:#ffcf8c;stroke-width:.35;opacity:.32}
+  .agw-petal{fill:url(#agwDeep);stroke:#f0cd96;stroke-width:.9;stroke-linejoin:round;transition:fill .3s}
+  .agw-petal.on{fill:url(#agwLit)}
+  .agw-opal{position:absolute;inset:6%;border-radius:50%;overflow:hidden;background:#1a1236}
+  .agw-opal img{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .agw-net{fill:none;stroke:#fff3dc;stroke-width:.35;opacity:.30}
   .agwheel .agseat{position:absolute;width:26%;height:22%;margin:-11% 0 0 -13%;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
-    background:none!important;box-shadow:none!important;clip-path:none;border:0;pointer-events:none;cursor:inherit;font:inherit;font-weight:650;font-size:clamp(13px,3.7vw,16px);letter-spacing:.03em;line-height:1.1;transform:none;filter:none}
+    background:radial-gradient(closest-side,rgba(8,5,22,.62),rgba(8,5,22,.34) 62%,transparent)!important;box-shadow:none!important;clip-path:none;border:0;pointer-events:none;cursor:inherit;font:inherit;font-weight:650;font-size:clamp(13px,3.7vw,16px);letter-spacing:.03em;line-height:1.1;transform:none;filter:none}
   .agwheel .agseat svg{width:clamp(22px,6.4vw,28px);height:clamp(22px,6.4vw,28px);stroke:#fff0d6;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
   .agwheel .agseat:focus-visible{outline:2px solid #fff0d6;outline-offset:2px;border-radius:14px!important}
-  .agw-hub{inset:32.5%;border-radius:50%;background:url(/omphalos-gem.webp) center/cover;box-shadow:0 0 0 1.5px rgba(255,207,140,.85),0 0 34px rgba(255,140,50,.5),inset 0 0 18px rgba(20,4,0,.5)}
+  .agw-hub{inset:32.5%;border-radius:50%;overflow:hidden;box-shadow:0 0 0 1.5px rgba(255,225,180,.9),0 0 34px rgba(170,140,255,.6)}
+  .agw-hub img{position:absolute;inset:0;width:100%;height:100%;display:block}
   .agwheel .agw-top{position:absolute;left:35%;top:7.5%;width:30%;height:22%;pointer-events:none}
   .agwinfo{min-height:118px;max-width:430px;margin:0 auto 14px;padding:0 10px}
   .agwinfo p{margin:0 auto 12px;max-width:36ch;font-size:var(--type-small);line-height:1.5}
@@ -1511,8 +1514,7 @@ const PM_DOORS=[['home','Omphalos','Home · the centre'],['sky','Aether','The sk
 function pmCompassSvg(lit){const c=w=>lit===w?'#fff':'rgba(255,255,255,.38)',s=w=>lit===w?1.6:0.8;return '<svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true">'+
   '<path d="M15 2.5L15 7.5" stroke="'+c('up')+'" stroke-width="'+s('up')+'" stroke-linecap="round"/><path d="M27.5 15L22.5 15" stroke="'+c('right')+'" stroke-width="'+s('right')+'" stroke-linecap="round"/>'+
   '<path d="M15 27.5L15 22.5" stroke="'+c('down')+'" stroke-width="'+s('down')+'" stroke-linecap="round"/><path d="M2.5 15L7.5 15" stroke="'+c('left')+'" stroke-width="'+s('left')+'" stroke-linecap="round"/>'+
-  '<circle cx="15" cy="15" r="6.2" fill="#b9581a" stroke="#ffcf8c" stroke-width=".6"/><path d="M15 8.800Q17.600 12 15 15Q12.400 18 15 21.200M8.800 15Q12 12.400 15 15Q18 17.600 21.200 15M10.600 10.600Q14.300 11 15 15Q15.700 19 19.400 19.400M19.400 10.600Q19 14.300 15 15Q11 15.700 10.600 19.400" fill="none" stroke="#4d1b0a" stroke-width=".7"/>'+
-  '<circle cx="15" cy="15" r="1.4" fill="#ffe9c8"/>'+(lit==='centre'?'<circle cx="15" cy="15" r="8.4" stroke="#fff" stroke-width=".9"/>':'')+'</svg>';}
+  '<image href="/omphalos-opal-a.webp" x="8.8" y="8.8" width="12.4" height="12.4" style="clip-path:circle(50%)"/>'+(lit==='centre'?'<circle cx="15" cy="15" r="8.4" stroke="#fff" stroke-width=".9"/>':'')+'</svg>';}
 function pmSoundOn(){if(window.pmClockSoundOn)return window.pmClockSoundOn();try{return localStorage.getItem('delphi-clock-sfx')!=='0';}catch(e){return true;}}
 function pmStoneSync(){const on=pmSoundOn();document.querySelectorAll('.pmstone').forEach(b=>{b.setAttribute('aria-checked',String(on));b.classList.toggle('quiet',!on);});}
 function pmCompassSheet(){modal('<div class="pmwrap"><p class="pmkick">Jump to a chamber</p><div class="pmlinks">'+PM_DOORS.map(([id,n,d])=>'<button class="pmlink" onclick="pmJump(\''+id+'\')"><span class="pmln">'+n+'</span><span class="pmld">'+d+'</span></button>').join('')+'</div><button class="pmclose" onclick="closeModal()">Close</button></div>');}
@@ -2114,15 +2116,17 @@ troot.innerHTML=`
   let knots="";SEATS.forEach((_,i)=>{const d=mid(i)-STEP/2;[[R0,1.5],[RM,2.1],[R1,2.9]].forEach(([r,q])=>{const a=pt(r,d+tw(r)).split(" ");knots+='<circle cx="'+a[0]+'" cy="'+a[1]+'" r="'+q+'" fill="url(#agwKnot)"/>';});});
   // The logo's three orbits and its three planets, where they stood at the 2026 solstice. They stay still while the wheel turns.
   const orbit=(r,d,q)=>{const a=pt(r,-d).split(" ");return '<circle cx="100" cy="100" r="'+r+'" fill="none" stroke="#e2a65c" stroke-width=".8"/><circle cx="'+a[0]+'" cy="'+a[1]+'" r="'+q+'" fill="#ffe9c8"/>';};
+  // The opal, lit from three angles (a, b, c and a again): fading round the ring turns its colours.
+  const opal=n=>["a","b","c","a"].map((k,i)=>'<img src="/'+n+'-'+k+'.webp" alt="" draggable="false" style="opacity:'+(i?0:1)+'">').join("");
   el.innerHTML='<div class="agw-back"><svg viewBox="0 0 200 200" aria-hidden="true"><defs>'+
-    '<radialGradient id="agwEmber" gradientUnits="userSpaceOnUse" cx="100" cy="100" r="90"><stop offset=".34" stop-color="#b9581a"/><stop offset=".7" stop-color="#84360f"/><stop offset="1" stop-color="#4d1b0a"/></radialGradient>'+
-    '<radialGradient id="agwEmberLit" gradientUnits="userSpaceOnUse" cx="100" cy="100" r="90"><stop offset=".34" stop-color="#d9741f"/><stop offset=".7" stop-color="#a94c14"/><stop offset="1" stop-color="#7a300e"/></radialGradient>'+
+    '<radialGradient id="agwDeep" gradientUnits="userSpaceOnUse" cx="100" cy="100" r="90"><stop offset=".34" stop-color="#120a2c" stop-opacity=".30"/><stop offset=".7" stop-color="#120a2c" stop-opacity=".46"/><stop offset="1" stop-color="#0c0620" stop-opacity=".66"/></radialGradient>'+
+    '<radialGradient id="agwLit" gradientUnits="userSpaceOnUse" cx="100" cy="100" r="90"><stop offset=".34" stop-color="#2a1a5c" stop-opacity=".02"/><stop offset="1" stop-color="#160c38" stop-opacity=".26"/></radialGradient>'+
     '<radialGradient id="agwKnot" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffe9c2"/><stop offset=".45" stop-color="#d98d3c"/><stop offset="1" stop-color="#5b2a0c"/></radialGradient>'+
-    '<radialGradient id="agwGlow"><stop offset=".5" stop-color="#ff8c32" stop-opacity=".28"/><stop offset="1" stop-color="#ff8c32" stop-opacity="0"/></radialGradient></defs>'+
-    '<circle cx="100" cy="100" r="112" fill="url(#agwGlow)"/><circle cx="100" cy="100" r="98" fill="#0b0508"/>'+orbit(91.500,250.910,1.500)+orbit(94.300,125.400,1.900)+orbit(97.100,90.010,2.200)+'</svg></div>'+
-    '<div class="agw-rotor"><svg viewBox="0 0 200 200" aria-hidden="true">'+petals+net+knots+'</svg>'+
+    '<radialGradient id="agwGlow"><stop offset=".5" stop-color="#9c82ff" stop-opacity=".34"/><stop offset="1" stop-color="#9c82ff" stop-opacity="0"/></radialGradient></defs>'+
+    '<circle cx="100" cy="100" r="112" fill="url(#agwGlow)"/><circle cx="100" cy="100" r="98" fill="#080512"/>'+orbit(91.500,250.910,1.500)+orbit(94.300,125.400,1.900)+orbit(97.100,90.010,2.200)+'</svg></div>'+
+    '<div class="agw-rotor"><div class="agw-opal">'+opal("agon-opal")+'</div><svg style="position:relative" viewBox="0 0 200 200" aria-hidden="true">'+petals+net+knots+'</svg>'+
     SEATS.map((q,i)=>'<button type="button" class="agseat" data-i="'+i+'" aria-label="'+q.name+'. '+esc(q.d)+'" style="left:'+(50+RM/2*Math.cos(rad(mid(i))))+'%;top:'+(50+RM/2*Math.sin(rad(mid(i))))+'%"><svg viewBox="0 0 24 24" aria-hidden="true">'+q.i+'</svg><span>'+q.name+'</span></button>').join("")+'</div>'+
-    '<div class="agw-hub"></div><span class="agw-top" aria-hidden="true"></span>';
+    '<div class="agw-hub">'+opal("omphalos-opal")+'</div><span class="agw-top" aria-hidden="true"></span>';
   const top=el.querySelector(".agw-top");top.addEventListener("click",e=>{e.stopPropagation();enter(focus);});
   window.agonWheelTo=name=>{const i=SEATS.findIndex(x=>x.name===name);if(i<0)return null;if(i!==focus&&i!==aim){aim=i;near(i);}return top;};
   const rotor=el.querySelector(".agw-rotor"),seats=[...el.querySelectorAll(".agseat")],paths=[...el.querySelectorAll(".agw-petal")];
@@ -2130,7 +2134,16 @@ troot.innerHTML=`
   let rot=0,focus=-1,raf=0,aim=-1;
   const mod=(a,n)=>((a%n)+n)%n;
   function tick(){try{if(!pmSoundOn())return;const c=window.Capacitor;if(c&&c.isNativePlatform&&c.isNativePlatform()&&c.nativePromise){c.nativePromise("Haptics","impact",{style:"LIGHT"}).catch(()=>{});return;}if(navigator.vibrate)navigator.vibrate(7);}catch(e){}}
+  const stones=[...el.querySelectorAll(".agw-opal,.agw-hub")].map(b=>[...b.querySelectorAll("img")]);
+  let tilt=0,shown=-9;
+  function light(){let u=rot/300+tilt;u=(u-Math.floor(u))*3;if(Math.abs(u-shown)<.012)return;shown=u;stones.forEach(im=>{for(let i=1;i<4;i++)im[i].style.opacity=Math.max(0,Math.min(1,u-i+1)).toFixed(3);});}
+  /* Tilting the phone turns the colours too. Nothing is asked here: only a phone that already said yes to motion answers. */
+  let base=null,tiltTo=0,tiltRaf=0;
+  function tiltStep(){tiltRaf=0;const d=tiltTo-tilt;if(Math.abs(d)<.002)return;tilt+=d*.14;light();tiltRaf=requestAnimationFrame(tiltStep);}
+  window.addEventListener("deviceorientation",e=>{if(still||e.beta==null||e.gamma==null)return;if(!base)base=[e.beta,e.gamma];const g=Math.max(-40,Math.min(40,e.gamma-base[1])),b=Math.max(-40,Math.min(40,e.beta-base[0]));tiltTo=g*.022+b*.016;if(!tiltRaf)tiltRaf=requestAnimationFrame(tiltStep);});
+  el.addEventListener("pointerdown",()=>{try{const D=window.DeviceOrientationEvent;if(D&&D.requestPermission&&sessionStorage.getItem("delphi-access-session-v1")==="1")D.requestPermission().catch(()=>{});}catch(e){}},{once:true});
   function paint(){
+    light();
     rotor.style.transform="rotate("+rot+"deg)";
     seats.forEach(b=>{b.style.transform="rotate("+(-rot)+"deg)";});
     const f=mod(Math.round(-rot/STEP),N);

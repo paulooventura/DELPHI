@@ -541,6 +541,7 @@ html.chorus-embed .onyx-root {
   justify-content: center;
   padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px));
   pointer-events: none;
+  transform: perspective(1100px) rotateX(calc(var(--ty, 0) * -3.2deg)) rotateY(calc(var(--tx, 0) * 4.5deg));
 }
 /* Hyperreal emerald caught inside onyx — Monika's gem spec, scoped to this one card.
    The house stays violet everywhere else; emerald is only the light in this stone. */
@@ -622,6 +623,47 @@ html.chorus-embed .onyx-root {
     inset 0 0 0 5px rgba(127, 231, 176, 0.07),
     inset 0 0 0 6px rgba(223, 255, 236, 0.12),
     inset 0 0 26px rgba(127, 231, 176, 0.12);
+}
+/* The stone's fire: bands of split light that slide and turn with the phone (--tx, --ty from
+   lib/stoneTilt.ts). Faint across the table, where the words are; strong in the cut edge. */
+.onyx-pilgrim-prism {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0.42;
+}
+.onyx-pilgrim-prism.is-cut {
+  padding: var(--bevel);
+  opacity: 0.95;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.onyx-pilgrim-prism i {
+  position: absolute;
+  inset: -60%;
+  background: repeating-linear-gradient(112deg,
+    transparent 0%,
+    rgba(64, 255, 170, 0.30) 4%,
+    rgba(70, 214, 255, 0.34) 7%,
+    rgba(150, 120, 255, 0.32) 10%,
+    rgba(255, 120, 200, 0.24) 13%,
+    rgba(255, 214, 120, 0.28) 16%,
+    rgba(130, 255, 140, 0.24) 19%,
+    transparent 24%,
+    transparent 34%);
+  transform:
+    translate3d(calc(var(--tx, 0) * 17%), calc(var(--ty, 0) * 12%), 0)
+    rotate(calc(var(--tx, 0) * 9deg + var(--ty, 0) * 5deg));
+  will-change: transform;
+}
+.onyx-pilgrim-prism.is-cut i {
+  transform:
+    translate3d(calc(var(--tx, 0) * -21%), calc(var(--ty, 0) * -15%), 0)
+    rotate(calc(24deg - var(--tx, 0) * 12deg));
 }
 /* A slow gleam crossing the table of the stone, the way a gem turns in the light. */
 .onyx-pilgrim-sheen {
@@ -2071,7 +2113,7 @@ html[data-sky="twilight"] .onyx-yy-phrase .big {
   overflow: hidden;
   filter:
     drop-shadow(0 22px 26px rgba(0, 0, 0, 0.62))
-    drop-shadow(0 0 14px rgba(255, 140, 50, 0.34));
+    drop-shadow(0 0 16px rgba(176, 150, 255, 0.42));
 }
 .onyx-yy-contact-shadow {
   transform: translate(var(--yy-sh-x, 0), var(--yy-sh-y, 2px));
@@ -5249,7 +5291,7 @@ html[data-sky="twilight"] .onyx-overlay-close {
   border: 1.5px solid rgba(255, 214, 150, 0.95);
   box-shadow:
     0 0 0 200vmax rgba(4, 3, 10, 0.30),
-    0 0 22px rgba(255, 190, 110, 0.55),
+    0 0 22px rgba(214, 190, 255, 0.55),
     inset 0 0 18px rgba(255, 200, 130, 0.22);
   transition:
     transform 620ms cubic-bezier(0.22, 0.8, 0.26, 1),

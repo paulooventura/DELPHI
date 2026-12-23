@@ -6,11 +6,20 @@ import { watchDeviceOrientation } from "../../lib/localSignals";
 import { DELPHI_BUILD } from "../../lib/buildStamp";
 
 /**
- * The omphalos seen from above: the app icon's ember stone (net woven on 8 and 13 spirals),
- * at the centre of the compass. A ball, not a flat badge: light and tilt follow pointer / gimbal.
+ * The omphalos seen from above: the app icon's opal (net woven on 8 and 13 spirals), at the centre
+ * of the compass. A ball, not a flat badge: light and tilt follow pointer / gimbal, and the opal's
+ * colours turn with them. Three renders of the same stone, lit from three angles, fade into each
+ * other in a ring (a, b, c, a), so tilting the phone runs smoothly through the whole spectrum.
  */
 
 type Light = { lx: number; ly: number };
+
+const OPAL = ["a", "b", "c", "a"] as const;
+/** How far round the ring of renders a given light sits: 0 = a, 1 = b, 2 = c, 3 = a again. */
+function opalTurn(l: Light): number {
+  const u = (l.lx - 34) * 0.021 + (l.ly - 28) * 0.015;
+  return (u - Math.floor(u)) * 3;
+}
 
 const IDLE: Light = { lx: 34, ly: 28 };
 
@@ -39,6 +48,7 @@ export function OnyxOmphalosGem({
   const specRef = useRef<SVGRadialGradientElement>(null);
   const specCircleRef = useRef<SVGCircleElement>(null);
   const rimRef = useRef<SVGCircleElement>(null);
+  const opalRefs = useRef<(SVGImageElement | null)[]>([]);
   const target = useRef<Light>({ ...IDLE });
   const current = useRef<Light>({ ...IDLE });
   const baseline = useRef<{ beta: number; gamma: number } | null>(null);
@@ -61,6 +71,10 @@ export function OnyxOmphalosGem({
     let lastGimbal = 0;
 
     const paint = (l: Light) => {
+      const turn = opalTurn(l);
+      for (let i = 1; i < OPAL.length; i += 1) {
+        opalRefs.current[i]?.setAttribute("opacity", clamp(turn - i + 1, 0, 1).toFixed(3));
+      }
       shadeRef.current?.setAttribute("cx", `${l.lx.toFixed(1)}%`);
       shadeRef.current?.setAttribute("cy", `${l.ly.toFixed(1)}%`);
       specRef.current?.setAttribute("cx", `${l.lx.toFixed(1)}%`);
@@ -84,7 +98,7 @@ export function OnyxOmphalosGem({
       svg.style.setProperty("--yy-sh-y", `${shY.toFixed(2)}px`);
       rimRef.current?.setAttribute(
         "stroke",
-        `rgba(255, ${190 + (l.lx / 100) * 30}, ${120 + (l.ly / 100) * 40}, 0.42)`,
+        `rgba(${220 + (l.lx / 100) * 30}, ${205 + (l.ly / 100) * 30}, 255, 0.42)`,
       );
     };
 
@@ -230,14 +244,21 @@ export function OnyxOmphalosGem({
       <circle cx="50" cy="51.8" r="47.2" fill="rgba(0,0,0,0.28)" />
 
       <g clipPath={`url(#${uid}-clip)`}>
-        <image
-          href={`/omphalos-gem.webp?v=${DELPHI_BUILD}`}
-          x="1"
-          y="1"
-          width="98"
-          height="98"
-          preserveAspectRatio="xMidYMid slice"
-        />
+        {OPAL.map((o, i) => (
+          <image
+            key={i}
+            ref={el => {
+              opalRefs.current[i] = el;
+            }}
+            href={`/omphalos-opal-${o}.webp?v=${DELPHI_BUILD}`}
+            x="1"
+            y="1"
+            width="98"
+            height="98"
+            opacity={i === 0 ? 1 : 0}
+            preserveAspectRatio="xMidYMid slice"
+          />
+        ))}
         <circle cx="50" cy="50" r="48" fill={`url(#${uid}-shade)`} />
         <circle cx="50" cy="50" r="48" fill={`url(#${uid}-ao)`} />
         <circle
@@ -256,7 +277,7 @@ export function OnyxOmphalosGem({
         cy="50"
         r="48.15"
         fill="none"
-        stroke="rgba(255,214,150,0.42)"
+        stroke="rgba(236,228,255,0.42)"
         strokeWidth="0.55"
       />
       <circle

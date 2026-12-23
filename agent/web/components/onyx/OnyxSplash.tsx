@@ -38,6 +38,8 @@ import {
 } from "../../lib/guideVoice";
 import { mediaArrived } from "../../lib/bundledMedia";
 import { isNativeShell } from "../../lib/native/shell";
+import { followTilt } from "../../lib/stoneTilt";
+import { requestOrientationPermission } from "../../lib/localSignals";
 
 /**
  * Boot: Historical → Pythia → stairs → the cake offering (void), then the last guide box
@@ -131,6 +133,7 @@ export function OnyxSplash({
   const endOnLoadRef = useRef(false);
   const enterArmedAt = useRef(Number.POSITIVE_INFINITY);
   const enterRef = useRef<HTMLButtonElement | null>(null);
+  const stoneRef = useRef<HTMLDivElement | null>(null);
   const [atEnd, setAtEnd] = useState(false);
   const atEndRef = useRef(false);
   const entered = useRef(false);
@@ -860,6 +863,16 @@ export function OnyxSplash({
     : `Next, your ${native ? "phone" : "browser"} will ask for location and motion, so the real sky can find you.${
         native ? "" : " Anonymous usage counts help tune Pneuma; turn them off under About."
       }`;
+  // The emerald turns with the hand. Inside the phone app motion is granted without a question, but it
+  // must be asked for in a touch; in a browser it waits for the closing tap, and a finger moves the stone.
+  useEffect(() => (stoneRef.current ? followTilt(stoneRef.current) : undefined), []);
+  useEffect(() => {
+    if (!native) return;
+    const ask = () => void requestOrientationPermission();
+    window.addEventListener("pointerup", ask, { once: true });
+    return () => window.removeEventListener("pointerup", ask);
+  }, [native]);
+
   const onCake = unlocked && clipIdx === LAST_CLIP;
   const guideStep = guideIdx != null ? PILGRIM_STEPS.find(s => s.id === CLIPS[guideIdx]?.id) : undefined;
   const guideLineId = guideStep ? `guide.0${guideStep.step}.pythia` : "";
@@ -915,7 +928,7 @@ export function OnyxSplash({
         </button>
         {atEnd && !veilOn && guideIdx == null && accessNote ? <p className="onyx-access-note">{accessNote}</p> : null}
 
-        <div className="onyx-pilgrim-live" aria-live="polite">
+        <div ref={stoneRef} className="onyx-pilgrim-live" aria-live="polite">
           {guideStep ? (
             <section
               className={`onyx-pilgrim${guideStep.id === "void" ? " onyx-pilgrim-top" : ""}${guideLeaving ? " onyx-pilgrim-out" : ""}`}
@@ -924,6 +937,8 @@ export function OnyxSplash({
               data-voice={voiceOn ? "on" : "off"}
               onPointerDown={e => e.stopPropagation()}
             >
+              <span className="onyx-pilgrim-prism" aria-hidden><i /></span>
+              <span className="onyx-pilgrim-prism is-cut" aria-hidden><i /></span>
               <span className="onyx-pilgrim-sheen" aria-hidden />
               <div className="onyx-pilgrim-body">
                 <p className="onyx-pilgrim-count">
