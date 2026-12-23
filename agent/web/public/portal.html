@@ -34,22 +34,22 @@ var p=location.pathname.replace(/\/+$/,'');if(window.pmTempleShut&&(p.endsWith('
 /* Agon direct link (/agon): film, short title card, then the lobby. No pilgrimage, no gate, no way into the rest of the app. */
 try{if(/\/agon$/.test(location.pathname.replace(/\/+$/,''))||new URLSearchParams(location.search).get('screen')==='agon')document.documentElement.classList.add('agon-solo','agon-splashing');setTimeout(function(){document.documentElement.classList.remove('agon-splashing');},20000);}catch(e){}
 </script>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Pneuma Mundi</title>
 <meta name="description" content="Know Thyself">
-<link rel="icon" href="/favicon.ico?v=2026-10-29g" sizes="48x48">
-<link rel="icon" href="/favicon-32.png?v=2026-10-29g" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2026-10-29g">
+<link rel="icon" href="/favicon.ico?v=2026-12-22b" sizes="48x48">
+<link rel="icon" href="/favicon-32.png?v=2026-12-22b" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2026-12-22b">
 <link rel="manifest" href="/manifest.webmanifest?v=2026-09-30a">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Paulo Ventura · Pneuma Mundi">
 <meta property="og:title" content="Pneuma Mundi">
 <meta property="og:description" content="Know Thyself">
-<meta property="og:image" content="https://delphi.pauloventura.org/og-image.png?v=2026-09-30a">
+<meta property="og:image" content="https://delphi.pauloventura.org/og-image.png?v=2026-12-22b">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://delphi.pauloventura.org/og-image.png?v=2026-09-30a">
+<meta name="twitter:image" content="https://delphi.pauloventura.org/og-image.png?v=2026-12-22b">
 <style>
   :root{--void:#000000;--ink:#050506;--card:#0c0c12;--card2:#12121a;--line:rgba(140,124,255,0.16);--lsoft:rgba(140,124,255,0.1);
     --fog:#ffffff;--fogd:#ffffff;--paper:#ffffff;--green:#4fd1a1;--yellow:#f5c451;--red:#ff5b5b;--cool:#8a7bff;--violet:#a99cff;--node:#a99cff;--amber:#c4b8ff;
@@ -196,12 +196,14 @@ try{if(/\/agon$/.test(location.pathname.replace(/\/+$/,''))||new URLSearchParams
       radial-gradient(1.2px 1.2px at 91% 61%, rgba(244,240,255,.5) 50%, transparent 51%),
       radial-gradient(1px 1px at 33% 91%, rgba(255,255,255,.4) 50%, transparent 51%);}
   .screen > *:not(.screen-chrome){position:relative;z-index:1}
+  /* --sat: the phone's own bar (clock, camera). Every header control starts below it. */
+  :root{--sat:env(safe-area-inset-top,0px)}
   .screen-chrome{
-    position:sticky;top:0;z-index:70;height:68px;pointer-events:none;
+    position:sticky;top:0;z-index:70;height:calc(68px + var(--sat));pointer-events:none;
     background:linear-gradient(180deg,rgba(1,5,4,.98),rgba(1,5,4,.72) 70%,transparent);
   }
   .screen-mast{
-    position:absolute;top:18px;left:0;right:0;height:32px;
+    position:absolute;top:calc(18px + var(--sat));left:0;right:0;height:32px;
     display:flex;align-items:center;justify-content:center;gap:0.55em;
     margin:0;padding:0 76px;text-align:center;
     font-size: var(--type-caption);letter-spacing:.42em;text-transform:uppercase;
@@ -223,9 +225,9 @@ try{if(/\/agon$/.test(location.pathname.replace(/\/+$/,''))||new URLSearchParams
   @keyframes fromcenter{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 
   /* back-to-portal compass button, always present on a screen */
-  .backhome{position:absolute;top:18px;left:18px;z-index:60;color:#f6f2ff;pointer-events:auto;
+  .backhome{position:absolute;top:calc(12px + var(--sat));left:14px;z-index:60;color:#f6f2ff;pointer-events:auto;
     font:inherit;font-size: var(--type-caption);font-weight:600;letter-spacing:.08em;
-    height:32px;padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;
+    height:44px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;
     width:max-content;--cut:6px;--steps:4px;--gem:272 54% 46%;
     border:0;border-radius:0;clip-path:polygon(var(--cut) 0,calc(100% - var(--cut)) 0,100% var(--cut),100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,var(--cut) 100%,0 calc(100% - var(--cut)),0 var(--cut));
     background:linear-gradient(125deg,rgba(255,255,255,.62) 0%,rgba(255,255,255,.08) 16%,transparent 34%),linear-gradient(180deg,hsl(var(--gem)/.42) 0%,transparent 36%),linear-gradient(180deg,hsl(var(--gem)/.92) 0%,hsl(var(--gem)/.38) 46%,hsl(268 28% 7%) 100%)}
@@ -233,7 +235,7 @@ try{if(/\/agon$/.test(location.pathname.replace(/\/+$/,''))||new URLSearchParams
   /* header right: mini compass + stone switch (same as the app's ChamberHeader) */
   .screen-mast{padding:0 116px}
   @media (max-width:420px){.screen-mast-sub{display:none}}
-  .pmhead-right{position:absolute;top:17px;right:14px;z-index:60;display:flex;align-items:center;gap:8px;pointer-events:auto}
+  .pmhead-right{position:absolute;top:calc(17px + var(--sat));right:14px;z-index:60;display:flex;align-items:center;gap:8px;pointer-events:auto}
   .pmcompass{width:34px;height:34px;padding:2px;border:0;border-radius:50%;background:rgba(6,6,10,.35);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
   .pmcompass:hover,.pmcompass:focus-visible{background:rgba(120,108,200,.2);outline:none}
   .pmstone{position:relative;width:58px;height:24px;padding:0;border-radius:14px;border:.5px solid rgba(190,170,255,.4);background:rgba(120,108,200,.06);cursor:pointer}
@@ -242,7 +244,7 @@ try{if(/\/agon$/.test(location.pathname.replace(/\/+$/,''))||new URLSearchParams
   .pmstone.quiet{border-color:rgba(255,255,255,.25);background:rgba(0,0,0,.3)}
   .pmstone.quiet span{left:37px;background:linear-gradient(180deg,#6a6384,#2c283a)}
   /* Agon breadcrumb + honest placeholders */
-  .agcrumbs{position:sticky;top:60px;z-index:65;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:0 auto 14px;padding:8px 2px;font-size: var(--type-caption);letter-spacing:.04em;background:linear-gradient(180deg,rgba(1,5,4,.86),rgba(1,5,4,.6) 75%,transparent)}
+  .agcrumbs{position:sticky;top:calc(60px + var(--sat));z-index:65;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:0 auto 14px;padding:8px 2px;font-size: var(--type-caption);letter-spacing:.04em;background:linear-gradient(180deg,rgba(1,5,4,.86),rgba(1,5,4,.6) 75%,transparent)}
   .agcrumbs[hidden]{display:none}
   .agcrumb{font:inherit;color:rgba(240,236,255,.72);background:none;border:0;padding:2px 0;cursor:pointer;text-decoration:underline;text-decoration-color:rgba(240,236,255,.25);text-underline-offset:3px}
   span.agcrumb{cursor:default;text-decoration:none}
@@ -491,7 +493,7 @@ try{if(/\/agon$/.test(location.pathname.replace(/\/+$/,''))||new URLSearchParams
   .mcard .molmini{width:36px;height:36px;color:var(--violet);margin-bottom:4px}.mcard .molmini svg{width:100%;height:100%}
 
   /* modal (shared) */
-  .backdrop{position:fixed;inset:0;background:rgba(4,5,8,.74);backdrop-filter:blur(4px);z-index:100;display:none;align-items:center;justify-content:center;padding:40px 18px;overflow-y:auto}
+  .backdrop{position:fixed;inset:0;background:rgba(4,5,8,.74);backdrop-filter:blur(4px);z-index:100;display:none;align-items:center;justify-content:center;padding:calc(40px + var(--sat)) 18px calc(40px + env(safe-area-inset-bottom,0px));overflow-y:auto}
   .backdrop.open{display:flex;animation:fade .2s ease}@keyframes fade{from{opacity:0}to{opacity:1}}
   .modal{background:linear-gradient(180deg,var(--card),var(--ink));border:1px solid var(--line);border-radius:20px;max-width:660px;width:100%;box-shadow:0 30px 80px rgba(0,0,0,.6);animation:pop .26s cubic-bezier(.2,.9,.3,1.2);overflow:hidden;margin:auto}
   .modal:has(.mhead){max-width:940px}
@@ -574,7 +576,7 @@ try{if(/\/agon$/.test(location.pathname.replace(/\/+$/,''))||new URLSearchParams
   .studies-deck .tabpanel{display:block!important;flex:0 0 50%;width:50%;min-width:0;overflow:hidden}
   .studies-deck .tabpanel[hidden]{display:none!important;flex:none;min-width:0;width:0}
   .studies-hero{padding-top:8px}
-  .studies-sticky{position:sticky;top:68px;z-index:40;background:rgba(1,5,4,.96);backdrop-filter:blur(14px);padding:6px 0 10px;margin:0 0 8px}
+  .studies-sticky{position:sticky;top:calc(68px + var(--sat));z-index:40;background:rgba(1,5,4,.96);backdrop-filter:blur(14px);padding:6px 0 10px;margin:0 0 8px}
   .studies-sticky .title{display:block;font-size: clamp(var(--type-title), 4.6vw, var(--type-display));margin:4px 0 10px;text-align:center}
   .studies-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-width:420px;margin:0 auto 10px}
   .studies-tab{
@@ -958,15 +960,28 @@ try{if(/\/agon$/.test(location.pathname.replace(/\/+$/,''))||new URLSearchParams
   /* ===== fork: choose your path ===== */
   .tfork{max-width:900px;margin:0 auto;padding:48px 20px 10px;text-align:center}
   .forkcards{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:34px auto 18px;max-width:720px}
-  .agenrollfirst{max-width:1080px;margin:26px auto 14px;display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
-  .agenrollfirst .evccard{flex:1 1 176px;max-width:216px}
-  /* Phone: five equal boxes, mirrored. Two, the middle one, two. No leftover centered under a square of four. */
-  @media(max-width:720px){
-    .agenrollfirst{display:grid;grid-template-columns:repeat(2,minmax(0,216px));justify-content:center;gap:10px;margin-top:18px}
-    .agenrollfirst .evccard{flex:none;width:auto;max-width:none;padding:14px}
-    .agenrollfirst .evccard:nth-child(3){grid-column:1 / -1;justify-self:center;width:calc((100% - 10px) / 2);max-width:216px}
-    .agenrollfirst .evccard p{font-size:12px;line-height:1.4}
-  }
+  /* The enrollment wheel: the ember omphalos from above, its net opened into five petals.
+     Swipe it round, tap a petal to step in. */
+  .agwheel{position:relative;width:min(100%,430px);border-radius:50%!important;aspect-ratio:1;margin:18px auto 6px;touch-action:none;cursor:grab;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  .agwheel.drag{cursor:grabbing}
+  .agwheel svg{display:block;overflow:visible}
+  .agw-back,.agw-rotor,.agw-hub{position:absolute;inset:0;pointer-events:none}
+  .agw-rotor{will-change:transform}
+  .agw-rotor>svg,.agw-back>svg{width:100%;height:100%}
+  .agw-petal{fill:url(#agwEmber);stroke:#e9a55a;stroke-width:.9;stroke-linejoin:round;transition:fill .3s}
+  .agw-petal.on{fill:url(#agwEmberLit)}
+  .agw-net{fill:none;stroke:#ffcf8c;stroke-width:.35;opacity:.32}
+  .agwheel .agseat{position:absolute;width:26%;height:22%;margin:-11% 0 0 -13%;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+    background:none!important;box-shadow:none!important;clip-path:none;border:0;pointer-events:none;cursor:inherit;font:inherit;font-weight:650;font-size:clamp(13px,3.7vw,16px);letter-spacing:.03em;line-height:1.1;transform:none;filter:none}
+  .agwheel .agseat svg{width:clamp(22px,6.4vw,28px);height:clamp(22px,6.4vw,28px);stroke:#fff0d6;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
+  .agwheel .agseat:focus-visible{outline:2px solid #fff0d6;outline-offset:2px;border-radius:14px!important}
+  .agw-hub{inset:32.5%;border-radius:50%;background:url(/omphalos-gem.webp) center/cover;box-shadow:0 0 0 1.5px rgba(255,207,140,.85),0 0 34px rgba(255,140,50,.5),inset 0 0 18px rgba(20,4,0,.5)}
+  .agwheel .agw-top{position:absolute;left:35%;top:7.5%;width:30%;height:22%;pointer-events:none}
+  .agwinfo{min-height:118px;max-width:430px;margin:0 auto 14px;padding:0 10px}
+  .agwinfo p{margin:0 auto 12px;max-width:36ch;font-size:var(--type-small);line-height:1.5}
+  .agwhint{margin:8px 0 10px;font-size:var(--type-caption);letter-spacing:.08em;opacity:.8}
+  .agwgo{font:inherit;font-weight:700;font-size:var(--type-small);min-height:46px;padding:11px 26px;cursor:pointer}
   .aglinks{margin:2px 0 4px;font-size: var(--type-caption);color:var(--fog)}
   .aglinks a{color:inherit;text-decoration:underline;text-underline-offset:3px}.aglinks a:hover{color:var(--paper)}
   .agforkmore{margin:18px 0 6px;font-size: var(--type-small);color:var(--fog)}
@@ -1058,7 +1073,7 @@ try{if(/\/agon$/.test(location.pathname.replace(/\/+$/,''))||new URLSearchParams
   .backdrop.ady-full.open{display:block;animation:none}
   .backdrop.ady-full .modal{max-width:none;width:100%;min-height:100%;margin:0;border:0;border-radius:0;box-shadow:none;background:#07070a!important;clip-path:none;animation:none;overflow:visible}
   .ady{max-width:720px;margin:0 auto;padding:0 20px 56px;text-align:left;font-size: var(--type-body);line-height:1.55}
-  .ady-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;background:rgba(7,7,10,.97);border-bottom:1px solid rgba(169,156,255,.2)}
+  .ady-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(12px + var(--sat)) 0 12px;background:rgba(7,7,10,.97);border-bottom:1px solid rgba(169,156,255,.2)}
   .ady-back{appearance:none;border:1px solid rgba(169,156,255,.5);background:#14131d;color:#fff;font:inherit;font-size: var(--type-body);font-weight:600;padding:10px 16px;border-radius:10px;min-height:44px;cursor:pointer}
   .ady-back:hover{background:#1c1a2a}
   .ady-back:focus-visible,.ady-row:focus-visible,.ady-call a:focus-visible{outline:2px solid #a99cff;outline-offset:2px}
@@ -1152,9 +1167,9 @@ try{if(/\/agon$/.test(location.pathname.replace(/\/+$/,''))||new URLSearchParams
   #screen-studies .screen-mast{transition:top .28s ease}
   #screen-studies .studies-sticky{transition:top .28s ease,padding .28s ease}
   #screen-studies .studies-sticky .title,#screen-studies #ledge-polarity{transition:max-height .28s ease,opacity .2s ease,margin .28s ease;max-height:220px;overflow:hidden}
-  #screen-studies.studies-compact .screen-chrome{height:46px}
-  #screen-studies.studies-compact .screen-mast{top:7px}
-  #screen-studies.studies-compact .studies-sticky{top:46px;padding:2px 0 6px}
+  #screen-studies.studies-compact .screen-chrome{height:calc(58px + var(--sat))}
+  #screen-studies.studies-compact .screen-mast{top:calc(18px + var(--sat))}
+  #screen-studies.studies-compact .studies-sticky{top:calc(58px + var(--sat));padding:2px 0 6px}
   #screen-studies.studies-compact .studies-sticky .title,#screen-studies.studies-compact #ledge-polarity{max-height:0;opacity:0;margin:0}
   /* each page is only as tall as itself, so the Adyton ends where its own way down ends */
   .studies-track{align-items:flex-start}
@@ -1436,8 +1451,8 @@ try{if(/\/agon$/.test(location.pathname.replace(/\/+$/,''))||new URLSearchParams
 <div class="backdrop" id="backdrop"><div id="modalHost"></div></div>
 
 <script src="/adyton-hr-panels.js?v=2026-10-30a"></script>
-<script src="/agon-enroll.js?v=2026-12-04k" defer></script>
-<script src="/agon-guide.js?v=2026-12-05f" defer></script>
+<script src="/agon-enroll.js?v=2026-12-22a" defer></script>
+<script src="/agon-guide.js?v=2026-12-22a" defer></script>
 <script src="/agon-solo.js?v=2026-12-05h" defer></script>
 <script src="/pm-telemetry.js?v=2026-10-29h" defer></script>
 
@@ -1496,8 +1511,8 @@ const PM_DOORS=[['home','Omphalos','Home · the centre'],['sky','Aether','The sk
 function pmCompassSvg(lit){const c=w=>lit===w?'#fff':'rgba(255,255,255,.38)',s=w=>lit===w?1.6:0.8;return '<svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true">'+
   '<path d="M15 2.5L15 7.5" stroke="'+c('up')+'" stroke-width="'+s('up')+'" stroke-linecap="round"/><path d="M27.5 15L22.5 15" stroke="'+c('right')+'" stroke-width="'+s('right')+'" stroke-linecap="round"/>'+
   '<path d="M15 27.5L15 22.5" stroke="'+c('down')+'" stroke-width="'+s('down')+'" stroke-linecap="round"/><path d="M2.5 15L7.5 15" stroke="'+c('left')+'" stroke-width="'+s('left')+'" stroke-linecap="round"/>'+
-  '<circle cx="15" cy="15" r="6.2" fill="#f2eefc" stroke="rgba(200,185,255,.6)" stroke-width=".5"/><path d="M15 8.8A6.2 6.2 0 0 1 15 21.2A3.1 3.1 0 0 1 15 15A3.1 3.1 0 0 0 15 8.8Z" fill="#0b0a12"/>'+
-  '<circle cx="15" cy="11.9" r=".9" fill="#0b0a12"/><circle cx="15" cy="18.1" r=".9" fill="#f2eefc"/>'+(lit==='centre'?'<circle cx="15" cy="15" r="8.4" stroke="#fff" stroke-width=".9"/>':'')+'</svg>';}
+  '<circle cx="15" cy="15" r="6.2" fill="#b9581a" stroke="#ffcf8c" stroke-width=".6"/><path d="M15 8.800Q17.600 12 15 15Q12.400 18 15 21.200M8.800 15Q12 12.400 15 15Q18 17.600 21.200 15M10.600 10.600Q14.300 11 15 15Q15.700 19 19.400 19.400M19.400 10.600Q19 14.300 15 15Q11 15.700 10.600 19.400" fill="none" stroke="#4d1b0a" stroke-width=".7"/>'+
+  '<circle cx="15" cy="15" r="1.4" fill="#ffe9c8"/>'+(lit==='centre'?'<circle cx="15" cy="15" r="8.4" stroke="#fff" stroke-width=".9"/>':'')+'</svg>';}
 function pmSoundOn(){if(window.pmClockSoundOn)return window.pmClockSoundOn();try{return localStorage.getItem('delphi-clock-sfx')!=='0';}catch(e){return true;}}
 function pmStoneSync(){const on=pmSoundOn();document.querySelectorAll('.pmstone').forEach(b=>{b.setAttribute('aria-checked',String(on));b.classList.toggle('quiet',!on);});}
 function pmCompassSheet(){modal('<div class="pmwrap"><p class="pmkick">Jump to a chamber</p><div class="pmlinks">'+PM_DOORS.map(([id,n,d])=>'<button class="pmlink" onclick="pmJump(\''+id+'\')"><span class="pmln">'+n+'</span><span class="pmld">'+d+'</span></button>').join('')+'</div><button class="pmclose" onclick="closeModal()">Close</button></div>');}
@@ -1899,13 +1914,9 @@ troot.innerHTML=`
       <p class="ttagline">Show Thyself</p>
       <p class="tsub">Now enrolling: clients, venues, promoters, backers and crew, for any event from a corner bar to the world stage</p>
       <!-- Agon opens on Enroll (Paulo 2026-11-11): the scene is still gathering, so joining comes first. -->
-      <div class="evcgrid agenrollfirst">
-        <button class="evccard" onclick="agonEnroll('client',{source:'agon-open'})"><span class="evcico">&#x1F5D3;&#xFE0F;</span><h4>Client</h4><p>You have an event and need it made: a conference, a show, a festival, a night at your bar.</p></button>
-        <button class="evccard" onclick="agonEnroll('venue',{source:'agon-open'})"><span class="evcico">🏛️</span><h4>Venue</h4><p>A room or a site, from a corner bar to a convention center: capacity, gear and hours.</p></button>
-        <button class="evccard" onclick="agonEnroll('promoter',{source:'agon-open'})"><span class="evcico">🎫</span><h4>Promoter</h4><p>Promoters, producers, staffing and AV companies, and clients who need a crew.</p></button>
-        <button class="evccard" onclick="agonEnroll('investor',{source:'agon-open'})"><span class="evcico">💎</span><h4>Backer</h4><p>The vision you'd like to see happen, from a local night to a world stage, under any name you choose.</p></button>
-        <button class="evccard" onclick="agonEnroll('role',{source:'agon-open'})"><span class="evcico">🧩</span><h4>Crew</h4><p>Every department and role, from stagehand to A1 to bartender, plus your certifications and times.</p></button>
-      </div>
+      <div class="agwheel" id="agwheel" role="group" aria-label="Five ways into Agon. Swipe or use the arrow keys to turn the wheel, tap a petal to enroll."></div>
+      <p class="agwhint" aria-hidden="true">Swipe to spin &middot; tap to enter</p>
+      <div class="agwinfo"><p id="agwtext" aria-live="polite"></p><button type="button" class="agwgo" id="agwgo"></button></div>
       <p class="agshare"><button type="button" class="agsharebtn" id="agshare-btn" onclick="agonShare(this)"><span aria-hidden="true">&#x2197;</span> Share this link</button><span class="agsharehint">delphi.pauloventura.org/agon</span><a class="agpriv" href="/agonprivacy">Agon privacy</a></p>
       <p class="agforkmore"><button class="aglink" onclick="tonalPath('guest')">Browse as a guest</button> · <a class="aglink" href="/agonrules">How Agon works</a></p>
       <p class="aglinks"><a href="/agonrules">Rules</a> &middot; <a href="/agonagreements">Agreement templates</a> &middot; <a href="/agonterms">Terms</a></p>
@@ -2081,6 +2092,73 @@ troot.innerHTML=`
     </div>
     </div><!-- /tview-builder -->
   </div>`;
+
+/* ===== the enrollment wheel ===== */
+(function agonWheel(){
+  const el=document.getElementById("agwheel"),text=document.getElementById("agwtext"),go=document.getElementById("agwgo");if(!el)return;
+  const SEATS=[
+    {box:"client",name:"Client",d:"You have an event and need it made: a conference, a show, a festival, a night at your bar.",i:'<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M9 15l2.2 2.2L15.5 13"/>'},
+    {box:"venue",name:"Venue",d:"A room or a site, from a corner bar to a convention center: capacity, gear and hours.",i:'<path d="M3.5 9.5 12 4l8.500 5.500zM5 20h14M6.500 9.500V17M10.200 9.500V17M13.800 9.500V17M17.500 9.500V17M4.500 17h15"/>'},
+    {box:"promoter",name:"Promoter",d:"Promoters, producers, staffing and AV companies, and clients who need a crew.",i:'<path d="M4 10v4h3l9 4.500v-13L7 10zM19 9.500c1.200 1.400 1.200 3.600 0 5M7.500 14l1.200 5.500h2.500L10 15.300"/>'},
+    {box:"investor",name:"Backer",d:"The vision you'd like to see happen, from a local night to a world stage, under any name you choose.",i:'<path d="M7.500 4.500h9L21 10l-9 10L3 10zM3 10h18M7.500 4.500 9.500 10 12 20l2.500-10 2-5.500M9.500 10 12 4.500l2.500 5.500"/>'},
+    {box:"role",name:"Crew",d:"Every department and role, from stagehand to A1 to bartender, plus your certifications and times.",i:'<circle cx="12" cy="8" r="3"/><path d="M6.500 19.500c0-3.300 2.400-5.500 5.500-5.500s5.500 2.200 5.500 5.500"/><circle cx="5" cy="10" r="2"/><circle cx="19" cy="10" r="2"/><path d="M2 17c.200-2 1.400-3.400 3-3.600M22 17c-.200-2-1.400-3.400-3-3.600"/>'}];
+  const N=SEATS.length,STEP=360/N,R0=33,R1=88,RM=63,TW=26,rad=d=>d*Math.PI/180;
+  // Petal edges are the net's own spirals: the angle grows with the logarithm of the radius.
+  const tw=r=>TW*Math.log(r/RM)/Math.log(R1/R0);
+  const pt=(r,d)=>(100+r*Math.cos(rad(d))).toFixed(2)+" "+(100+r*Math.sin(rad(d))).toFixed(2);
+  const spiral=(d,k,a,b)=>Array.from({length:15},(_,i)=>{const r=a+(b-a)*i/14;return pt(r,d+k*tw(r));});
+  const mid=i=>-90+i*STEP;
+  const petals=SEATS.map((_,i)=>{const e=spiral(mid(i)-STEP/2,1,R0,R1),f=spiral(mid(i)+STEP/2,1,R0,R1).reverse();
+    return '<path class="agw-petal" d="M'+e.join("L")+'A'+R1+' '+R1+' 0 0 1 '+f[0]+'L'+f.slice(1).join("L")+'A'+R0+' '+R0+' 0 0 0 '+e[0]+'Z"/>';}).join("");
+  let net="";for(let i=0;i<N*3;i++)net+='<path class="agw-net" d="M'+spiral(i*STEP/3,-1.6,R0,R1).join("L")+'"/>';
+  let knots="";SEATS.forEach((_,i)=>{const d=mid(i)-STEP/2;[[R0,1.5],[RM,2.1],[R1,2.9]].forEach(([r,q])=>{const a=pt(r,d+tw(r)).split(" ");knots+='<circle cx="'+a[0]+'" cy="'+a[1]+'" r="'+q+'" fill="url(#agwKnot)"/>';});});
+  // The logo's three orbits and its three planets, where they stood at the 2026 solstice. They stay still while the wheel turns.
+  const orbit=(r,d,q)=>{const a=pt(r,-d).split(" ");return '<circle cx="100" cy="100" r="'+r+'" fill="none" stroke="#e2a65c" stroke-width=".8"/><circle cx="'+a[0]+'" cy="'+a[1]+'" r="'+q+'" fill="#ffe9c8"/>';};
+  el.innerHTML='<div class="agw-back"><svg viewBox="0 0 200 200" aria-hidden="true"><defs>'+
+    '<radialGradient id="agwEmber" gradientUnits="userSpaceOnUse" cx="100" cy="100" r="90"><stop offset=".34" stop-color="#b9581a"/><stop offset=".7" stop-color="#84360f"/><stop offset="1" stop-color="#4d1b0a"/></radialGradient>'+
+    '<radialGradient id="agwEmberLit" gradientUnits="userSpaceOnUse" cx="100" cy="100" r="90"><stop offset=".34" stop-color="#d9741f"/><stop offset=".7" stop-color="#a94c14"/><stop offset="1" stop-color="#7a300e"/></radialGradient>'+
+    '<radialGradient id="agwKnot" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffe9c2"/><stop offset=".45" stop-color="#d98d3c"/><stop offset="1" stop-color="#5b2a0c"/></radialGradient>'+
+    '<radialGradient id="agwGlow"><stop offset=".5" stop-color="#ff8c32" stop-opacity=".28"/><stop offset="1" stop-color="#ff8c32" stop-opacity="0"/></radialGradient></defs>'+
+    '<circle cx="100" cy="100" r="112" fill="url(#agwGlow)"/><circle cx="100" cy="100" r="98" fill="#0b0508"/>'+orbit(91.500,250.910,1.500)+orbit(94.300,125.400,1.900)+orbit(97.100,90.010,2.200)+'</svg></div>'+
+    '<div class="agw-rotor"><svg viewBox="0 0 200 200" aria-hidden="true">'+petals+net+knots+'</svg>'+
+    SEATS.map((q,i)=>'<button type="button" class="agseat" data-i="'+i+'" aria-label="'+q.name+'. '+esc(q.d)+'" style="left:'+(50+RM/2*Math.cos(rad(mid(i))))+'%;top:'+(50+RM/2*Math.sin(rad(mid(i))))+'%"><svg viewBox="0 0 24 24" aria-hidden="true">'+q.i+'</svg><span>'+q.name+'</span></button>').join("")+'</div>'+
+    '<div class="agw-hub"></div><span class="agw-top" aria-hidden="true"></span>';
+  const top=el.querySelector(".agw-top");top.addEventListener("click",e=>{e.stopPropagation();enter(focus);});
+  window.agonWheelTo=name=>{const i=SEATS.findIndex(x=>x.name===name);if(i<0)return null;if(i!==focus&&i!==aim){aim=i;near(i);}return top;};
+  const rotor=el.querySelector(".agw-rotor"),seats=[...el.querySelectorAll(".agseat")],paths=[...el.querySelectorAll(".agw-petal")];
+  const still=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let rot=0,focus=-1,raf=0,aim=-1;
+  const mod=(a,n)=>((a%n)+n)%n;
+  function tick(){try{if(!pmSoundOn())return;const c=window.Capacitor;if(c&&c.isNativePlatform&&c.isNativePlatform()&&c.nativePromise){c.nativePromise("Haptics","impact",{style:"LIGHT"}).catch(()=>{});return;}if(navigator.vibrate)navigator.vibrate(7);}catch(e){}}
+  function paint(){
+    rotor.style.transform="rotate("+rot+"deg)";
+    seats.forEach(b=>{b.style.transform="rotate("+(-rot)+"deg)";});
+    const f=mod(Math.round(-rot/STEP),N);
+    if(f!==focus){const first=focus<0;focus=f;paths.forEach((x,i)=>x.classList.toggle("on",i===f));aim=-1;text.textContent=SEATS[f].d;go.textContent=(f===4?"Join the ":"Enroll as a ")+SEATS[f].name;if(!first)tick();}
+  }
+  function glide(to,ms){cancelAnimationFrame(raf);if(still||!ms){rot=to;paint();return;}
+    const from=rot,t0=performance.now();const step=t=>{const k=Math.min(1,Math.max(0,(t-t0)/ms));rot=from+(to-from)*(1-Math.pow(1-k,3));paint();if(k<1)raf=requestAnimationFrame(step);};raf=requestAnimationFrame(step);}
+  const enter=i=>agonEnroll(SEATS[i].box,{source:"agon-open"});
+  const at=e=>{const q=el.getBoundingClientRect(),x=e.clientX-q.left-q.width/2,y=e.clientY-q.top-q.height/2;return {d:Math.atan2(y,x)*180/Math.PI,r:Math.hypot(x,y)/q.width*200};};
+  let p=null;
+  el.addEventListener("pointerdown",e=>{if(e.button||p)return;const a=at(e);if(a.r>102)return;cancelAnimationFrame(raf);aim=-1;p={id:e.pointerId,last:a.d,x:e.clientX,y:e.clientY,moved:false,v:0,t:performance.now()};try{el.setPointerCapture(e.pointerId);}catch(_){}});
+  el.addEventListener("pointermove",e=>{if(!p||e.pointerId!==p.id)return;
+    if(!p.moved&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<9)return;
+    const a=at(e);let d=mod(a.d-p.last+180,360)-180;const t=performance.now();
+    if(!p.moved){p.moved=true;el.classList.add("drag");d=0;}
+    if(a.r<14)d=0; // too near the centre for the angle to mean anything
+    p.last=a.d;p.v=.7*p.v+.3*(d/Math.max(8,t-p.t));p.t=t;rot+=d;paint();});
+  function end(e,cancelled){if(!p||e.pointerId!==p.id)return;const q=p;p=null;el.classList.remove("drag");
+    if(q.moved||cancelled){const v=performance.now()-q.t>90?0:Math.max(-1.6,Math.min(1.6,q.v)),coast=v*420;glide(Math.round((rot+coast)/STEP)*STEP,420+Math.min(900,Math.abs(coast)*2.200));return;}
+    const a=at(e);if(a.r<R0){enter(focus);return;}
+    if(a.r>R1+4)return;enter(mod(Math.round((a.d-tw(a.r)-rot+90)/STEP),N));}
+  el.addEventListener("pointerup",e=>end(e,false));el.addEventListener("pointercancel",e=>end(e,true));
+  seats.forEach((b,i)=>{b.addEventListener("click",()=>enter(i));b.addEventListener("focus",()=>{if(b.matches(":focus-visible"))near(i);});});
+  function near(i){let d=mod(-i*STEP-rot+180,360)-180;glide(rot+d,still?0:420);}
+  el.addEventListener("keydown",e=>{const d={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];if(!d)return;e.preventDefault();const i=mod(focus+d,N);seats[i].focus();near(i);});
+  go.addEventListener("click",()=>enter(focus));
+  rot=0;paint();
+})();
 
 // path selection (guest / builder / null=fork). Remembered for this visit only.
 function tonalRender(){

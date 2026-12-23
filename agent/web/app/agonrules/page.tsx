@@ -3,7 +3,7 @@ import Link from "next/link";
 import "../doc-pages.css";
 import "../agon-docs.css";
 import { RULES } from "../../lib/agon/rules";
-import { DocFoot, DocHead, DraftBanner, Scale } from "../agonagreements/Parts";
+import { DocFoot, DocHead, Scale } from "../agonagreements/Parts";
 
 export const metadata: Metadata = {
   title: "How Agon works, and the rules · Pneuma Mundi",
@@ -18,8 +18,7 @@ const ORDER = ["client", "venue", "promoter", "investor", "role"] as const;
 export default function AgonRulesPage() {
   return (
     <main className="pm-doc">
-      <DocHead kicker="Agon · Show Thyself" title="How Agon works, and the rules" meta={`Version ${RULES.version}, ${RULES.updated}.`} />
-      <DraftBanner>Where a plan is not built yet, it says so.</DraftBanner>
+      <DocHead kicker="Agon · Show Thyself" title="How Agon works, and the rules" meta={`Updated ${RULES.updated}.`} />
       <div className="pm-doc-box">
         <p>
           <b>{RULES.tagline}</b>

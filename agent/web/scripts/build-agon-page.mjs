@@ -8,7 +8,7 @@ const pub = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "publi
 const TITLE = "Agon: find the people who make events happen";
 const DESC = "Clients, venues, promoters, backers and crew, in one place. Enroll free, for any event from a corner bar to the world stage.";
 const URL_ = "https://delphi.pauloventura.org/agon";
-const IMG = "https://delphi.pauloventura.org/agon-og.jpg?v=2026-12-22a";
+const IMG = "https://delphi.pauloventura.org/agon-og.jpg?v=2026-12-22b";
 
 const swaps = [
   ["<title>Pneuma Mundi</title>", `<title>${TITLE}</title>\n<link rel="canonical" href="${URL_}">`],

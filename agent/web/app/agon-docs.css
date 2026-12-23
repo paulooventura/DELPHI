@@ -1,9 +1,4 @@
 /* Agon's rules, terms and agreement templates: built on the doc-pages look (glass boxes, Bodoni / Manrope / Geist Mono). */
-.pm-doc .agd-draft{
-  width:100%;max-width:720px;margin:0 auto;border-radius:12px;border:1px solid rgba(233,211,154,.45);
-  background:rgba(233,211,154,.08);padding:.7rem 1rem;font-size:.82rem;line-height:1.5;color:var(--ink);
-}
-.pm-doc .agd-draft b{color:#e9d39a}
 .pm-doc .agd-short{
   border:1px solid var(--edge-bright);border-radius:12px;background:rgba(138,123,255,.08);
   padding:.7rem 1rem .8rem;margin:1rem 0 .4rem;
@@ -53,11 +48,10 @@
 
 @media print{
   .pm-doc{background:#fff!important;color:#000!important;padding:0!important;display:block}
-  .pm-doc-head,.pm-doc .agd-actions,.pm-doc-foot,.pm-doc .agd-draft .agd-hide-print{display:none!important}
+  .pm-doc-head,.pm-doc .agd-actions,.pm-doc-foot{display:none!important}
   .pm-doc-box{border:0!important;box-shadow:none!important;background:transparent!important;max-width:none!important;padding:0!important}
   .pm-doc *{color:#000!important;background:transparent!important;border-color:#000!important}
   .pm-doc h1,.pm-doc h2,.pm-doc h3{font-family:Georgia,serif!important}
   .pm-doc .agd-blank{border-bottom:1px solid #000!important;color:#000!important}
-  .pm-doc .agd-draft{border:1px solid #000!important}
   .pm-doc a{text-decoration:none!important}
 }

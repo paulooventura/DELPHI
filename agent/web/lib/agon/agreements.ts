@@ -548,7 +548,7 @@ export function bySlug(slug: string): Agreement | undefined {
 /** The text of an agreement as plain text: what "Copy as text" copies, and what the fingerprint covers. */
 export function toPlainText(a: Agreement): string {
   const lines: string[] = [
-    `${a.title} (Agon template v${AGREEMENTS_VERSION}, a draft for planning and discussion; not legal advice)`,
+    `${a.title} (Agon template; have a lawyer read it before you sign)`,
     "",
     `Who: ${a.who}`,
     `Use it: ${a.use}`,

@@ -78,12 +78,12 @@ describe("agreement templates", () => {
     expect(new Set(AGREEMENTS.map(fingerprint)).size).toBe(AGREEMENTS.length);
   });
 
-  it("labels every template and the rules as a draft", () => {
+  it("keeps one version, and every copied template says to have a lawyer read it", () => {
     expect(AGREEMENTS_VERSION).toBe(RULES.version);
     expect(TERMS_VERSION).toBe(RULES.version);
     expect(RULES.status).toMatch(/Draft/);
     expect(RULES.status).toMatch(/lawyer/i);
-    for (const a of AGREEMENTS) expect(toPlainText(a)).toMatch(/draft for planning and discussion; not legal advice/);
+    for (const a of AGREEMENTS) expect(toPlainText(a)).toMatch(/have a lawyer read it before you sign/);
   });
 });
 

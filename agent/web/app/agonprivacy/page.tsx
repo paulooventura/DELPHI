@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { TimeSound } from "../TimeSound";
 import "../doc-pages.css";
 
 export const metadata: Metadata = {
@@ -133,6 +134,7 @@ export default function AgonPrivacyPage() {
         <br />
         <Link href="/agon">← Back to Agon</Link>
       </p>
+      <TimeSound />
     </main>
   );
 }

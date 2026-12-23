@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { TimeSound } from "../TimeSound";
 import "../doc-pages.css";
 import type { ReactNode } from "react";
 
@@ -166,8 +167,9 @@ export default function CreditsPage() {
 
       </div>
       <p className="pm-doc-foot">
-        <Link href="/">← Back to Pneuma Mundi</Link> · <Link href="/privacy">Privacy</Link>
+        <a href="/">← Back to Pneuma Mundi</a> · <Link href="/privacy">Privacy</Link>
       </p>
+      <TimeSound />
     </main>
   );
 }

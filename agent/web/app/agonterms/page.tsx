@@ -3,7 +3,7 @@ import Link from "next/link";
 import "../doc-pages.css";
 import "../agon-docs.css";
 import { RULES } from "../../lib/agon/rules";
-import { DocFoot, DocHead, DraftBanner } from "../agonagreements/Parts";
+import { DocFoot, DocHead } from "../agonagreements/Parts";
 
 export const metadata: Metadata = {
   title: "Agon terms · Pneuma Mundi",
@@ -16,10 +16,7 @@ export const metadata: Metadata = {
 export default function AgonTermsPage() {
   return (
     <main className="pm-doc">
-      <DocHead kicker="Agon · Show Thyself" title="Agon terms" meta={`Version ${RULES.version}, ${RULES.updated}. Applies when you enroll at delphi.pauloventura.org/agon.`} />
-      <DraftBanner>
-          The governing law, the court and the name of the company that runs Agon are to be confirmed by a lawyer.
-      </DraftBanner>
+      <DocHead kicker="Agon · Show Thyself" title="Agon terms" meta={`Updated ${RULES.updated}. Applies when you enroll at delphi.pauloventura.org/agon.`} />
       <div className="pm-doc-box">
         <p>
           These are the terms for enrolling in Agon. They are short on purpose. Read them with{" "}
@@ -72,8 +69,7 @@ export default function AgonTermsPage() {
           </li>
           <li>A dispute about an event, a payment or someone&apos;s conduct is between the people involved. Agon may help you talk, but does not have to, and does not decide it.</li>
           <li>
-            The <Link href="/agonagreements">templates</Link> are drafts for planning and discussion. They are not legal advice. Have a lawyer
-            read any agreement before you rely on it.
+            The <Link href="/agonagreements">templates</Link> are a starting point. Have a lawyer read any agreement before you rely on it.
           </li>
           <li>We cannot promise that anyone shows up, is qualified, is insured, or pays. Ask for the paper you need and keep copies.</li>
         </ul>

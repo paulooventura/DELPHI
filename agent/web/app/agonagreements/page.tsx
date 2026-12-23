@@ -3,7 +3,7 @@ import Link from "next/link";
 import "../doc-pages.css";
 import "../agon-docs.css";
 import { AGREEMENTS, AGREEMENTS_VERSION } from "../../lib/agon/agreements";
-import { DocFoot, DocHead, DraftBanner } from "./Parts";
+import { DocFoot, DocHead } from "./Parts";
 
 export const metadata: Metadata = {
   title: "Agon agreement templates · Pneuma Mundi",
@@ -18,16 +18,14 @@ export default function AgreementsPage() {
       <DocHead
         kicker="Agon · Show Thyself"
         title="Agreement templates"
-        meta={`Version ${AGREEMENTS_VERSION}, 22 December 2026. Simple words, real depth: for a bar night, a conference or a festival.`}
+        meta={`Updated 22 December 2026. Simple words, real depth: for a bar night, a conference or a festival.`}
       />
-      <DraftBanner>
-        Use them to plan and to talk. Have a lawyer read any agreement before you rely on it, especially for larger events.
-      </DraftBanner>
       <div className="pm-doc-box">
         <p>
           Each template is a few plain pages with blanks to fill in. They follow <Link href="/agonrules">Agon&apos;s rules</Link>: safety
           first, honesty, and if you worked, you get paid. Agon introduces people and offers these templates. It is not a party to
-          the agreements you make, so keep a signed copy of whatever you sign.
+          the agreements you make, so keep a signed copy of whatever you sign, and have a lawyer read
+          any agreement before you rely on it, especially for larger events.
         </p>
         <h2>The agreements</h2>
         <div className="agd-grid">

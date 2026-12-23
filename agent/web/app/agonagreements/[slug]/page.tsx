@@ -5,7 +5,7 @@ import "../../doc-pages.css";
 import "../../agon-docs.css";
 import { AGREEMENTS, AGREEMENTS_VERSION, bySlug, fingerprint, toPlainText } from "../../../lib/agon/agreements";
 import Actions from "../Actions";
-import { Blanks, DocFoot, DocHead, DraftBanner, Scale } from "../Parts";
+import { Blanks, DocFoot, DocHead, Scale } from "../Parts";
 
 export const dynamicParams = false;
 
@@ -30,11 +30,7 @@ export default async function AgreementPage({ params }: { params: Promise<{ slug
   const text = toPlainText(a);
   return (
     <main className="pm-doc">
-      <DocHead kicker="Agon · Agreement template" title={a.title} meta={`Template v${AGREEMENTS_VERSION}, 22 December 2026. ${a.line}`} />
-      <DraftBanner>
-        This template is for planning and discussion. A lawyer should read it before you sign, and the law where you are decides what
-        it means.
-      </DraftBanner>
+      <DocHead kicker="Agon · Agreement template" title={a.title} meta={a.line} />
       <div className="pm-doc-box">
         <Actions text={text} />
         <p>
@@ -43,6 +39,7 @@ export default async function AgreementPage({ params }: { params: Promise<{ slug
         <p>
           <b>Use it:</b> {a.use}
         </p>
+        <p>Have a lawyer read it before you sign. The law where you are decides what it means.</p>
         <div className="agd-short">
           <p>In short</p>
           <ul>

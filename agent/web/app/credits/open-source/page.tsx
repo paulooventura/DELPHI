@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { TimeSound } from "../../TimeSound";
 import "../../doc-pages.css";
 import notices from "../../../lib/credits/notices.json";
 
@@ -46,8 +47,9 @@ export default function OpenSourcePage() {
       ))}
       </div>
       <p className="pm-doc-foot">
-        <Link href="/credits">← Credits &amp; data</Link> · <Link href="/">Pneuma Mundi</Link>
+        <Link href="/credits">← Credits &amp; data</Link> · <a href="/">Pneuma Mundi</a>
       </p>
+      <TimeSound />
     </main>
   );
 }

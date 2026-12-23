@@ -93,10 +93,8 @@
   /* ---------- finding things on the page ---------- */
   var KIND_LABEL = { client: "Client", venue: "Venue", promoter: "Promoter", backer: "Backer", crew: "Crew" };
   function cardFor(kind) {
-    return $$(".agenrollfirst .evccard").filter(function (c) {
-      var h = $("h4", c);
-      return h && h.textContent.trim() === KIND_LABEL[kind];
-    })[0] || null;
+    // Agon opens on a wheel: turn the box being named to the top and point at that petal.
+    return window.agonWheelTo ? window.agonWheelTo(KIND_LABEL[kind]) : null;
   }
   function secFor(prefix) {
     return $$("#modalHost .ensec").filter(function (s) {
@@ -108,7 +106,7 @@
     if (!spec || spec === "none") return null;
     var k = spec.split(":")[0], v = spec.slice(k.length + 1);
     if (k === "lobby") return $("#tonal-root h1.ttitle") || $("#screen-tonal h1");
-    if (k === "cards") return $(".agenrollfirst");
+    if (k === "cards") return $("#agwheel");
     if (k === "card") return cardFor(v);
     if (k === "share") return $("#agshare-btn");
     if (k === "privacy") return $(".agpriv");

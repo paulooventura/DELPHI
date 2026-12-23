@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { RULES } from "../../lib/agon/rules";
+import { TimeSound } from "../TimeSound";
 
 /** Text with [blanks] drawn as fill-in spaces. */
 export function Blanks({ text }: { text: string }) {
@@ -17,15 +18,6 @@ export function Blanks({ text }: { text: string }) {
         ),
       )}
     </>
-  );
-}
-
-/** The draft notice every Agon rules, terms and template page carries. */
-export function DraftBanner({ children }: { children?: ReactNode }) {
-  return (
-    <div className="agd-draft" role="note">
-      <b>Draft v{RULES.version}.</b> {RULES.status} {children}
-    </div>
   );
 }
 
@@ -71,6 +63,7 @@ export function DocFoot({ here }: { here?: "rules" | "terms" | "agreements" | "p
   const l = (id: string, href: string, label: string) => (id === here ? <b key={id}>{label}</b> : <Link key={id} href={href}>{label}</Link>);
   return (
     <p className="pm-doc-foot">
+      <TimeSound />
       {l("rules", "/agonrules", "How Agon works and the rules")} · {l("agreements", "/agonagreements", "Agreement templates")} ·{" "}
       {l("terms", "/agonterms", "Terms")} · {l("privacy", "/agonprivacy", "Privacy")}
       <br />

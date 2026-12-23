@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { TimeSound } from "../TimeSound";
 import "../doc-pages.css";
 import { WIX_HOME } from "../../lib/site";
 
@@ -125,8 +126,9 @@ export default function PrivacyPage() {
 
       </div>
       <p className="pm-doc-foot">
-        <Link href="/">← Back to Pneuma Mundi</Link>
+        <a href="/">← Back to Pneuma Mundi</a>
       </p>
+      <TimeSound />
     </main>
   );
 }

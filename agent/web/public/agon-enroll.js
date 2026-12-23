@@ -714,7 +714,7 @@
   css.textContent = [
     /* The form is a sheet: header and buttons stay put, the middle scrolls with a visible bar (crew forms are long). */
     ".modal:has(.enform){display:flex;flex-direction:column;max-height:calc(100dvh - 48px)}",
-    ".backdrop:has(.enform){padding:24px 12px;align-items:center}",
+    ".backdrop:has(.enform){padding:calc(24px + env(safe-area-inset-top,0px)) 12px calc(24px + env(safe-area-inset-bottom,0px));align-items:center}",
     ".enform{display:flex;flex-direction:column;min-height:0;max-height:calc(100dvh - 48px);padding:0;background:rgba(10,8,20,.9)}",
     ".enhead{padding:18px 20px 4px;flex:none}",
     ".enbody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:4px 20px 12px;scrollbar-width:thin;scrollbar-color:rgba(200,185,255,.55) transparent}",
@@ -783,7 +783,7 @@
     ".dirabout{margin:0;color:var(--fog);font-size:12.5px;line-height:1.5}",
     ".dirlink{align-self:flex-start;margin-top:auto}",
     ".dirempty{color:var(--fog);font-size:13px}",
-    "@media (max-width:520px){.enpres{grid-template-columns:repeat(2,1fr)}.enkinds{gap:4px}.enkind{padding:7px 1px;gap:2px;font-size:10.5px}.enkind span{font-size:15px}.enrow2{grid-template-columns:1fr}.backdrop:has(.enform){padding:10px 8px}.modal:has(.enform),.enform{max-height:calc(100dvh - 20px)}.enhead{padding:14px 14px 2px}.enbody{padding:4px 14px 10px}.enfootbar{padding:10px 14px 12px}}"
+    "@media (max-width:520px){.enpres{grid-template-columns:repeat(2,1fr)}.enkinds{gap:4px}.enkind{padding:7px 1px;gap:2px;font-size:10.5px}.enkind span{font-size:15px}.enrow2{grid-template-columns:1fr}.backdrop:has(.enform){padding:calc(10px + env(safe-area-inset-top,0px)) 8px calc(10px + env(safe-area-inset-bottom,0px))}.modal:has(.enform),.enform{max-height:calc(100dvh - 20px)}.enhead{padding:14px 14px 2px}.enbody{padding:4px 14px 10px}.enfootbar{padding:10px 14px 12px}}"
   ].join("\n");
   document.head.appendChild(css);
 })();
