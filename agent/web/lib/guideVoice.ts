@@ -12,6 +12,7 @@
 
 import { audioBusInput, duck, fadeIn, fadeOut, unduck } from "./audioBus";
 import { getClockAudio } from "./clockSfx";
+import { mediaArrived } from "./bundledMedia";
 
 const VOICE_KEY = "pm-guide-voice";
 const VOICE_ASSET_ROOT = "/voice/";
@@ -154,7 +155,7 @@ function loadGuideClip(id: string): Promise<AudioBuffer | null> {
   if (!ctx || typeof fetch !== "function") return Promise.resolve(null);
 
   const load = fetch(guideClipUrl(id))
-    .then(res => (res.ok ? res.arrayBuffer() : null))
+    .then(res => (mediaArrived(res) ? res.arrayBuffer() : null))
     .then(data => (data ? ctx.decodeAudioData(data) : null))
     .catch(() => null)
     .then(buffer => {

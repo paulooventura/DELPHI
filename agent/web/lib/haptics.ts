@@ -7,7 +7,7 @@
 import { Capacitor } from "@capacitor/core";
 import { Haptics, ImpactStyle, NotificationType } from "@capacitor/haptics";
 
-export type HapticKind = "second" | "minute" | "tick" | "step" | "deep";
+export type HapticKind = "second" | "minute" | "hour" | "tick" | "step" | "deep";
 
 let muted = false;
 /** Bumps whenever we mute so in-flight async pulses abort mid-sequence. */
@@ -119,11 +119,29 @@ export async function pulseHaptic(kind: HapticKind): Promise<void> {
           if (muted || myEpoch !== epoch) return;
           await Haptics.impact({ style: ImpactStyle.Medium });
           return;
-        case "deep":
         case "minute":
+          // Two soft-firm taps: clearly more than a second, clearly less than an hour.
+          if (muted || myEpoch !== epoch) return;
+          await Haptics.impact({ style: ImpactStyle.Medium });
+          await new Promise(r => setTimeout(r, 130));
+          if (muted || myEpoch !== epoch) return;
+          await Haptics.impact({ style: ImpactStyle.Medium });
+          return;
+        case "hour":
+          // A strike, then a long hum, like a bell.
           if (muted || myEpoch !== epoch) return;
           await Haptics.impact({ style: ImpactStyle.Heavy });
-          // A short second hit for the “chime” feel on minute / deep.
+          await new Promise(r => setTimeout(r, 120));
+          if (muted || myEpoch !== epoch) return;
+          await Haptics.vibrate({ duration: 700 });
+          await new Promise(r => setTimeout(r, 850));
+          if (muted || myEpoch !== epoch) return;
+          await Haptics.impact({ style: ImpactStyle.Heavy });
+          return;
+        case "deep":
+          if (muted || myEpoch !== epoch) return;
+          await Haptics.impact({ style: ImpactStyle.Heavy });
+          // A short second hit for the “chime” feel.
           await new Promise(r => setTimeout(r, 40));
           if (muted || myEpoch !== epoch) return;
           await Haptics.notification({ type: NotificationType.Success });
@@ -154,7 +172,10 @@ export async function pulseHaptic(kind: HapticKind): Promise<void> {
       vibrateWeb([20, 40, 30]);
       break;
     case "minute":
-      vibrateWeb([12, 50, 12, 50, 24]);
+      vibrateWeb([18, 110, 24]);
+      break;
+    case "hour":
+      vibrateWeb([60, 90, 700, 120, 80]);
       break;
   }
 }

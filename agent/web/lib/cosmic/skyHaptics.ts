@@ -1,4 +1,5 @@
-import { hapticsGestureUnlocked, installHapticLifecycle } from "../haptics";
+import { hapticsGestureUnlocked, installHapticLifecycle, pulseHaptic, type HapticKind } from "../haptics";
+import { isNativeShell } from "../native/shell";
 
 export type SkyHapticKind = "cardinal" | "horizon" | "zenith" | "targetLock";
 
@@ -21,7 +22,12 @@ type GateState = {
   target: string | null;
 };
 
-function vibrate(pattern: number | number[]) {
+/** `native` is the same beat in the apps: the iPhone has no web vibration at all. */
+function vibrate(pattern: number | number[], native: HapticKind) {
+  if (isNativeShell()) {
+    void pulseHaptic(native);
+    return;
+  }
   if (typeof navigator === "undefined" || !navigator.vibrate) return;
   if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
   installHapticLifecycle();
@@ -43,11 +49,11 @@ export function createSkyHapticController() {
   let lastPulseMs = 0;
   let lastTargetPulseMs = 0;
 
-  function pulse(pattern: number | number[], cooldownMs = HAPTIC_COOLDOWN_MS) {
+  function pulse(pattern: number | number[], native: HapticKind, cooldownMs = HAPTIC_COOLDOWN_MS) {
     const now = performance.now();
     if (now - lastPulseMs < cooldownMs) return;
     lastPulseMs = now;
-    vibrate(pattern);
+    vibrate(pattern, native);
   }
 
   return {
@@ -68,7 +74,7 @@ export function createSkyHapticController() {
           const inside = d <= ENTER_DEG;
           const was = state.cardinal.has(c);
           if (inside && !was) {
-            pulse(10);
+            pulse(10, "step");
             state.cardinal.add(c);
           } else if (!inside && was && d > EXIT_DEG) {
             state.cardinal.delete(c);
@@ -77,7 +83,7 @@ export function createSkyHapticController() {
 
         const nearHorizon = Math.abs(p) <= HORIZON_ENTER_DEG;
         if (nearHorizon && !state.horizon) {
-          pulse(14);
+          pulse(14, "step");
           state.horizon = true;
         } else if (!nearHorizon && state.horizon && Math.abs(p) > HORIZON_EXIT_DEG) {
           state.horizon = false;
@@ -85,7 +91,7 @@ export function createSkyHapticController() {
 
         const nearZenith = Math.abs(p - 90) <= ENTER_DEG;
         if (nearZenith && !state.zenith) {
-          pulse([14, 28, 14]);
+          pulse([14, 28, 14], "deep");
           state.zenith = true;
         } else if (!nearZenith && state.zenith && Math.abs(p - 90) > EXIT_DEG) {
           state.zenith = false;
@@ -98,7 +104,7 @@ export function createSkyHapticController() {
           if (now - lastTargetPulseMs >= TARGET_HAPTIC_COOLDOWN_MS) {
             lastTargetPulseMs = now;
             lastPulseMs = now;
-            vibrate([...TARGET_LOCK_PATTERN]);
+            vibrate([...TARGET_LOCK_PATTERN], "minute");
           }
           state.target = lockedBodyId;
         }

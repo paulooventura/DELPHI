@@ -142,7 +142,12 @@ run(process.execPath, [path.join("node_modules", "next", "dist", "bin", "next"),
 fs.rmSync(outDir, { recursive: true, force: true });
 fs.cpSync(path.join(scratch, "out"), outDir, { recursive: true });
 
-const inject = `<script>window.PM_API_BASE=${JSON.stringify(apiBase)};</script>`;
+// The website serves these two doors from portal.html through rewrites (next.config.ts). The app has no
+// rewrites, so without its own copies a tap on Mouseion or Agon opened the home page instead.
+for (const door of ["studies", "tonal"]) fs.copyFileSync(path.join(outDir, "portal.html"), path.join(outDir, `${door}.html`));
+
+const gateOn = process.env.NEXT_PUBLIC_STORE_GATE === "1";
+const inject = `<script>window.PM_API_BASE=${JSON.stringify(apiBase)};window.PM_STORE_GATE=${gateOn};</script>`;
 for (const f of htmlFiles(outDir)) {
   const html = fs.readFileSync(f, "utf8");
   if (html.includes("window.PM_API_BASE=")) continue;
@@ -150,6 +155,13 @@ for (const f of htmlFiles(outDir)) {
 }
 for (const name of ["offline.html", "astronomy.browser.min.js"]) {
   fs.copyFileSync(path.join(web, "www", name), path.join(outDir, name));
+}
+
+for (const page of ["index", "portal", "studies", "tonal", "agon", "agonrules", "agonterms", "agonprivacy", "privacy"]) {
+  if (!fs.existsSync(path.join(outDir, `${page}.html`))) {
+    console.error(`[build-ios] ${page}.html is missing from the app`);
+    process.exit(1);
+  }
 }
 
 const bytes = (dir) =>

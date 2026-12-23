@@ -25,7 +25,8 @@ document.documentElement.classList.add('pm-intro-pending');setTimeout(function()
 <script>
 /* Paulo 12-22: the Mouseion belongs to the temple unlock on the website; Agon never does. Asks the server whether the lock is on. */
 window.pmTempleGate=Promise.resolve(false);window.pmTempleShut=false;
-try{if(/^https?:$/.test(location.protocol)&&localStorage.getItem('pm-purchased')!=='1'&&!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())){
+try{if(window.PM_STORE_GATE===true&&localStorage.getItem('pm-purchased')!=='1'){window.pmTempleShut=true;if(location.pathname.replace(/\/+$/,'').endsWith('/studies'))location.replace('/?locked=studies');}
+if(window.PM_STORE_GATE===undefined&&/^https?:$/.test(location.protocol)&&localStorage.getItem('pm-purchased')!=='1'&&!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())){
 window.pmTempleGate=fetch('/api/temple/status').then(function(r){return r.ok?r.json():{};}).then(function(d){window.pmTempleShut=!!(d&&d.enabled);
 var p=location.pathname.replace(/\/+$/,'');if(window.pmTempleShut&&(p.endsWith('/studies')||new URLSearchParams(location.search).get('screen')==='studies'))location.replace('/?locked=studies');return window.pmTempleShut;}).catch(function(){return false;});}}catch(e){}
 </script>

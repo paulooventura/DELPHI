@@ -13,6 +13,7 @@ import {
   unmuteHaptics,
   type HapticKind,
 } from "../../lib/haptics";
+import { timeBeat } from "../../lib/timePulse";
 import { OnyxPhaseMoon } from "./OnyxPhaseMoon";
 import { OnyxAudioStone } from "./OnyxAudioStone";
 import { OnyxAulos } from "./OnyxAulos";
@@ -137,7 +138,7 @@ export function OnyxHome({
   const buzz = useCallback((kind: HapticKind) => {
     const on = hapticRef.current;
     // When quiet: skip clock pulses; allow confirmation tick when re-enabling.
-    if (!on && (kind === "second" || kind === "minute" || kind === "step" || kind === "deep")) {
+    if (!on && (kind === "second" || kind === "minute" || kind === "hour" || kind === "step" || kind === "deep")) {
       return;
     }
     // App backgrounded / closing — never start a new buzz.
@@ -146,7 +147,7 @@ export function OnyxHome({
     if (kind === "step" || kind === "second") {
       setPulseAnim("none");
       requestAnimationFrame(() => setPulseAnim("beat"));
-    } else if (kind === "deep" || kind === "minute") {
+    } else if (kind === "deep" || kind === "minute" || kind === "hour") {
       setPulseAnim("none");
       requestAnimationFrame(() => setPulseAnim("chime"));
     }
@@ -191,11 +192,11 @@ export function OnyxHome({
     const loop = () => {
       if (!alive) return;
       if (document.visibilityState !== "hidden" && !hapticsMuted()) {
-        const s = new Date().getSeconds();
+        const d = new Date();
+        const s = d.getSeconds();
         if (s !== lastSec.current) {
           lastSec.current = s;
-          if (s === 0) buzz("minute");
-          else buzz("second");
+          buzz(timeBeat(d));
         }
       }
       raf = requestAnimationFrame(loop);

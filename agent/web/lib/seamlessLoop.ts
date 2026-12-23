@@ -6,6 +6,7 @@
  * loop seam. So loops ship as 16-bit PCM WAV cut to the exact period, parsed
  * here, and resampled to the context rate with wrap-around interpolation.
  */
+import { mediaArrived } from "./bundledMedia";
 
 export type PcmLoop = {
   sampleRate: number;
@@ -89,7 +90,7 @@ export function loadSeamlessLoop(ctx: BaseAudioContext, url: string): Promise<Au
   if (hit) return hit;
   const p = (async () => {
     const res = await fetch(url);
-    if (!res.ok) throw new Error(`loop ${res.status}`);
+    if (!mediaArrived(res)) throw new Error(`loop ${res.status}`);
     const pcm = parseWavPcm16(await res.arrayBuffer());
     const chans = pcm.channels.map(ch => resampleLoop(ch, pcm.sampleRate, ctx.sampleRate));
     const buf = ctx.createBuffer(chans.length, chans[0]!.length, ctx.sampleRate);

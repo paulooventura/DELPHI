@@ -2,6 +2,7 @@
 
 import { ChamberHeader } from "./ChamberHeader";
 import { UsageOptIn } from "./UsageOptIn";
+import { PulseTester } from "./PulseTester";
 import { requestPilgrimGuideReplay } from "../../lib/openingSequence";
 
 export function OnyxAbout() {
@@ -27,6 +28,8 @@ export function OnyxAbout() {
               Walk the pilgrim&apos;s way again
             </button>
           </div>
+
+          <PulseTester />
 
           <div className="onyx-about-block">
             <p>

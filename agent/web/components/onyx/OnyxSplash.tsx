@@ -36,6 +36,7 @@ import {
   stopGuideVoice,
   subscribeGuideVoice,
 } from "../../lib/guideVoice";
+import { mediaArrived } from "../../lib/bundledMedia";
 
 /**
  * Boot: Historical → Pythia → stairs → the cake offering (void), then the Allow gate
@@ -270,7 +271,7 @@ export function OnyxSplash({
     const hit = audioCache.current.get(url);
     if (hit) return hit;
     const res = await fetch(url);
-    if (!res.ok) throw new Error(`audio ${res.status}`);
+    if (!mediaArrived(res)) throw new Error(`audio ${res.status}`);
     const buf = await ctx.decodeAudioData((await res.arrayBuffer()).slice(0));
     audioCache.current.set(url, buf);
     return buf;

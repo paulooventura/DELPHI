@@ -59,6 +59,7 @@ import { OnyxStarfield } from "./OnyxStarfield";
 import { DeviceAccessGate } from "./DeviceAccessGate";
 import { TreasurySheet, type TreasuryPick } from "./TreasurySheet";
 import { StoreGateSheet } from "./StoreGateSheet";
+import { TimePulse } from "./TimePulse";
 import { WebUnlock } from "./WebUnlock";
 import { chamberOpen, previewFor, storeGateState } from "../../lib/store/storeGate";
 import { OnyxPronaos, hasBeenWelcomed, markWelcomed } from "./OnyxPronaos";
@@ -770,7 +771,10 @@ export function OnyxApp({
     onPulseEnabledChange,
   };
   const chamber = (el: ReactNode) => (
-    <ChamberNavContext.Provider value={nav}>{el}</ChamberNavContext.Provider>
+    <ChamberNavContext.Provider value={nav}>
+      <TimePulse enabled={Boolean(pulseEnabled)} seconds={mode !== "rings"} />
+      {el}
+    </ChamberNavContext.Provider>
   );
 
   if (mode === "sky") {
