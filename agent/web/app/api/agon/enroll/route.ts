@@ -3,6 +3,7 @@ import { autoApprove, runChecks } from "../../../../lib/agon/checks";
 import { toSheetRow, validateEnrollment } from "../../../../lib/agon/enroll";
 import { CERT_BUCKET, certPath, checkCertFiles, MAX_TOTAL_BYTES } from "../../../../lib/agon/files";
 import { appendEnrollment, sheetConfigured } from "../../../../lib/agon/sheet";
+import { triage } from "../../../../lib/agon/triage";
 import { submissionId } from "../../../../lib/agon/submission";
 import { countEnrollments, db, dbConfigured, enrollmentStatus, insertEnrollment } from "../../../../lib/db/server";
 
@@ -119,7 +120,8 @@ export async function POST(req: Request) {
     claimedCerts: result.certs,
     uploadedCerts: stored.map((s) => s.cert),
   });
-  const auto = autoApprove(result.row.kind, checks, result.certs.length);
+  // The switch (AGON_AUTO_APPROVE) only ever lets the simple ones through; everything else waits for a person.
+  const auto = autoApprove(result.row.kind, checks, result.certs.length) && triage({ ...result.row, data: result.data, checks }).simple;
 
   try {
     const added = await insertEnrollment(result.row, source, {

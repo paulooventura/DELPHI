@@ -5,6 +5,8 @@
  * Plain rules, no outside service: nobody's details leave the admin page, and every match says why.
  * It suggests; Paulo approves and introduces. Pure: no network, no React.
  */
+import { triage } from "./triage";
+
 export type DigestRow = {
   id: string;
   created_at: string;
@@ -14,6 +16,9 @@ export type DigestRow = {
   contact_email: string;
   city: string;
   headline: string;
+  phone?: string;
+  link?: string;
+  about?: string;
   data?: Record<string, unknown> | null;
   checks?: ({ clean?: boolean } & Record<string, unknown>) | null;
 };
@@ -36,6 +41,8 @@ export type Digest = {
   total: number;
   pending: number;
   today: number;
+  /** Complete, ordinary profiles with nothing to prove: one tap approves them all. */
+  simple: { id: string; name: string; what: string; city: string }[];
   next: NextStep[];
   clients: ClientMatches[];
   /** Departments clients asked for that nobody on the list covers. */
@@ -140,6 +147,7 @@ export function buildDigest(rows: DigestRow[], now = Date.now()): Digest {
   const pending = live.filter(r => r.status === "pending");
   const clients = live.filter(r => kindOf(r) === "client").map(c => matchClient(c, live));
 
+  const simple: Digest["simple"] = [];
   const next: NextStep[] = [];
   const seen = new Set<string>();
   // Oldest first, so nobody waits because someone newer arrived. Clients lead: they bring the work.
@@ -149,10 +157,11 @@ export function buildDigest(rows: DigestRow[], now = Date.now()): Digest {
     const who = `${r.contact_email.toLowerCase()}|${kind}`;
     const days = Math.floor((now - Date.parse(r.created_at)) / 86_400_000);
     const wait = days >= 2 ? ` Waiting ${days} days.` : "";
+    const t = triage(r, live.filter(o => o !== r));
     if (seen.has(who)) next.push({ id: r.id, urgent: false, text: `${r.display_name} enrolled twice as a ${ONE[kind] ?? kind}. Keep one, reject the other.` });
     else if (kind === "client") next.push({ id: r.id, urgent: true, text: `Write to ${r.display_name}: ${r.headline || "an event"} in ${r.city}.${wait}` });
-    else if (r.checks?.clean) next.push({ id: r.id, urgent: days >= 2, text: `Approve ${r.display_name}, ${ONE[kind] ?? kind}. Every check passed.${wait}` });
-    else next.push({ id: r.id, urgent: days >= 2, text: `Look closer at ${r.display_name}, ${ONE[kind] ?? kind}. A check needs your eye.${wait}` });
+    else if (t.simple) simple.push({ id: r.id, name: r.display_name, what: r.headline, city: r.city });
+    else next.push({ id: r.id, urgent: days >= 2, text: `Look at ${r.display_name}, ${ONE[kind] ?? kind}. ${t.reasons.join(". ")}.${wait}` });
     seen.add(who);
   }
 
@@ -166,6 +175,7 @@ export function buildDigest(rows: DigestRow[], now = Date.now()): Digest {
     total: live.length,
     pending: pending.length,
     today: live.filter(r => now - Date.parse(r.created_at) < 86_400_000).length,
+    simple,
     next,
     clients,
     gaps: [...new Set(clients.flatMap(c => c.needs))].filter(x => !covered.has(x)),

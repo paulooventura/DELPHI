@@ -327,6 +327,8 @@ function ClientCard({ c }: { c: ClientMatches }) {
 /** What came in, what to do next, and who fits whom. Suggestions only: nothing here writes to anybody. */
 function DigestView() {
   const [rows, setRows] = useState<DigestRow[] | null>(null);
+  const [approving, setApproving] = useState(false);
+  const [note, setNote] = useState("");
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let alive = true;
@@ -346,6 +348,17 @@ function DigestView() {
   if (failed && !rows) return <p>Couldn&apos;t load the enrollments. Reload the page to try again.</p>;
   if (!rows) return <p>Loading…</p>;
   const d = buildDigest(rows);
+  const approveSimple = async () => {
+    setApproving(true);
+    const done: string[] = [];
+    for (const s of d.simple) {
+      const r = await api("/api/admin/enrollments", { method: "PATCH", body: JSON.stringify({ id: s.id, status: "approved" }) });
+      if (r.ok) done.push(s.id);
+    }
+    setRows((now) => now && now.map((r) => (done.includes(r.id) ? { ...r, status: "approved" as const } : r)));
+    setNote(done.length === d.simple.length ? `Approved ${done.length}.` : `Approved ${done.length} of ${d.simple.length}. Try the rest again.`);
+    setApproving(false);
+  };
   return (
     <div className="adm-stack">
       <div className="adm-counts">
@@ -358,8 +371,25 @@ function DigestView() {
         ))}
       </div>
       <p>{d.today === 0 ? "Nobody new in the last day." : `${d.today} new in the last day.`} {d.pending} waiting for you.</p>
+      {d.simple.length > 0 && (
+        <div className={card}>
+          <h3>Ready to approve</h3>
+          <p>Complete profiles, nothing that needs proof. Approving puts them in the public directory.</p>
+          <ul className="adm-ready">
+            {d.simple.map((s) => (
+              <li key={s.id}>
+                <b>{s.name}</b> <span>{[s.what, s.city].filter(Boolean).join(" · ")}</span>
+              </li>
+            ))}
+          </ul>
+          <button className={btn} disabled={approving} onClick={() => void approveSimple()}>
+            {approving ? "Approving…" : d.simple.length === 1 ? "Approve this one" : `Approve these ${d.simple.length}`}
+          </button>
+        </div>
+      )}
+      {note && <p role="status">{note}</p>}
       <div className={card}>
-        <h3>Do next</h3>
+        <h3>Needs you</h3>
         {d.next.length === 0 ? <p>All caught up.</p> : (
           <ol className="adm-next">{d.next.slice(0, 12).map((s) => <li key={s.id} className={s.urgent ? "is-urgent" : ""}>{s.text}</li>)}</ol>
         )}

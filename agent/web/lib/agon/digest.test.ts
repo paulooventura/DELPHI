@@ -5,7 +5,7 @@ const NOW = Date.parse("2026-12-24T12:00:00Z");
 let n = 0;
 const row = (o: Partial<DigestRow>): DigestRow => ({
   id: `id${++n}`, created_at: "2026-12-24T10:00:00Z", status: "pending", kind: "role", display_name: "Someone",
-  contact_email: `p${n}@x.com`, city: "Nashville, TN", headline: "", data: {}, checks: { clean: true }, ...o,
+  contact_email: `p${n}@x.com`, city: "Nashville, TN", headline: "", about: "Works hard.", data: {}, checks: { clean: true, email_domain: "ok", phone: "ok" }, ...o,
 });
 const client = row({ kind: "client", display_name: "Ana", headline: "Concert / show", data: { event_type: "Concert / show", attendance: "150 to 500", staffing: "Both", depts: ["Audio", "Lighting & Electrical"], event_venue: "" } });
 
@@ -40,17 +40,19 @@ describe("Agon digest", () => {
     const d = buildDigest([
       row({ display_name: "Kay", contact_email: "k@x.com", created_at: "2026-12-20T10:00:00Z" }),
       row({ display_name: "Kay", contact_email: "K@x.com", created_at: "2026-12-20T10:01:00Z" }),
-      row({ display_name: "Odd", checks: { clean: false } }),
+      row({ display_name: "Odd", checks: { clean: false, email_domain: "ok", phone: "fail" } }),
+      row({ display_name: "Easy" }),
       row({ display_name: "Gone", status: "rejected" }),
       client,
     ], NOW);
     expect(d.next.map(s => s.text)).toEqual([
       "Write to Ana: Concert / show in Nashville, TN.",
-      "Approve Kay, crew member. Every check passed. Waiting 4 days.",
+      "Look at Kay, crew member. Enrolled more than once. Waiting 4 days.",
       "Kay enrolled twice as a crew member. Keep one, reject the other.",
-      "Look closer at Odd, crew member. A check needs your eye.",
+      "Look at Odd, crew member. The phone number looks wrong.",
     ]);
-    expect(d.total).toBe(4);
+    expect(d.simple.map(s => s.name)).toEqual(["Easy"]);
+    expect(d.total).toBe(5);
     expect(d.gaps).toEqual(["Audio", "Lighting & Electrical"]);
   });
 

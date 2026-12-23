@@ -26,3 +26,5 @@
 .adm-match ul { list-style: none; display: grid; gap: 8px; }
 .adm-match li span { color: #d5ddd8; }
 .adm-match li em { display: block; font-style: normal; font-size: 14px; color: #a9d9bf; }
+.adm-ready { list-style: none; display: grid; gap: 6px; margin-top: 10px; }
+.adm-ready span { color: #d5ddd8; }
