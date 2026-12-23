@@ -1,0 +1,28 @@
+/* The app's global reset zeroes padding and margins outside Tailwind's layers, so the admin sets its own. */
+.adm { padding: max(20px, env(safe-area-inset-top)) 16px 48px; font-size: 16px; line-height: 1.5; background: #07070a; color: #fff; min-height: 100dvh; }
+.adm header { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-bottom: 24px; }
+.adm .flex { gap: 8px; flex-wrap: wrap; }
+.adm h1 { font-size: 26px; }
+.adm h2 { font-size: 21px; margin-top: 12px; }
+.adm h3 { font-size: 18px; margin-bottom: 6px; }
+.adm h4 { font-size: 14px; margin: 14px 0 4px; color: #a9d9bf; }
+.adm .adm-card { padding: 16px; border-radius: 14px; border: 1px solid rgba(127, 231, 176, 0.24); background: rgba(12, 44, 31, 0.4); overflow-wrap: anywhere; }
+.adm .adm-btn { min-height: 44px; padding: 8px 16px; border-radius: 22px; border: 1px solid rgba(255, 255, 255, 0.32); font-size: 15px; cursor: pointer; }
+.adm .adm-btn:focus-visible { outline: 2px solid #ffe6bf; outline-offset: 2px; }
+.adm .adm-input { min-height: 44px; padding: 8px 12px; font-size: 16px; }
+.adm .space-y-3 > * + *, .adm .space-y-4 > * + *, .adm .space-y-5 > * + * { margin-top: 14px; }
+.adm .mt-1 { margin-top: 4px; } .adm .mt-2 { margin-top: 8px; } .adm .mt-3 { margin-top: 12px; } .adm .mt-4 { margin-top: 16px; }
+.adm .ml-2 { margin-left: 8px; } .adm .mb-3 { margin-bottom: 12px; } .adm .mx-auto { margin-inline: auto; }
+.adm .px-2\.5 { padding: 2px 10px; }
+.adm-stack { display: grid; gap: 14px; }
+.adm-stack .adm-card > p + p { margin-top: 4px; }
+.adm-stack .adm-btn { margin-top: 16px; }
+.adm-counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 10px; }
+.adm-counts strong { display: block; font-size: 30px; font-weight: 500; line-height: 1.1; }
+.adm-counts em { display: block; font-style: normal; font-size: 14px; color: #ffd98f; }
+.adm-dim { color: #b9c4be; }
+.adm-next { padding-left: 24px; display: grid; gap: 8px; }
+.adm-next .is-urgent { color: #ffe2ae; }
+.adm-match ul { list-style: none; display: grid; gap: 8px; }
+.adm-match li span { color: #d5ddd8; }
+.adm-match li em { display: block; font-style: normal; font-size: 14px; color: #a9d9bf; }

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { accountsEnabled, supabase } from "../../lib/vault/supabase";
 import { sendSignInCode, verifySignInCode } from "../../lib/vault/sync";
+import { buildDigest, introDraft, type ClientMatches, type DigestRow, type Match } from "../../lib/agon/digest";
 import type { UsageSummary } from "../../lib/telemetry/summary";
 
 type Enrollment = {
@@ -55,9 +56,9 @@ function Checks({ c }: { c: NonNullable<Enrollment["checks"]> }) {
   );
 }
 
-const card = "rounded-2xl border border-white/10 bg-white/[0.03] p-5";
-const btn = "rounded-full border border-white/20 px-4 py-1.5 text-sm hover:bg-white/10 disabled:opacity-40";
-const input = "w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm outline-none focus:border-white/40";
+const card = "adm-card rounded-2xl border border-white/10 bg-white/[0.03] p-5";
+const btn = "adm-btn rounded-full border border-white/20 px-4 py-1.5 text-sm hover:bg-white/10 disabled:opacity-40";
+const input = "adm-input w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm outline-none focus:border-white/40";
 
 async function token(): Promise<string | null> {
   const { data } = (await supabase()?.auth.getSession()) ?? { data: { session: null } };
@@ -283,6 +284,99 @@ function Enrollments() {
   );
 }
 
+function MatchList({ title, rows }: { title: string; rows: Match[] }) {
+  if (!rows.length) return null;
+  return (
+    <div className="adm-match">
+      <h4>{title}</h4>
+      <ul>
+        {rows.map((m) => (
+          <li key={m.id}>
+            <b>{m.name}</b> {m.what && <span>{m.what}</span>} <span>{m.city}</span>
+            <em>{m.why.join(" · ")}{m.approved ? "" : " · not approved yet"}</em>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function ClientCard({ c }: { c: ClientMatches }) {
+  const [copied, setCopied] = useState(false);
+  const none = !c.crew.length && !c.companies.length && !c.venues.length;
+  return (
+    <div className={card}>
+      <h3>{c.name}</h3>
+      <p>{[c.headline, c.city].filter(Boolean).join(" · ")}</p>
+      {c.needs.length > 0 && <p>Needs {c.needs.join(", ")}</p>}
+      {c.missing.length > 0 && <p className="adm-dim">Still to ask: {c.missing.join(", ")}</p>}
+      <MatchList title="Crew who fit" rows={c.crew} />
+      <MatchList title="Companies who fit" rows={c.companies} />
+      <MatchList title="Rooms that fit" rows={c.venues} />
+      {none && <p className="adm-dim">Nobody on the list fits yet.</p>}
+      <button
+        className={btn}
+        onClick={() => void navigator.clipboard.writeText(introDraft(c)).then(() => setCopied(true), () => setCopied(false))}
+      >
+        {copied ? "Reply copied" : "Copy a reply to send"}
+      </button>
+    </div>
+  );
+}
+
+/** What came in, what to do next, and who fits whom. Suggestions only: nothing here writes to anybody. */
+function DigestView() {
+  const [rows, setRows] = useState<DigestRow[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    const load = () =>
+      void api<{ entries: DigestRow[] }>("/api/admin/enrollments?status=all").then((r) => {
+        if (!alive) return;
+        setFailed(!r.ok);
+        if (r.ok && r.body) setRows(r.body.entries);
+      });
+    load();
+    const t = window.setInterval(load, 60_000);
+    return () => {
+      alive = false;
+      window.clearInterval(t);
+    };
+  }, []);
+  if (failed && !rows) return <p>Couldn&apos;t load the enrollments. Reload the page to try again.</p>;
+  if (!rows) return <p>Loading…</p>;
+  const d = buildDigest(rows);
+  return (
+    <div className="adm-stack">
+      <div className="adm-counts">
+        {d.counts.map((c) => (
+          <div key={c.kind} className={card}>
+            <strong>{c.total}</strong>
+            <span>{c.label}</span>
+            {c.pending > 0 && <em>{c.pending} to review</em>}
+          </div>
+        ))}
+      </div>
+      <p>{d.today === 0 ? "Nobody new in the last day." : `${d.today} new in the last day.`} {d.pending} waiting for you.</p>
+      <div className={card}>
+        <h3>Do next</h3>
+        {d.next.length === 0 ? <p>All caught up.</p> : (
+          <ol className="adm-next">{d.next.slice(0, 12).map((s) => <li key={s.id} className={s.urgent ? "is-urgent" : ""}>{s.text}</li>)}</ol>
+        )}
+        {d.next.length > 12 && <p className="adm-dim">And {d.next.length - 12} more under Pending.</p>}
+      </div>
+      {d.gaps.length > 0 && (
+        <div className={card}>
+          <h3>Crew to look for</h3>
+          <p>Clients need these and nobody on the list covers them: {d.gaps.join(", ")}.</p>
+        </div>
+      )}
+      <h2>Events and who fits</h2>
+      {d.clients.length === 0 ? <p>No client requests yet. When one arrives, the people who fit show here.</p> : d.clients.map((c) => <ClientCard key={c.id} c={c} />)}
+    </div>
+  );
+}
+
 type Phase = "loading" | "signed-out" | "denied" | "ok";
 
 async function resolvePhase(): Promise<Phase> {
@@ -297,7 +391,7 @@ export default function AdminPage() {
   const [code, setCode] = useState("");
   const [codeSent, setCodeSent] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-  const [tab, setTab] = useState<"usage" | "agon">("usage");
+  const [tab, setTab] = useState<"digest" | "usage" | "agon">("digest");
 
   useEffect(() => {
     if (!accountsEnabled()) return;
@@ -315,7 +409,7 @@ export default function AdminPage() {
   }, []);
 
   return (
-    <main className="min-h-screen bg-[#07070a] px-5 py-8 text-white sm:px-10">
+    <main className="adm min-h-screen bg-[#07070a] px-5 py-8 text-white sm:px-10">
       <div className="mx-auto max-w-6xl">
         <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -324,6 +418,9 @@ export default function AdminPage() {
           </div>
           {phase === "ok" && (
             <div className="flex gap-2">
+              <button className={`${btn} ${tab === "digest" ? "bg-white/15" : ""}`} aria-pressed={tab === "digest"} onClick={() => setTab("digest")}>
+                Digest
+              </button>
               <button className={`${btn} ${tab === "usage" ? "bg-white/15" : ""}`} onClick={() => setTab("usage")}>
                 Usage
               </button>
@@ -369,7 +466,7 @@ export default function AdminPage() {
             {msg && <p className="text-sm text-red-300">{msg}</p>}
           </form>
         )}
-        {phase === "ok" && (tab === "usage" ? <Usage /> : <Enrollments />)}
+        {phase === "ok" && (tab === "digest" ? <DigestView /> : tab === "usage" ? <Usage /> : <Enrollments />)}
       </div>
     </main>
   );

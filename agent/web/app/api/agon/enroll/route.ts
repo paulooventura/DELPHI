@@ -1,10 +1,10 @@
-import { randomUUID } from "node:crypto";
 import { after, NextResponse } from "next/server";
 import { autoApprove, runChecks } from "../../../../lib/agon/checks";
 import { toSheetRow, validateEnrollment } from "../../../../lib/agon/enroll";
 import { CERT_BUCKET, certPath, checkCertFiles, MAX_TOTAL_BYTES } from "../../../../lib/agon/files";
 import { appendEnrollment, sheetConfigured } from "../../../../lib/agon/sheet";
-import { countEnrollments, db, dbConfigured, insertEnrollment } from "../../../../lib/db/server";
+import { submissionId } from "../../../../lib/agon/submission";
+import { countEnrollments, db, dbConfigured, enrollmentStatus, insertEnrollment } from "../../../../lib/db/server";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -90,7 +90,11 @@ export async function POST(req: Request) {
     }
   }
 
-  const id = randomUUID();
+  // The same request can arrive twice when a connection stalls; the second is told what the first was told.
+  const id = submissionId(body);
+  const before = await enrollmentStatus(id);
+  if (before) return NextResponse.json({ ok: true, approved: before === "approved" });
+
   const stored: { cert: string; path: string; type: string; size: number }[] = [];
   const bucket = db().storage.from(CERT_BUCKET);
   const dropStored = () => (stored.length ? bucket.remove(stored.map((s) => s.path)).catch(() => {}) : undefined);
@@ -99,6 +103,8 @@ export async function POST(req: Request) {
     const blob = incoming.files.find((x) => x.cert === f.cert)!.file;
     const { error } = await bucket.upload(path, blob, { contentType: f.type, upsert: false });
     if (error) {
+      // The twin of this request is already storing the same file.
+      if (/exists/i.test(error.message)) continue;
       await dropStored();
       return NextResponse.json({ error: "upload-failed" }, { status: 502 });
     }
@@ -116,7 +122,7 @@ export async function POST(req: Request) {
   const auto = autoApprove(result.row.kind, checks, result.certs.length);
 
   try {
-    await insertEnrollment(result.row, source, {
+    const added = await insertEnrollment(result.row, source, {
       id,
       data: result.data,
       checks,
@@ -125,6 +131,7 @@ export async function POST(req: Request) {
         ? { status: "approved", reviewed_at: new Date().toISOString(), notes: "Auto-approved: every check passed." }
         : {}),
     });
+    if (!added) return NextResponse.json({ ok: true, approved: auto });
   } catch {
     await dropStored();
     return NextResponse.json({ error: "store-failed" }, { status: 502 });

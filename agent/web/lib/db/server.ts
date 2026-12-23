@@ -38,7 +38,8 @@ export type EnrollExtras = {
   files?: { cert: string; path: string; type: string; size: number }[];
 };
 
-export async function insertEnrollment(row: EnrollRow, source: string, extras: EnrollExtras = {}) {
+/** False when this exact enrollment is already there (see lib/agon/submission.ts). */
+export async function insertEnrollment(row: EnrollRow, source: string, extras: EnrollExtras = {}): Promise<boolean> {
   let { error } = await db().from("agon_enrollments").insert({ ...row, source, ...extras });
   if (error && row.kind === "client" && error.code === "23514") {
     // The table's kind check does not list `client` until supabase/migrations/20261204000000_agon_client_kind.sql is run.
@@ -47,7 +48,15 @@ export async function insertEnrollment(row: EnrollRow, source: string, extras: E
       .from("agon_enrollments")
       .insert({ ...row, kind: "promoter", source, ...extras, data: { ...(extras.data ?? {}), box: "client" } }));
   }
+  if (error?.code === "23505") return false;
   if (error) throw new Error(`db-enroll: ${error.code || error.message}`);
+  return true;
+}
+
+/** Status of an enrollment that already arrived, or null. */
+export async function enrollmentStatus(id: string): Promise<string | null> {
+  const { data } = await db().from("agon_enrollments").select("status").eq("id", id).maybeSingle();
+  return (data as { status?: string } | null)?.status ?? null;
 }
 
 /** Earlier enrollments with the same email and kind (null if the lookup failed). */
