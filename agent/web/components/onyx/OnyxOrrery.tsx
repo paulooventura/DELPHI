@@ -514,7 +514,7 @@ export function OnyxOrrery({
         className="onyx-device onyx-orrery-device"
       >
         <OnyxHeliodromeFilm />
-        <ChamberHeader title="Heliodrome" onBack={onBack} />
+        <ChamberHeader title="Heliodrome" guide="heliodrome" onBack={onBack} />
         <div className="onyx-orrery-header" ref={headRef}>
           <div className="onyx-orrery-mast">
             <div className="onyx-orrery-title" aria-hidden />
@@ -549,7 +549,7 @@ export function OnyxOrrery({
               )}
               <button
                 type="button"
-                className="onyx-orrery-filter-btn"
+                className="onyx-orrery-filter-btn onyx-orrery-cycles-btn"
                 onClick={() => setPickerOpen(true)}
                 title="Choose which cycles are displayed"
               >

@@ -30,7 +30,7 @@ export function OnyxDecompose({
   return (
     <div className="onyx-root">
       <div className="onyx-device" style={{ overflow: "auto" }}>
-        <ChamberHeader title="Why this chord" />
+        <ChamberHeader title="Why this chord" guide="why" />
         <div className="onyx-overlay">
           <div className="tr-why">
             <p className="tr-why-says">{says}</p>

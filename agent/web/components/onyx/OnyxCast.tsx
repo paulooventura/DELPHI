@@ -245,7 +245,7 @@ export function OnyxCast({
   return (
     <div className="onyx-root">
       <div className="onyx-device" style={{ overflow: "auto" }}>
-        <ChamberHeader title="Cast" onBack={onBack} />
+        <ChamberHeader title="Cast" guide="cast" onBack={onBack} />
         <div className="onyx-overlay">
           <p className="onyx-layer-lead">
             Choose a tradition. Each one draws in its own way, by true chance, not from the sky.

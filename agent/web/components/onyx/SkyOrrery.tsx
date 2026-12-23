@@ -1,5 +1,6 @@
 "use client";
 
+import { armRoomGuide, playRoomGuide } from "../../lib/roomGuide";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { BRIGHT_STARS } from "../../lib/brightStars";
@@ -579,6 +580,7 @@ function drawLabel(
 
 export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise?: boolean }) {
   const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => armRoomGuide("orrery"), []);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const glCanvasRef = useRef<HTMLCanvasElement>(null);
   const [reduceMotion] = useState(
@@ -2449,11 +2451,16 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
         <button type="button" className="onyx-chamber-back" onClick={onClose} aria-label="Back to the sky">
           ‹ Aether
         </button>
+        <div className="onyx-chamber-title">
         <p className="onyx-orr-title">
           Orrery
           {followName ? <span className="onyx-orr-sub"> · following {followName}</span> : null}
           {globe ? <span className="onyx-orr-sub"> · Earth and what circles it</span> : null}
         </p>
+        <button type="button" className="pm-tour-help" aria-label="Show me around the Orrery" onClick={() => playRoomGuide("orrery")}>
+          ?
+        </button>
+        </div>
         <div className="onyx-orr-scale" role="group" aria-label="Distance scale">
           <button
             type="button"

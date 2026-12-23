@@ -261,7 +261,7 @@ export function OnyxYou({
     <div className="onyx-root">
       <div className="onyx-device" style={{ overflow: "auto" }}>
         <OnyxStarfield />
-        <ChamberHeader title="Psyche" onBack={onBack} />
+        <ChamberHeader title="Psyche" guide="psyche" onBack={onBack} />
         <div className="onyx-overlay onyx-you">
           <p className="onyx-layer-lead">Your natal chord — private, on this device</p>
 

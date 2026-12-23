@@ -4,6 +4,8 @@
  * from this device's storage only; nothing is sent.
  */
 import "./portalClock";
+import { mountResonance } from "./adyton/resonance";
+import { followPortalRooms } from "./roomGuide";
 import { askOracle, poleName, type OracleAnswer } from "./lore/oracle";
 import { loadBirth } from "./lore/birthStore";
 import { loadEmbraced } from "./lore/castStore";
@@ -53,7 +55,12 @@ function ask(question: string): PortalOracleAnswer {
 declare global {
   interface Window {
     pmOracle?: { ask: (question: string) => PortalOracleAnswer };
+    pmResonance?: (name: string, on?: boolean) => void;
   }
 }
 
-if (typeof window !== "undefined") window.pmOracle = { ask };
+if (typeof window !== "undefined") {
+  window.pmOracle = { ask };
+  window.pmResonance = mountResonance;
+  followPortalRooms();
+}

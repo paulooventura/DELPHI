@@ -427,7 +427,7 @@ export function OnyxSky({
         aria-label="Pneuma Mundi sky view"
         tabIndex={0}
       >
-        <ChamberHeader title="Aether" onBack={leave} />
+        <ChamberHeader title="Aether" guide="aether" onBack={leave} />
 
         <div className="onyx-sky-live">
           <CelestialSkyView

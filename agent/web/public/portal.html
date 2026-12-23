@@ -2689,6 +2689,7 @@ window.openSubstance=i=>{
   <button type="button" class="ady-back ady-back-end" onclick="closeModal()">‹ Back to all substances</button>
   </article>`);
   backdrop.classList.add("ady-full");backdrop.scrollTop=0;
+  if(window.pmResonance)window.pmResonance(d.name);
 };
 function mRender(){const g=document.getElementById("m-grid");const match=d=>{if(mState.bands.size&&!mState.bands.has(d.band))return false;if(mState.lins.size&&!mState.lins.has(d.lineage))return false;if(mState.q&&!(d.name+" "+(d.latin||"")+" "+(d.lineage||"")+" "+(d.snapshot||"")+" "+(d.measured||"")+" "+(d.caution||"")).toLowerCase().includes(mState.q))return false;return true;};const items=substances.filter(match);const html=items.map((d,i)=>mMini(d,substances.indexOf(d))).join("");g.innerHTML=html||empty();const mc=document.getElementById("m-count");if(mc)mc.textContent=`${items.length} of ${substances.length} shown`;syncCatsBtn();}
 function syncCatsBtn(){
@@ -2765,7 +2766,7 @@ pRender();mRender();if(document.getElementById("d-grid"))dRender();
 </script>
 
 <!-- The app's own clock sound (ticks, bells, NOW-Chord); the older bed only if that bundle can't load. -->
-<script src="/pm-portal.js?v=2026-11-12a" defer onerror="var s=document.createElement('script');s.src='/pm-clock-bed.js?v=2026-10-29b';document.body.appendChild(s)"></script>
+<script src="/pm-portal.js?v=2026-12-23a" defer onerror="var s=document.createElement('script');s.src='/pm-clock-bed.js?v=2026-10-29b';document.body.appendChild(s)"></script>
 <script>
 /* Paulo 11-11: the Mouseion bar shrinks on the way down; the Adyton's floor bar; the way down to the tripod. */
 (function studiesScrollChrome(){

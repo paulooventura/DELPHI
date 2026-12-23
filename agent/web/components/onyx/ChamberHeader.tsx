@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { armRoomGuide, ensureRoomGuideCss, playRoomGuide, type RoomId } from "../../lib/roomGuide";
 import { OnyxAudioStone } from "./OnyxAudioStone";
 import { PmDialog } from "./PmDialog";
 
@@ -50,10 +51,13 @@ function MiniCompass({ lit }: { lit: CompassLit }) {
 export function ChamberHeader({
   title,
   sub,
+  guide,
   onBack,
 }: {
   title: string;
   sub?: string;
+  /** The room's short walkthrough: plays itself the first time, and again from the "?". */
+  guide?: RoomId;
   /** Screens with an exit animation run it first, then call the real back. */
   onBack?: () => void;
 }) {
@@ -65,6 +69,12 @@ export function ChamberHeader({
   useEffect(() => () => {
     if (holdTimer.current) window.clearTimeout(holdTimer.current);
   }, []);
+
+  useEffect(() => {
+    if (!guide) return;
+    ensureRoomGuideCss();
+    return armRoomGuide(guide);
+  }, [guide]);
 
   if (!nav) return null;
 
@@ -79,10 +89,17 @@ export function ChamberHeader({
         <button type="button" className="onyx-chamber-back" onClick={onBack ?? nav.onBack}>
           ‹ {nav.backLabel}
         </button>
-        <p className="onyx-chamber-name">
-          {title}
-          {sub && <span className="onyx-chamber-sub"> · {sub}</span>}
-        </p>
+        <div className="onyx-chamber-title">
+          <p className="onyx-chamber-name">
+            {title}
+            {sub && <span className="onyx-chamber-sub"> · {sub}</span>}
+          </p>
+          {guide && (
+            <button type="button" className="pm-tour-help" aria-label="Show me around this room" onClick={() => playRoomGuide(guide)}>
+              ?
+            </button>
+          )}
+        </div>
         <div className="onyx-chamber-right">
           <button
             type="button"

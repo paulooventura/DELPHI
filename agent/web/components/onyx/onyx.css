@@ -2488,6 +2488,7 @@ html[data-sky="twilight"] .onyx-yy-phrase .big {
   letter-spacing: 0.18em;
 }
 .onyx-sky-device .onyx-reticle {
+  top: 50%; /* the sky's own aiming point, so only one circle shows */
   z-index: 6;
   pointer-events: none;
 }
@@ -5260,6 +5261,9 @@ html[data-sky="twilight"] .onyx-overlay-close {
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center;
   pointer-events: none;
 }
+/* The room's name with its "?"; a long name takes two lines instead of being cut. */
+.onyx-chamber-title { display: flex; align-items: center; justify-content: center; gap: 2px; min-width: 0; }
+.onyx-chamber-title .onyx-chamber-name { letter-spacing: 0.2em; white-space: normal; text-wrap: balance; line-height: 1.25; }
 .onyx-chamber-sub { letter-spacing: 0.12em; font-weight: 400; opacity: 0.8; }
 .onyx-chamber-right {
   justify-self: end; display: flex; align-items: center; gap: 8px;

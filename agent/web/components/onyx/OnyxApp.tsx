@@ -896,7 +896,7 @@ export function OnyxApp({
       <div className="onyx-root">
         <div className="onyx-device onyx-device-scroll">
           <OnyxStarfield />
-          <ChamberHeader title="Atlas" />
+          <ChamberHeader title="Atlas" guide="atlas" />
           <div className="onyx-overlay">
             {landAck && (
               <p className="onyx-land-ack">
@@ -925,7 +925,7 @@ export function OnyxApp({
       <div className="onyx-root">
         <div className="onyx-device onyx-device-scroll">
           <OnyxStarfield />
-          <ChamberHeader title="Senses" />
+          <ChamberHeader title="Senses" guide="senses" />
           <div className="onyx-overlay">
             <EmfReader
               className="cp-card"
