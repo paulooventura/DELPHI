@@ -10,7 +10,7 @@ import json, os, re, subprocess, sys, difflib
 import numpy as np, soundfile as sf, onnxruntime as ort
 from misaki import en
 
-M = r"I:/PVP/homebase-index/models/kokoro-onnx"
+M = os.environ.get("KOKORO_DIR", r"I:/PVP/homebase-index/models/kokoro-onnx")
 SR = 24000
 SPEED = 0.92
 GAP = 0.70
@@ -22,7 +22,7 @@ IPA = {
     "Delphi": "dˈɛlfI", "Parnassus": "pɑɹnˈæsəs", "Pneuma": "nˈumə", "Castalian": "kæstˈAliən",
     "Pythia": "pˈɪθiə", "pelanos": "pˈɛlənɑs", "Aether": "ˈiθəɹ", "Heliodrome": "hˈiliədɹˌOm",
     "Mouseion": "mjuzˈiən", "Agon": "ˈæɡɑn", "Psyche": "sˈIki", "Omphalos": "ˈɑmfəlɑs",
-    "verified": "vˈɛɹəfˌId",
+    "verified": "vˈɛɹəfˌId", "Adyton": "ˈædɪtˌɑn", "Orisha": "ˌɔɹɪʃˈɑ",
 }
 
 # id -> list of segments (each spoken with GAP silence between). Displayed text = " ".join(segments).
@@ -98,6 +98,13 @@ if os.path.exists(_TOUR):
         LINES[f"agon.tour.{_c['id']}.pythia"] = [_s["t"] for _s in _c["segments"]]
 
 
+# The room guides (lib/roomGuideSteps.json): one clip per step, title then text. They need no word timings.
+_ROOMS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib", "roomGuideSteps.json")
+for _room, _steps in json.load(open(_ROOMS, encoding="utf-8")).items():
+    for _n, _s in enumerate(_steps, 1):
+        LINES[f"room.{_room}.{_n}.pythia"] = [_s["title"] if _s["title"][-1] in ".?!" else _s["title"] + ".", _s["text"]]
+
+
 def mark(text):
     for word, ipa in IPA.items():
         text = re.sub(rf"\b{word}\b", f"[{word}](/{ipa}/)", text)
@@ -111,8 +118,10 @@ def main():
     voice = np.fromfile(f"{M}/voices/af_bella.bin", dtype=np.float32).reshape(-1, 1, 256)
     sess = ort.InferenceSession(f"{M}/onnx/model_quantized.onnx")
     g2p = en.G2P(trf=False, british=False, fallback=None)
-    from faster_whisper import WhisperModel
-    asr = WhisperModel("base.en", device="cpu", compute_type="int8", local_files_only=True)
+    asr = None
+    if any(not lid.startswith("room.") for lid in ids):
+        from faster_whisper import WhisperModel
+        asr = WhisperModel("base.en", device="cpu", compute_type="int8", local_files_only=True)
     report = []
     for lid in ids:
         segs = LINES[lid]
@@ -146,6 +155,11 @@ def main():
                              capture_output=True, text=True).stderr
         lufs = re.findall(r"I:\s+(-?[\d.]+) LUFS", chk)[-1]
         peak = re.findall(r"Peak:\s+(-?[\d.]+) dBFS", chk)[-1]
+        if lid.startswith("room."):
+            secs = sum(len(a) for a in audio) / SR
+            report.append(f"{stem}: {secs:.2f}s  {lufs} LUFS  peak {peak} dBFS\n  {' | '.join(g2p(mark(x))[0] for x in segs)}")
+            os.remove(raw)
+            continue
         # Word timings: Whisper timestamps mapped onto the displayed words.
         text = " ".join(segs)
         shown = text.split()

@@ -309,9 +309,9 @@ export function speakGuide(text: string, id: string | null = null): boolean {
 /**
  * Speak one identified guide line. A bundled Pythia clip wins when it exists; device
  * speech is the offline fallback. Callers may ignore the promise — a stopped guide
- * makes a late-arriving clip harmless.
+ * makes a late-arriving clip harmless. `clipOnly` stays silent instead of using the phone's own voice.
  */
-export async function speakGuideLine(id: string, text: string): Promise<boolean> {
+export async function speakGuideLine(id: string, text: string, clipOnly = false): Promise<boolean> {
   if (!guideVoiceEnabled() || !text.trim()) return false;
   stopGuideVoice();
   const generation = speakGeneration;
@@ -330,6 +330,7 @@ export async function speakGuideLine(id: string, text: string): Promise<boolean>
   const buffer = await loadGuideClip(id);
   if (generation !== speakGeneration) return false;
   if (buffer && playGuideClip(buffer, id)) return true;
+  if (clipOnly) return false;
 
   return speakGuide(text, id);
 }

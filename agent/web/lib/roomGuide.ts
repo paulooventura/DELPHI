@@ -1,11 +1,14 @@
 /**
- * A short walkthrough for each room: a ring of light rests on the real thing being explained, the page stays
+ * A short spoken walkthrough for each room, in the Pythia's recorded voice: a ring of light rests on the real thing being explained, the page stays
  * lit, and a tap moves on (Paulo, Dec 23 2026: "each tab … has to have a little walkthrough"). Runs by itself the
  * first time a room opens on this device; the small "?" beside the room's name plays it again.
  *
  * Plain DOM, no React, because the portal pages (Mouseion, Adyton) use it too, through lib/portalBundle.ts.
  * Agon and the Omphalos have their own narrated guides.
  */
+import { guideVoiceEnabled, preloadGuideVoice, setGuideVoiceEnabled, speakGuideLine, stopGuideVoice, subscribeGuideVoice } from "./guideVoice";
+import steps from "./roomGuideSteps.json";
+
 export type RoomStep = {
   /** First selector that is on the page wins; a step with none of them is left out. */
   at: string[];
@@ -15,73 +18,15 @@ export type RoomStep = {
 
 export type RoomId = "aether" | "orrery" | "heliodrome" | "psyche" | "cast" | "atlas" | "senses" | "why" | "mouseion" | "adyton";
 
-const WHEN = "Pick any day and hour. Every room moves there with you until you come back to live.";
+/** The words live in roomGuideSteps.json, which scripts/make_guide_voice.py also reads to cut the Pythia's voice. */
+export const ROOM_GUIDES = steps as Record<RoomId, RoomStep[]>;
 
-export const ROOM_GUIDES: Record<RoomId, RoomStep[]> = {
-  aether: [
-    { at: [".onyx-reticle"], title: "The sky above you", text: "Point your phone anywhere. The Sun, Moon, planets, stars, planes and satellites appear where they really are." },
-    { at: [".onyx-reticle"], title: "What is that?", text: "Bring this circle to something, or tap it, to see its name and its story." },
-    { at: [".onyx-sky-orrery-btn"], title: "See it from outside", text: "The Orrery pulls back so you can watch the planets and moons circle the Sun." },
-    { at: [".onyx-sky-align .onyx-when"], title: "Travel in time", text: WHEN },
-    { at: [".onyx-sky-align-row"], title: "If the sky looks shifted", text: "Point at the Moon or the Sun, tap its Align button and hold still. Never look straight at the Sun." },
-  ],
-  orrery: [
-    { at: [".onyx-orr-canvas"], title: "The solar system, running now", text: "Drag to turn it, pinch to zoom, and tap anything to learn about it." },
-    { at: [".onyx-orr-scale"], title: "Two ways to see distance", text: "Log brings everything close enough to see. True shows how far apart the worlds really are." },
-    { at: [".onyx-orr-mini"], title: "Play and controls", text: "Pause or run time here. The second button opens speed, zoom, layers and search." },
-  ],
-  heliodrome: [
-    { at: [".onyx-orrery-canvas"], title: "Every cycle, running now", text: "Each row is one way of counting time. The slowest are at the top, the fastest at the bottom. The line down the middle is this moment." },
-    { at: [".onyx-orrery-canvas"], title: "Tap any row", text: "You'll see what it counts and where it comes from. Pinch to zoom in." },
-    { at: [".onyx-orrery-controls > button"], title: "Hold time still", text: "Freeze the clock, then hold and drag to move through time." },
-    { at: [".onyx-orrery-controls .onyx-when"], title: "Travel in time", text: WHEN },
-    { at: [".onyx-orrery-cycles-btn"], title: "Choose your cycles", text: "Show only the ones you care about. You also hear only the ones you show." },
-    { at: [".onyx-orrery-mixer-btn"], title: "Make the sound yours", text: "Turn the high tones, low tones, temple, ticks and bells up or down." },
-  ],
-  psyche: [
-    { at: [".onyx-form-date", ".onyx-you-blurb"], title: "Start with your birthday", text: "Your birth date and city make your own chord, a portrait of the moment you arrived." },
-    { at: [".onyx-form-check"], title: "Your birth hour", text: "Add it if you know it. If you don't, leave this off and we use noon." },
-    { at: [".onyx-place"], title: "Where you were born", text: "Start typing your city and pick it from the list." },
-    { at: [".onyx-form-actions"], title: "It stays with you", text: "Saving keeps it on this device." },
-    { at: [".onyx-account"], title: "Keep it on other devices", text: "This part is up to you. An account holds a locked copy that only your recovery key can open." },
-    { at: [".onyx-you-divinations"], title: "Divinations", text: "Open this to draw Tarot, the I Ching, runes or the Orisha." },
-  ],
-  cast: [
-    { at: [".onyx-tools-grid"], title: "Four old ways of asking", text: "Every draw is true chance, like a fair shuffle. It's a mirror to think with, not a prediction." },
-    { at: [".onyx-cast-door"], title: "Pick one", text: "Choose how you want to ask, then use your hands: feel the deck, shake the bag or toss the coins." },
-    { at: [".onyx-tools-grid"], title: "Then you decide", text: "With each reading you can embrace it and keep it, change it and draw again, or reject it and let it go." },
-  ],
-  atlas: [
-    { at: [".tr-chips", ".tr-chip"], title: "The world's calendars", text: "Pick a set to start with, like Asia or the whole Planet." },
-    { at: [".tr-row-main"], title: "Open a row", text: "Each one tells you what it counts and what it says today." },
-    { at: [".tr-switch"], title: "On or off", text: "Choose which calendars you want to keep." },
-  ],
-  senses: [
-    { at: [".onyx-overlay > .cp-card"], title: "The field around you", text: "Some phones can feel the Earth's magnetic field. If yours can, it shows here." },
-    { at: [".cp-oracle-eye"], title: "What your phone feels", text: "Motion, sound, place and direction, live. It only reads what you have allowed." },
-    { at: [".cp-speed-tiers", ".cp-speed-tier-btn"], title: "How are you moving?", text: "Choose walk, run, drive or fly so the dial fits your speed." },
-  ],
-  why: [
-    { at: [".tr-why-says"], title: "The moment, in words", text: "This is what all the calendars and sky signs say together right now." },
-    { at: [".tr-why-voices"], title: "The voices behind it", text: "Each one is a single calendar or sign that joined in." },
-    { at: [".tr-why-more"], title: "Check our work", text: "Open this to see where each voice comes from." },
-  ],
-  mouseion: [
-    { at: ["#p-list > *"], title: "Every quality is an axis", text: "Each row runs from one end to its opposite, like cold to hot. The middle is a quality of its own." },
-    { at: ["#p-list button", "#p-list > *"], title: "Tap any square", text: "It opens to show what that step means and how it leads to the next." },
-    { at: ["#p-domains-btn"], title: "Find your subject", text: "Domains narrows the list to one part of life, like the senses." },
-    { at: ["#p-search"], title: "Or search", text: "Type a word and the rows that match stay." },
-    { at: ["#tab-substances"], title: "The inner room", text: "The Adyton holds safety facts about substances, from plants to medicines." },
-  ],
-  adyton: [
-    { at: ["#m-grid .ady-row"], title: "Facts that keep people safe", text: "Tap a name to see what it does to the body, what must never be mixed, and the signs that something is wrong." },
-    { at: ["#m-grid .band"], title: "The color is the danger", text: "Red carries the most risk, then yellow, then green. Green doesn't mean harmless." },
-    { at: ["#m-search"], title: "Look one up", text: "Search by name, or open Categories to browse by family." },
-    { at: [".ady-tripod-btn"], title: "The Pythia's chamber", text: "At the very bottom, you can ask her a question." },
-  ],
-};
+// v2: the guides gained a voice, so phones that saw the silent ones hear them once.
+const SEEN = "pm-room-guide-v2:";
+/** After a line ends, the guide walks on by itself. */
+const NEXT_AFTER_VOICE_MS = 900;
 
-const SEEN = "pm-room-guide:";
+export const roomClipId = (id: RoomId, step: number) => `room.${id}.${step + 1}.pythia`;
 export function roomGuideSeen(id: RoomId): boolean {
   try {
     return localStorage.getItem(SEEN + id) === "1";
@@ -112,6 +57,8 @@ const CSS = `
 .pm-tour .pm-tour-text{margin:0 auto 12px;max-width:36ch;font-size:16px;line-height:1.5;color:#f1ecff}
 .pm-tour-row{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .pm-tour .pm-tour-row button{min-height:44px;padding:8px 20px;font:inherit;font-size:16px;cursor:pointer;border-radius:22px!important;clip-path:none!important;box-shadow:none!important;text-transform:none;letter-spacing:.02em}
+.pm-tour .pm-tour-row button{padding:8px 14px;white-space:nowrap}
+.pm-tour .pm-tour-voice{border:1px solid rgba(255,226,180,.35)!important;background:none!important;color:#d9d0f5!important}
 .pm-tour .pm-tour-skip{border:0!important;background:none!important;color:#d9d0f5!important}
 .pm-tour .pm-tour-next{border:1px solid rgba(255,226,180,.8)!important;background:#5b2fa8!important;color:#fff!important}
 .pm-tour button:focus-visible{outline:2px solid #ffe6bf;outline-offset:2px}
@@ -165,10 +112,11 @@ export function playRoomGuide(id: RoomId): () => void {
   el.setAttribute("aria-label", "A short guide to this room");
   el.innerHTML =
     '<span class="pm-tour-ring" aria-hidden="true"></span><div class="pm-tour-card" tabindex="-1"><p class="pm-tour-step"></p><h2 class="pm-tour-title"></h2>' +
-    '<p class="pm-tour-text" aria-live="polite"></p><div class="pm-tour-row"><button type="button" class="pm-tour-skip">Skip</button><button type="button" class="pm-tour-next"></button></div></div>';
+    '<p class="pm-tour-text" aria-live="polite"></p><div class="pm-tour-row"><button type="button" class="pm-tour-skip">Skip</button><button type="button" class="pm-tour-voice"></button><button type="button" class="pm-tour-next"></button></div></div>';
   const q = <T extends HTMLElement>(c: string) => el.querySelector<T>(c)!;
   const ring = q(".pm-tour-ring");
   const card = q(".pm-tour-card");
+  const voiceBtn = q<HTMLButtonElement>(".pm-tour-voice");
   const nextBtn = q<HTMLButtonElement>(".pm-tour-next");
   let i = 0;
   let lost = 0;
@@ -200,6 +148,29 @@ export function playRoomGuide(id: RoomId): () => void {
     card.classList.toggle("is-low", low);
     card.classList.toggle("is-high", !low);
   };
+  // The Pythia reads each step. Her recordings only: never the phone's own voice.
+  const clip = () => roomClipId(id, ROOM_GUIDES[id].indexOf(steps[i]!));
+  let heard = false;
+  let walkOn = 0;
+  const speak = () => {
+    window.clearTimeout(walkOn);
+    heard = false;
+    if (guideVoiceEnabled()) void speakGuideLine(clip(), `${steps[i]!.title}. ${steps[i]!.text}`, true);
+  };
+  const offVoice = subscribeGuideVoice(p => {
+    if (p.playing) {
+      if (p.id === clip()) heard = true;
+      return;
+    }
+    if (!heard) return;
+    heard = false;
+    if (i < steps.length - 1) walkOn = window.setTimeout(next, NEXT_AFTER_VOICE_MS);
+  });
+  const paintVoice = () => {
+    const on = guideVoiceEnabled();
+    voiceBtn.textContent = on ? "Voice on" : "Voice off";
+    voiceBtn.setAttribute("aria-pressed", String(on));
+  };
   const show = () => {
     const s = steps[i]!;
     const t = find(s);
@@ -216,8 +187,10 @@ export function playRoomGuide(id: RoomId): () => void {
     q(".pm-tour-text").textContent = s.text;
     nextBtn.textContent = i === steps.length - 1 ? "Start exploring" : "Next";
     place();
+    speak();
   };
   const next = () => {
+    window.clearTimeout(walkOn);
     if (i >= steps.length - 1) {
       close(true);
       return;
@@ -230,9 +203,11 @@ export function playRoomGuide(id: RoomId): () => void {
       e.stopPropagation();
       close(true);
     } else if (e.key === "Tab") {
-      // Only the two buttons take focus while the guide is up.
+      // Only the guide's own buttons take focus while the guide is up.
       e.preventDefault();
-      (document.activeElement === nextBtn ? q<HTMLButtonElement>(".pm-tour-skip") : nextBtn).focus();
+      const all = [...el.querySelectorAll<HTMLButtonElement>("button")];
+      const from = all.indexOf(document.activeElement as HTMLButtonElement);
+      all[(from + (e.shiftKey ? all.length - 1 : 1) + (from < 0 && e.shiftKey ? 1 : 0)) % all.length]!.focus();
     }
   };
   const tick = window.setInterval(place, 200);
@@ -241,6 +216,10 @@ export function playRoomGuide(id: RoomId): () => void {
     if (closed) return;
     closed = true;
     window.clearInterval(tick);
+    window.clearTimeout(walkOn);
+    offVoice();
+    heard = false;
+    stopGuideVoice();
     window.removeEventListener("resize", place);
     document.removeEventListener("keydown", onKey, true);
     el.remove();
@@ -257,6 +236,16 @@ export function playRoomGuide(id: RoomId): () => void {
     e.stopPropagation();
     close(true);
   });
+  voiceBtn.addEventListener("click", e => {
+    e.stopPropagation();
+    const on = !guideVoiceEnabled();
+    setGuideVoiceEnabled(on);
+    paintVoice();
+    window.clearTimeout(walkOn);
+    heard = false;
+    if (on) speak();
+    else stopGuideVoice();
+  });
   nextBtn.addEventListener("click", e => {
     e.stopPropagation();
     next();
@@ -267,6 +256,8 @@ export function playRoomGuide(id: RoomId): () => void {
   document.addEventListener("keydown", onKey, true);
   window.addEventListener("resize", place);
   document.body.appendChild(el);
+  paintVoice();
+  preloadGuideVoice(steps.map(s => roomClipId(id, ROOM_GUIDES[id].indexOf(s))));
   show();
   card.focus({ preventScroll: true });
   return () => close(false);
