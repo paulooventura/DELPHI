@@ -7,6 +7,7 @@ import {
 } from "./audioBus";
 import { pitchHz } from "./heliodromeChordConfig";
 import { bellStrike, harmonic, hourBell, minuteBell, woodKnock } from "./clockVoices";
+import { mixGainOf, subscribeMix } from "./heliodromeMix";
 
 let sharedCtx: AudioContext | null = null;
 let sharedNoise: AudioBuffer | null = null;
@@ -76,12 +77,36 @@ function masterBus(ctx: AudioContext): GainNode {
     // Outer AudioBus owns destination + master limiter for all layers.
     sharedLimiter.connect(audioBusInput("ticks", ctx));
 
+    // The mixer's own faders sit before the shared one, so mute and park still act on everything.
+    tickFader = ctx.createGain();
+    tickFader.gain.value = mixGainOf("ticks");
+    tickFader.connect(sharedMaster);
+    bellFader = ctx.createGain();
+    bellFader.gain.value = mixGainOf("bells");
+    bellFader.connect(sharedMaster);
+
     sharedBedOut = ctx.createGain();
     sharedBedOut.gain.value = BED_CEILING;
     sharedBedOut.connect(audioBusInput("bed", ctx));
   }
   return sharedMaster;
 }
+
+let tickFader: GainNode | null = null;
+let bellFader: GainNode | null = null;
+function tickBus(ctx: AudioContext): GainNode {
+  masterBus(ctx);
+  return tickFader!;
+}
+function bellBus(ctx: AudioContext): GainNode {
+  masterBus(ctx);
+  return bellFader!;
+}
+subscribeMix(() => {
+  if (!sharedCtx) return;
+  tickFader?.gain.setTargetAtTime(mixGainOf("ticks"), sharedCtx.currentTime, 0.03);
+  bellFader?.gain.setTargetAtTime(mixGainOf("bells"), sharedCtx.currentTime, 0.03);
+});
 
 /** Continuous atmosphere — separate from tick/gong bus so marks can't chop it. */
 function bedBus(ctx: AudioContext): GainNode {
@@ -158,7 +183,7 @@ function keyedTick(
   if (audioSilenced || audioParked || (clockTimeFrozen && !force)) return;
   if (ctx.state !== "running") void ctx.resume();
   const t = ctx.currentTime;
-  const out = masterBus(ctx);
+  const out = tickBus(ctx);
   const body0 = (high ? 205 : 160) * scale;
   const body1 = (high ? 98 : 78) * scale;
   const tipHz = (high ? 680 : 540) * scale;
@@ -211,7 +236,7 @@ function keyedTick(
 export function playSecondTick(ctx: AudioContext, second: number) {
   if (audioSilenced || audioParked || clockTimeFrozen) return;
   if (ctx.state !== "running") void ctx.resume();
-  woodKnock(ctx, masterBus(ctx), noiseBuffer(ctx, 1.5), second % 2 === 0, ctx.currentTime);
+  woodKnock(ctx, tickBus(ctx), noiseBuffer(ctx, 1.5), second % 2 === 0, ctx.currentTime);
 }
 
 /** Home gem charge crossing into a door — a short, quiet knock on the same series. */
@@ -232,14 +257,14 @@ export function playScrubTick(ctx: AudioContext) {
 export function playMinuteBell(ctx: AudioContext) {
   if (audioSilenced || audioParked || clockTimeFrozen) return;
   if (ctx.state !== "running") void ctx.resume();
-  minuteBell(ctx, masterBus(ctx), noiseBuffer(ctx, 1.5), ctx.currentTime);
+  minuteBell(ctx, bellBus(ctx), noiseBuffer(ctx, 1.5), ctx.currentTime);
 }
 
 /** Hour bell — deep strikes on the chord root, one per hour (12-hour face). */
 export function playHourBell(ctx: AudioContext, hour24: number) {
   if (audioSilenced || audioParked || clockTimeFrozen) return;
   if (ctx.state !== "running") void ctx.resume();
-  hourBell(ctx, masterBus(ctx), noiseBuffer(ctx, 1.5), hour24, ctx.currentTime);
+  hourBell(ctx, bellBus(ctx), noiseBuffer(ctx, 1.5), hour24, ctx.currentTime);
 }
 
 const PLANET_HZ: Record<string, number> = {
@@ -404,7 +429,7 @@ export function playDayGate(ctx: AudioContext, gate: "sunrise" | "sunset") {
   if (ctx.state !== "running") void ctx.resume();
   const t0 = ctx.currentTime;
   const rise = gate === "sunrise";
-  const out = masterBus(ctx);
+  const out = bellBus(ctx);
   const noise = noiseBuffer(ctx, 1.5);
   bellStrike(ctx, out, noise, harmonic(rise ? 12 : 8), 0.3, 4.4, t0);
   bellStrike(ctx, out, noise, harmonic(rise ? 18 : 6), 0.16, 3.6, t0 + 0.35);

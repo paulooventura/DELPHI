@@ -24,6 +24,7 @@ import {
   AUDIO_BUS,
 } from "./audioBus";
 import { pulseHaptic, hapticsMuted } from "./haptics";
+import { MIX_SPLIT_HZ, mixGainOf, subscribeMix } from "./heliodromeMix";
 import {
   GHATI_MS,
   HELEK_MS,
@@ -83,6 +84,7 @@ type StruckVoice = {
   gain: GainNode;
   filter: BiquadFilterNode;
   pan: StereoPannerNode;
+  part: "high" | "low";
 };
 
 type WhirVoice = {
@@ -101,6 +103,9 @@ type ChordRuntime = {
   compressor: DynamicsCompressorNode;
   whirBus: GainNode;
   bedGain: GainNode;
+  /** The mixer's two chord faders: whir and notes from MIX_SPLIT_HZ up; the hum and deeper notes. */
+  highFader: GainNode;
+  lowFader: GainNode;
   strings: Map<OrreryLaneId, { pitch: number; s: number; period: number; model: "whir" | "pluck" }>;
   whir: Map<OrreryLaneId, WhirVoice>;
   pool: StruckVoice[];
@@ -192,10 +197,11 @@ function buildBed(rt: ChordRuntime): void {
   bedGain.gain.exponentialRampToValueAtTime(0.35, t + 2.2);
 }
 
-function acquireStruck(rt: ChordRuntime): StruckVoice | null {
+function acquireStruck(rt: ChordRuntime, part: "high" | "low"): StruckVoice | null {
   const now = rt.ctx.currentTime;
   let best: StruckVoice | null = null;
   for (const v of rt.pool) {
+    if (v.part !== part) continue;
     if (v.busyUntil <= now) return v;
     if (!best || v.busyUntil < best.busyUntil) best = v;
   }
@@ -209,7 +215,7 @@ function excitePluck(
   yinYang: number,
   ticTacPitch?: number,
 ): void {
-  const voice = acquireStruck(rt);
+  const voice = acquireStruck(rt, (ticTacPitch ?? pitch) >= MIX_SPLIT_HZ ? "high" : "low");
   if (!voice) return;
   const ctx = rt.ctx;
   const t = ctx.currentTime;
@@ -422,11 +428,18 @@ export async function startHeliodromeChord(): Promise<void> {
   master.connect(compressor);
   compressor.connect(bassShelf);
   bassShelf.connect(audioBusInput("chord", ctx));
-  whirBus.connect(master);
-  bedGain.connect(master);
+  const highFader = ctx.createGain();
+  highFader.gain.value = mixGainOf("high");
+  highFader.connect(master);
+  const lowFader = ctx.createGain();
+  lowFader.gain.value = mixGainOf("low");
+  lowFader.connect(master);
+  whirBus.connect(highFader);
+  bedGain.connect(lowFader);
 
   const pool: StruckVoice[] = [];
-  for (let i = 0; i < NOW_CHORD.STRUCK_POOL; i++) {
+  for (let i = 0; i < NOW_CHORD.STRUCK_POOL * 2; i++) {
+    const part = i < NOW_CHORD.STRUCK_POOL ? "high" : "low";
     const filter = ctx.createBiquadFilter();
     filter.type = "lowpass";
     const pan = ctx.createStereoPanner();
@@ -434,8 +447,8 @@ export async function startHeliodromeChord(): Promise<void> {
     gain.gain.value = 0.0001;
     filter.connect(pan);
     pan.connect(gain);
-    gain.connect(master);
-    pool.push({ busyUntil: 0, gain, filter, pan });
+    gain.connect(part === "high" ? highFader : lowFader);
+    pool.push({ busyUntil: 0, gain, filter, pan, part });
   }
 
   runtime = {
@@ -444,6 +457,8 @@ export async function startHeliodromeChord(): Promise<void> {
     compressor,
     whirBus,
     bedGain,
+    highFader,
+    lowFader,
     strings: new Map(),
     whir: new Map(),
     pool,
@@ -599,6 +614,12 @@ export function orderStringsForTest(lanes: OrreryLaneState[]) {
 
 // Wire stone mute + Aulos duck without circular imports at call sites.
 if (typeof window !== "undefined") {
+  subscribeMix(() => {
+    if (!runtime) return;
+    const t = runtime.ctx.currentTime;
+    runtime.highFader.gain.setTargetAtTime(mixGainOf("high"), t, 0.03);
+    runtime.lowFader.gain.setTargetAtTime(mixGainOf("low"), t, 0.03);
+  });
   onClockAudioMute(() => silenceHeliodromeChord());
   onClockAudioUnmute(() => maybeRestartHeliodromeChord());
   subscribeSymphonyDuck(ducked => {

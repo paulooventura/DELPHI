@@ -23,6 +23,7 @@ import { PneumaWhen } from "./PneumaWhen";
 import { setHeliodromeHiddenLanes } from "../../lib/heliodromeLaneVoice";
 import { OnyxHeliodromeFilm } from "./OnyxHeliodromeFilm";
 import { ChamberHeader } from "./ChamberHeader";
+import { OnyxMixer } from "./OnyxMixer";
 import { MayaNumeral } from "./MayaNumeral";
 import { mayaPlateSrc } from "../../lib/cast/castArt";
 import {
@@ -107,6 +108,7 @@ export function OnyxOrrery({
   hapticsRef.current = hapticsEnabled;
   const [expanded, setExpanded] = useState<OrreryLaneState | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [mixerOpen, setMixerOpen] = useState(false);
   // Frozen = the temple's clock is held (here, in the Orrery or on the Earth view: one moment).
   const clock = usePneumaClock();
   const frozen = clock.mode === "held";
@@ -553,6 +555,14 @@ export function OnyxOrrery({
               >
                 Cycles · {visibleCount}
               </button>
+              <button
+                type="button"
+                className="onyx-orrery-filter-btn onyx-orrery-mixer-btn"
+                onClick={() => setMixerOpen(true)}
+                title="Turn the high tones, low tones, ticks and bells up or down"
+              >
+                Mixer
+              </button>
             </div>
             <div className="onyx-orrery-axis" aria-hidden="true">
               <p className="onyx-orrery-axis-kicker">every quality is an axis</p>
@@ -577,6 +587,7 @@ export function OnyxOrrery({
             aria-label="Heliodrome — pinch to zoom cycle rows; drag to pan when zoomed"
           />
         </div>
+        {mixerOpen && <OnyxMixer onClose={() => setMixerOpen(false)} />}
         {pickerOpen && (
           <div className="onyx-orrery-teach-scrim" onClick={() => setPickerOpen(false)}>
             <section

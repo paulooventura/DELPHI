@@ -8,6 +8,7 @@
 
 import { DELPHI_BUILD } from "./buildStamp";
 import { AUDIO_BUS, audioBusInput, ensureAudioBus } from "./audioBus";
+import { mixGainOf, subscribeMix } from "./heliodromeMix";
 import { loadSeamlessLoop } from "./seamlessLoop";
 import { isSymphonyDucked, subscribeSymphonyDuck } from "./symphonyDuck";
 
@@ -55,8 +56,17 @@ export function startOmphalosBed(ctx: AudioContext): Promise<void> {
   ensureAudioBus(ctx);
   const master = ctx.createGain();
   master.gain.value = AUDIO_BUS.SILENCE;
-  master.connect(audioBusInput("bed", ctx));
-  const unsubDuck = subscribeSymphonyDuck(() => ramp(master.gain, level(), DUCK_S, ctx));
+  // The mixer's temple fader, after the bed's own fades and ducking.
+  const fader = ctx.createGain();
+  fader.gain.value = mixGainOf("temple");
+  master.connect(fader);
+  fader.connect(audioBusInput("bed", ctx));
+  const unsubMix = subscribeMix(() => fader.gain.setTargetAtTime(mixGainOf("temple"), ctx.currentTime, 0.03));
+  const unsubSymphony = subscribeSymphonyDuck(() => ramp(master.gain, level(), DUCK_S, ctx));
+  const unsubDuck = () => {
+    unsubMix();
+    unsubSymphony();
+  };
   const next: Bed = { ctx, master, src: null, startedAt: 0, period: 0, unsubDuck };
   bed = next;
 
