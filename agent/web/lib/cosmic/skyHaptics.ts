@@ -104,7 +104,7 @@ export function createSkyHapticController() {
           if (now - lastTargetPulseMs >= TARGET_HAPTIC_COOLDOWN_MS) {
             lastTargetPulseMs = now;
             lastPulseMs = now;
-            vibrate([...TARGET_LOCK_PATTERN], "minute");
+            vibrate([...TARGET_LOCK_PATTERN], "second");
           }
           state.target = lockedBodyId;
         }

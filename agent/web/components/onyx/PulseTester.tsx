@@ -4,9 +4,9 @@ import { useState } from "react";
 import { pulseHaptic, type HapticKind } from "../../lib/haptics";
 
 const BEATS: { kind: HapticKind; name: string; note: string }[] = [
-  { kind: "second", name: "Second", note: "a little pulse" },
-  { kind: "minute", name: "Minute", note: "a small double beat" },
-  { kind: "hour", name: "Hour", note: "a deep, longer one" },
+  { kind: "second", name: "Second", note: "a soft heartbeat, firmer then softer" },
+  { kind: "minute", name: "Minute", note: "a short hum" },
+  { kind: "hour", name: "Hour", note: "a deep strike and a long hum" },
 ];
 
 /** About: feel each beat of the clock without waiting for it. */
@@ -16,7 +16,7 @@ export function PulseTester() {
     <>
       <p className="onyx-eyebrow">FEEL THE CLOCK</p>
       <p className="onyx-layer-meta">
-        On a phone, each second is a little pulse, each minute a small vibration, and each hour a deeper one. The Sound
+        On a phone, each second is a slow heartbeat, each minute a short hum, and each hour a deep one. The Sound
         switch at the top turns them off.
       </p>
       <div className="onyx-orr-row" role="group" aria-label="Feel the clock's beats">
