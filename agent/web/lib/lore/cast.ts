@@ -49,7 +49,7 @@ function drawBit(): number {
 }
 
 /** Resolve the cast pool for a CAST_SYSTEMS id (tarot spans major+minor). */
-function poolFor(system: string): QualiaEntry[] {
+export function poolFor(system: string): QualiaEntry[] {
   if (system === "tarot" || system === "tarot-major") return [...tarotDeck()];
   return [...castPool(system)];
 }

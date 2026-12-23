@@ -76,7 +76,22 @@ export function hexagramNumber(id: string): number | null {
   return n >= 1 && n <= 64 ? n : null;
 }
 
-export function castArtSrcs(system: string, id: string): string[] {
+/**
+ * A spread carries one system for the whole reading ("tarot"), while the plates are filed by what each card is.
+ * Without this every Tarot card lost its picture (Paulo, Dec 23 2026).
+ */
+function artSystem(system: string, id: string): string {
+  if (system !== "tarot") return system;
+  if (id.startsWith("ta-maj-")) return "tarot-major";
+  if (id.startsWith("ta-")) return "tarot-minor";
+  if (id.startsWith("ru-")) return "tarot-rune";
+  if (id.startsWith("or-")) return "tarot-orisha";
+  if (hexagramNumber(id)) return "tarot-iching";
+  return system;
+}
+
+export function castArtSrcs(systemIn: string, id: string): string[] {
+  const system = artSystem(systemIn, id);
   if (system === "tarot-major") {
     const file = TAROT_MAJOR_FILES[id];
     return file ? [`/cast/tarot/major/${file}.webp`, `/cast/tarot/major/${file}.png`] : [];
@@ -149,7 +164,8 @@ export function hasFullBleedArt(system: string, id: string): boolean {
   return isTarotSystem(system) || fullCardArtSrc(system, id) !== null;
 }
 
-export function castArtSrc(system: string, id: string): string | null {
+export function castArtSrc(systemIn: string, id: string): string | null {
+  const system = artSystem(systemIn, id);
   if (system === "tarot-major") {
     const file = TAROT_MAJOR_FILES[id];
     return file ? `/cast/tarot/major/${file}.webp` : null;

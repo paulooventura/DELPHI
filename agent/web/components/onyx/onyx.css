@@ -3598,6 +3598,42 @@ button.onyx-sky-motion { color: var(--onyx-ink-soft); text-decoration: underline
   color: var(--onyx-ink);
   font-family: var(--font-voice);
 }
+/* The coin art sits on a black square; show only the coin. */
+.onyx-coin-art { border-radius: 50%; clip-path: circle(47%); }
+/* A tradition's door shows its own plates. */
+.onyx-tool-btn.onyx-cast-door {
+  position: relative;
+  min-height: 132px;
+  padding: 18px 26px 18px 158px !important;
+  text-align: left !important;
+  align-items: flex-start !important;
+}
+.onyx-tool-btn .onyx-cast-door-art {
+  position: absolute !important;
+  left: 30px;
+  top: calc(50% - 50px) !important;
+  width: 118px;
+  height: 96px;
+  margin: 0 !important;
+  pointer-events: none;
+}
+.onyx-cast-door-art img {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 58px;
+  height: 87px;
+  margin-left: -29px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 226, 180, 0.55);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+  transform-origin: 50% 110%;
+}
+.onyx-cast-door-art img:nth-child(1) { transform: rotate(-17deg) translateX(-10px); }
+.onyx-cast-door-art img:nth-child(3) { transform: rotate(17deg) translateX(10px); }
+.onyx-cast-door-art img:nth-child(2) { z-index: 1; transform: translateY(-5px); }
+
 .onyx-tool-btn.on {
   border-color: rgba(233, 214, 168, 0.45);
   color: #e9d6a8;

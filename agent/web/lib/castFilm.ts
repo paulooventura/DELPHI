@@ -4,6 +4,7 @@
  * plays from the device instead of streaming while it plays.
  */
 import { DELPHI_BUILD } from "./buildStamp";
+import { mediaArrived } from "./bundledMedia";
 import { CAST_RITUAL_VIDEO } from "./lore/cast";
 
 export type CastFilm = { video: string; poster: string };
@@ -35,7 +36,7 @@ export function warmCastFilm(system: string): Promise<string | null> {
   const p = (async () => {
     try {
       const res = await fetch(film.video);
-      if (!res.ok) return null;
+      if (!mediaArrived(res)) return null;
       const url = URL.createObjectURL(await res.blob());
       warmed.set(film.video, url);
       return url;

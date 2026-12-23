@@ -42,6 +42,14 @@ type Gesture =
  * Side-door divination — tradition-faithful modes, honest framing.
  * Never wired into the home chord. Gemstones: embrace / change / reject.
  */
+/** Three of each tradition's own plates, fanned on its door. */
+const DOOR_ART: Record<string, string[]> = {
+  tarot: ["/cast/tarot/major/18-the-moon.webp", "/cast/tarot/major/17-the-star.webp", "/cast/tarot/major/19-the-sun.webp"],
+  "iching-hexagram": ["/cast/iching/11.webp", "/cast/iching/01.webp", "/cast/iching/02.webp"],
+  "rune-cast": ["/cast/runes/fehu.webp", "/cast/runes/algiz.webp", "/cast/runes/ansuz.webp"],
+  "orisha-cast": ["/cast/orisha/plate-shango.webp", "/cast/orisha/plate-oshun.webp", "/cast/orisha/plate-yemoja.webp"],
+};
+
 export function OnyxCast({
   onBack,
   onEmbraced,
@@ -305,9 +313,14 @@ export function OnyxCast({
                 <button
                   key={system}
                   type="button"
-                  className={`onyx-tool-btn${active ? " on" : ""}`}
+                  className={`onyx-tool-btn onyx-cast-door${active ? " on" : ""}`}
                   onClick={() => openTradition(system)}
                 >
+                  <span className="onyx-cast-door-art" aria-hidden>
+                    {(DOOR_ART[system] ?? []).map(src => (
+                      <img key={src} src={src} alt="" loading="lazy" />
+                    ))}
+                  </span>
                   {framing?.label ?? system}
                   <span>{subtitle}</span>
                 </button>
