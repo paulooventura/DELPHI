@@ -65,7 +65,11 @@ export function OnyxCast({
   const [result, setResult] = useState<CastResult | null>(null);
   const meaning = useMemo(() => (result ? whatItMeans(result) : null), [result]);
   const guide = useMemo(() => (result ? howToRead(result) : null), [result]);
-  const [picker, setPicker] = useState<Picker>(null);
+  /** The Adyton's four doors open their own tradition: /?mode=cast&door=tarot */
+  const [picker, setPicker] = useState<Picker>(() => {
+    const door = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("door");
+    return door === "tarot" || door === "orisha" || door === "iching" || door === "rune" ? door : null;
+  });
   const [gesture, setGesture] = useState<Gesture | null>(null);
   const [ritual, setRitual] = useState<{
     system: string;
@@ -81,6 +85,18 @@ export function OnyxCast({
   const finished = useRef(false);
   const pendingRef = useRef<CastResult | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const doorsRef = useRef<HTMLDivElement>(null);
+
+  // Arriving through one of the Adyton's doors: go straight to that tradition's choices.
+  useEffect(() => {
+    const doors = doorsRef.current;
+    const root = rootRef.current;
+    if (!picker || !doors || !root) return;
+    root.scrollTop += doors.getBoundingClientRect().bottom - root.getBoundingClientRect().top - 104;
+    // Only on arrival; later taps stay where the hand is.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // A new reading starts at its top, below the chamber header.
   useEffect(() => {
@@ -215,7 +231,7 @@ export function OnyxCast({
               onBack();
             }}
           >
-            ‹ Psyche
+            ‹ Adyton
           </button>
           <div className="onyx-cast-film">
             {ritual.src ? (
@@ -245,8 +261,8 @@ export function OnyxCast({
   return (
     <div className="onyx-root">
       <div className="onyx-device" style={{ overflow: "auto" }}>
-        <ChamberHeader title="Cast" guide="cast" onBack={onBack} />
-        <div className="onyx-overlay">
+        <ChamberHeader title="Divinations" guide="cast" onBack={onBack} />
+        <div className="onyx-overlay" ref={rootRef}>
           <p className="onyx-layer-lead">
             Choose a tradition. Each one draws in its own way, by true chance, not from the sky.
             Nothing is cast until you ask.
@@ -280,7 +296,7 @@ export function OnyxCast({
             </div>
           )}
 
-          <div className="onyx-tools-grid">
+          <div className="onyx-tools-grid" ref={doorsRef}>
             {CAST_SYSTEMS.map(system => {
               const framing = CAST_FRAMING[system];
               const pickerFor =
@@ -559,8 +575,12 @@ export function OnyxCast({
                       qualities,
                       spreadLabel: result.spreadLabel,
                     });
-                    if (onEmbraced) onEmbraced(list);
-                    else onBack();
+                    if (onEmbraced) {
+                      // Kept: the held draws show at the top of the room.
+                      onEmbraced(list);
+                      setResult(null);
+                      rootRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+                    } else onBack();
                     return;
                   }
                   if (choice === "reject") {

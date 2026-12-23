@@ -6,6 +6,7 @@
 import "./portalClock";
 import { mountResonance } from "./adyton/resonance";
 import { followPortalRooms } from "./roomGuide";
+import { followSlabs } from "./slabLight";
 import { askOracle, poleName, type OracleAnswer } from "./lore/oracle";
 import { loadBirth } from "./lore/birthStore";
 import { loadEmbraced } from "./lore/castStore";
@@ -63,4 +64,5 @@ if (typeof window !== "undefined") {
   window.pmOracle = { ask };
   window.pmResonance = mountResonance;
   followPortalRooms();
+  followSlabs();
 }

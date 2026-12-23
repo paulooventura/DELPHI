@@ -139,13 +139,6 @@
       ],
       "title": "Keep it on other devices",
       "text": "This part is up to you. An account holds a locked copy that only your recovery key can open."
-    },
-    {
-      "at": [
-        ".onyx-you-divinations"
-      ],
-      "title": "Divinations",
-      "text": "Open this to draw Tarot, the I Ching, runes or the Orisha."
     }
   ],
   "cast": [
@@ -277,7 +270,7 @@
         "#tab-substances"
       ],
       "title": "The inner room",
-      "text": "The Adyton holds safety facts about substances, from plants to medicines."
+      "text": "The Adyton holds safety facts about substances, and the divinations."
     }
   ],
   "adyton": [
@@ -301,6 +294,13 @@
       ],
       "title": "Look one up",
       "text": "Search by name, or open Categories to browse by family."
+    },
+    {
+      "at": [
+        "#ady-cast"
+      ],
+      "title": "Divinations",
+      "text": "Ask the Tarot, the I Ching, the runes or the Orisha. Tap one to begin."
     },
     {
       "at": [

@@ -48,7 +48,7 @@ const CSS = `
   box-shadow:0 0 0 200vmax rgba(4,3,10,.42),0 0 22px rgba(214,190,255,.55),inset 0 0 18px rgba(255,200,130,.18);
   transition:transform .55s cubic-bezier(.22,.8,.26,1),width .55s cubic-bezier(.22,.8,.26,1),height .55s cubic-bezier(.22,.8,.26,1)}
 .pm-tour-card{position:absolute;left:14px;right:14px;max-width:420px;margin:0 auto;padding:16px 18px 14px;box-sizing:border-box;cursor:default;
-  border:1px solid rgba(255,214,150,.45);border-radius:18px;background:rgba(10,7,22,.93);box-shadow:0 12px 40px rgba(0,0,0,.6);color:#f6f2ff}
+  border:1px solid rgba(127,231,176,.45);border-radius:18px;background:rgba(4,20,14,.94);box-shadow:0 12px 40px rgba(0,0,0,.6);color:#f6f2ff}
 .pm-tour-card:focus{outline:none}
 .pm-tour-card.is-low{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 .pm-tour-card.is-high{top:calc(74px + env(safe-area-inset-top,0px))}
@@ -60,7 +60,7 @@ const CSS = `
 .pm-tour .pm-tour-row button{padding:8px 14px;white-space:nowrap}
 .pm-tour .pm-tour-voice{border:1px solid rgba(255,226,180,.35)!important;background:none!important;color:#d9d0f5!important}
 .pm-tour .pm-tour-skip{border:0!important;background:none!important;color:#d9d0f5!important}
-.pm-tour .pm-tour-next{border:1px solid rgba(255,226,180,.8)!important;background:#5b2fa8!important;color:#fff!important}
+.pm-tour .pm-tour-next{border:1px solid rgba(255,226,180,.8)!important;background:#1c6b49!important;color:#fff!important}
 .pm-tour button:focus-visible{outline:2px solid #ffe6bf;outline-offset:2px}
 button.pm-tour-help.pm-tour-help.pm-tour-help{position:relative;flex:none;width:20px;height:20px;min-height:0!important;padding:0!important;margin:0;border-radius:50%!important;clip-path:none!important;box-shadow:none!important;
   border:1px solid rgba(255,226,180,.75)!important;background:rgba(10,7,22,.6)!important;color:#ffe6bf!important;font:600 12px/18px var(--font-ui,sans-serif)!important;letter-spacing:0!important;text-align:center;cursor:pointer;pointer-events:auto}

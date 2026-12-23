@@ -651,7 +651,7 @@ try{if(/\/agon$/.test(location.pathname.replace(/\/+$/,''))||new URLSearchParams
   @media(max-width:720px){.domain-cols{grid-template-columns:1fr 1fr}.cat-cols{grid-template-columns:1fr 1fr 1fr;gap:6px}.cat-cols .pill{font-size: var(--type-caption);padding:5px 6px}}
 </style>
 
-<link rel="stylesheet" href="/agon-ui.css?v=2026-12-05a">
+<link rel="stylesheet" href="/agon-ui.css?v=2026-12-23a">
 <style id="tonal-css">
   /* Tonal — the "down" audience: builders, backers, operators. Amber accent. */
   #screen-tonal{overflow-y:auto;background:radial-gradient(120% 90% at 50% 42%,#121a2b 0%,#0a0d16 45%,#000 80%)}
@@ -1233,6 +1233,42 @@ try{if(/\/agon$/.test(location.pathname.replace(/\/+$/,''))||new URLSearchParams
 })();
 </script>
 
+<style id="emerald-slabs">
+/* Every slab is the opening's emerald (Paulo, Dec 23 2026): see-through, with light that slides as the phone
+   tilts (lib/slabLight.ts writes --tx and --ty). The scale cells keep their own blue-to-red, on purpose. */
+:root{
+  --slab-gleam: linear-gradient(105deg, transparent 38%, rgba(191, 245, 212, 0.1) 44%, rgba(235, 255, 243, 0.34) 50%, rgba(191, 245, 212, 0.1) 56%, transparent 62%);
+  --slab-prism: repeating-linear-gradient(112deg, transparent 0%, rgba(64, 255, 170, 0.3) 4%, rgba(70, 214, 255, 0.34) 7%, rgba(150, 120, 255, 0.32) 10%, rgba(255, 120, 200, 0.24) 13%, rgba(255, 214, 120, 0.28) 16%, rgba(130, 255, 140, 0.24) 19%, transparent 24%, transparent 34%);
+}
+.screen button,.backhome,.modal button,.gate button,.screen .ady-row,#screen-studies .studies-tab,#screen-studies .domains-btn{
+  background:
+    var(--slab-gleam) calc(50% + var(--tx,0)*60%) 0/260% 100%,
+    linear-gradient(118deg,transparent 6%,rgba(223,255,236,.18) 11%,transparent 18%),
+    linear-gradient(152deg,rgba(46,138,98,.5) 0%,rgba(46,138,98,.14) 30%,transparent 56%),
+    linear-gradient(180deg,rgba(46,138,98,.3) 0%,rgba(4,26,18,.5) 46%,rgba(2,14,10,.64) 100%)!important;
+  box-shadow:inset 0 1px 0 rgba(223,255,236,.5),inset 0 0 0 1px rgba(70,170,122,.62),inset 0 0 0 4px rgba(2,20,13,.26),inset 0 0 0 5px rgba(191,245,212,.12),inset 0 0 14px rgba(46,138,98,.34);
+}
+.screen :is(.ledge,.card,.controls,.panel-card,.mcard,.forkcard,.ttab,.endcard,.rolecard,.evcard,.pgcard,.covcard,.pgphase,.pgpromise,.pgvolunteer,.scalerow .idx),#screen-tonal .forkcard,.domain-box,.modal,.gate .box{
+  background:
+    var(--slab-gleam) calc(50% + var(--tx,0)*60%) 0/260% 100%,
+    linear-gradient(118deg,transparent 5%,rgba(223,255,236,.12) 9%,transparent 15%),
+    linear-gradient(152deg,rgba(40,122,86,.42) 0%,rgba(40,122,86,.12) 26%,transparent 52%),
+    linear-gradient(180deg,rgba(8,62,42,.56) 0%,rgba(4,34,23,.68) 44%,rgba(2,18,12,.8) 100%)!important;
+  box-shadow:inset 0 1px 0 rgba(223,255,236,.42),inset 0 0 0 1px rgba(60,150,108,.6),inset 0 0 22px rgba(40,122,86,.28),inset 0 -28px 48px rgba(0,0,0,.3);
+}
+/* A reading box over a busy page needs a deeper stone. */
+.modal,.gate .box{background-color:rgba(3,16,11,.9)!important}
+.backdrop.ady-full .modal{background:#04090a!important;box-shadow:none}
+#screen-studies .studies-tab.is-on{box-shadow:inset 0 1px 0 rgba(223,255,236,.7),inset 0 0 0 1px rgba(127,231,176,.95),inset 0 0 20px rgba(64,190,130,.5)}
+/* The divinations' four doors, at the top of the Adyton. */
+.ady-cast{max-width:960px;margin:14px auto 0;text-align:center}
+.ady-cast h2{margin:0;font:400 var(--type-title)/1.2 var(--serif);color:#fff}
+.ady-cast>p{margin:2px 0 10px;font-size:var(--type-small);color:var(--paper)}
+.ady-cast-doors{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.screen .ady-cast-door{display:grid;justify-items:center;gap:8px;min-width:0;padding:12px 4px 10px;color:#fff;font:500 var(--type-small)/1.2 var(--font-ui,inherit);letter-spacing:0;text-transform:none;cursor:pointer}
+.ady-cast-door img{height:64px;width:auto;max-width:78%;object-fit:contain;border-radius:5px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
+.ady-cast+.ady-facts{max-width:960px;margin:22px auto 0;text-align:center;font:400 var(--type-title)/1.2 var(--serif);color:#fff}
+</style>
 </head>
 <body>
 
@@ -1371,6 +1407,17 @@ try{if(/\/agon$/.test(location.pathname.replace(/\/+$/,''))||new URLSearchParams
   <div class="studies-deck" id="studies-deck">
   <div class="studies-track" id="studies-track">
   <div class="tabpanel" id="panel-materia">
+    <section class="ady-cast" id="ady-cast" aria-labelledby="ady-cast-t">
+      <h2 id="ady-cast-t">Divinations</h2>
+      <p>A mirror to think with, drawn by true chance.</p>
+      <div class="ady-cast-doors">
+        <button type="button" class="ady-cast-door" onclick="openCast('tarot')"><img src="/cast/tarot/major/17-the-star.webp" alt="" loading="lazy">Tarot</button>
+        <button type="button" class="ady-cast-door" onclick="openCast('iching')"><img src="/cast/iching/11.webp" alt="" loading="lazy">I Ching</button>
+        <button type="button" class="ady-cast-door" onclick="openCast('rune')"><img src="/cast/runes/algiz.webp" alt="" loading="lazy">Runes</button>
+        <button type="button" class="ady-cast-door" onclick="openCast('orisha')"><img src="/cast/orisha/plate-yemoja.webp" alt="" loading="lazy">Orisha</button>
+      </div>
+    </section>
+    <h2 class="ady-facts">Substances</h2>
     <div class="grid" id="m-grid"></div>
     <div class="ady-descent" id="ady-descent" aria-label="The way down to the Pythia's chamber">
       <p class="ady-step" style="top:16%">the floor slopes down, past the last of the lamps</p>
@@ -2750,7 +2797,14 @@ window.showStudiesPage=page=>{
   if(mast)mast.textContent=page==="hr"?"ADYTON":"MOUSEION";
   syncStudiesSticky();
 };
-window.pinStudiesDeck=()=>{window.showStudiesPage("polarity");};
+/* The divinations are their own room in the app; Back returns to this side of the page. */
+window.openCast=door=>{try{sessionStorage.setItem("pm-studies-room","adyton");}catch(e){}location.href="/?mode=cast&door="+encodeURIComponent(door);};
+window.addEventListener("pageshow",e=>{if(e.persisted){try{sessionStorage.removeItem("pm-studies-room");}catch(x){}}});
+/* Which side this visit opens on; choosing a tab ends its say. */
+let studiesRoom=new URLSearchParams(location.search).get("room");
+try{studiesRoom=studiesRoom||sessionStorage.getItem("pm-studies-room");sessionStorage.removeItem("pm-studies-room");}catch(e){}
+document.querySelector("#screen-studies .studies-tabs")?.addEventListener("click",()=>{studiesRoom=null;});
+window.pinStudiesDeck=()=>{window.showStudiesPage(studiesRoom==="adyton"?"hr":"polarity");};
 (function bindStudiesChrome(){
   const deck=document.getElementById("studies-deck");
   const screen=document.getElementById("screen-studies");
@@ -2766,7 +2820,7 @@ pRender();mRender();if(document.getElementById("d-grid"))dRender();
 </script>
 
 <!-- The app's own clock sound (ticks, bells, NOW-Chord); the older bed only if that bundle can't load. -->
-<script src="/pm-portal.js?v=2026-12-23b" defer onerror="var s=document.createElement('script');s.src='/pm-clock-bed.js?v=2026-10-29b';document.body.appendChild(s)"></script>
+<script src="/pm-portal.js?v=2026-12-23c" defer onerror="var s=document.createElement('script');s.src='/pm-clock-bed.js?v=2026-10-29b';document.body.appendChild(s)"></script>
 <script>
 /* Paulo 11-11: the Mouseion bar shrinks on the way down; the Adyton's floor bar; the way down to the tripod. */
 (function studiesScrollChrome(){

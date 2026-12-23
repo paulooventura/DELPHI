@@ -6,13 +6,13 @@
 .tr-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .tr-chip {
   padding: 6px 12px; border-radius: 999px; cursor: pointer;
-  border: 1px solid rgba(169, 156, 255, 0.28); background: rgba(12, 10, 24, 0.7);
+  border: 1px solid rgba(127, 231, 176, 0.32); background: rgba(4, 26, 18, 0.55);
   color: rgba(226, 232, 240, 0.85); font-size: var(--type-caption, 12px); letter-spacing: 0.03em;
 }
-.tr-chip.on { border-color: rgba(169, 156, 255, 0.7); background: rgba(140, 124, 255, 0.22); color: #f4f0ff; }
+.tr-chip.on { border-color: rgba(127, 231, 176, 0.75); background: rgba(46, 138, 98, 0.42); color: #f4f0ff; }
 .tr-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; text-align: left; }
-.tr-row { border-radius: 10px; border: 1px solid rgba(140, 124, 255, 0.2); background: rgba(120, 108, 200, 0.06); }
-.tr-row.on { border-color: color-mix(in srgb, var(--sys-color, #a99cff) 55%, transparent); background: rgba(140, 124, 255, 0.12); }
+.tr-row { border-radius: 10px; border: 1px solid rgba(127, 231, 176, 0.3); background: var(--slab-gleam) calc(50% + var(--tx, 0) * 60%) 0 / 260% 100%, linear-gradient(152deg, rgba(46, 138, 98, 0.34) 0%, rgba(46, 138, 98, 0.1) 40%, transparent 70%), rgba(4, 26, 18, 0.46); }
+.tr-row.on { border-color: color-mix(in srgb, var(--sys-color, #a99cff) 55%, transparent); background-color: rgba(18, 74, 51, 0.5); }
 .tr-row-head { display: flex; align-items: stretch; gap: 4px; }
 .tr-row-main {
   flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; cursor: pointer;
@@ -25,10 +25,10 @@
 .tr-row-caret { color: var(--onyx-ink-quiet, #9a8f78); font-size: 0.8rem; }
 .tr-switch {
   flex: none; align-self: center; margin-right: 10px; min-width: 48px; min-height: 32px; cursor: pointer;
-  border-radius: 999px; border: 1px solid rgba(169, 156, 255, 0.28); background: transparent;
+  border-radius: 999px; border: 1px solid rgba(127, 231, 176, 0.32); background: transparent;
   color: var(--onyx-ink-quiet, #9a8f78); font-size: var(--type-caption, 12px);
 }
-.tr-switch.on { border-color: rgba(169, 156, 255, 0.7); background: rgba(140, 124, 255, 0.25); color: #f4f0ff; }
+.tr-switch.on { border-color: rgba(127, 231, 176, 0.75); background: rgba(46, 138, 98, 0.45); color: #f4f0ff; }
 .tr-detail { padding: 2px 14px 12px 40px; font-size: var(--type-caption, 12px); line-height: 1.45; color: rgba(226, 232, 240, 0.85); }
 .tr-detail p { margin: 6px 0 0; }
 .tr-units { margin: 6px 0 0; padding-left: 1rem; }

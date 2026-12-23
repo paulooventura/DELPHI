@@ -12,7 +12,6 @@ import { composePerson } from "../../lib/lore/resolvePerson";
 import { type Composition } from "../../lib/lore/compose";
 import { speak } from "../../lib/lore/phrase";
 import { searchPlaces, type PlaceHit } from "../../lib/geo/placeSearch";
-import type { EmbracedCast } from "../../lib/lore/castStore";
 import { OnyxStarfield } from "./OnyxStarfield";
 import { ChamberHeader } from "./ChamberHeader";
 import { OnyxBirthDeclareSheet } from "./OnyxBirthDeclareSheet";
@@ -59,9 +58,6 @@ export function OnyxYou({
   nowChord,
   onBack,
   onBirthSaved,
-  expandDivinations = false,
-  heldCasts = [],
-  onOpenCast,
 }: {
   nowChord: Composition;
   /** @deprecated kept for call-site compat; birth place comes from city pick */
@@ -70,10 +66,6 @@ export function OnyxYou({
   onBack: () => void;
   /** Fired after local save/clear so home can re-distill with color lean. */
   onBirthSaved?: (birth: BirthRecord | null) => void;
-  /** Divinations expand Psyche — not a home-compass door (Omphalos stays the moment). */
-  expandDivinations?: boolean;
-  heldCasts?: EmbracedCast[];
-  onOpenCast?: () => void;
 }) {
   const [birth, setBirth] = useState<BirthRecord | null>(() => loadBirth());
   const [year, setYear] = useState(String(birth?.year ?? ""));
@@ -92,12 +84,8 @@ export function OnyxYou({
   const [searching, setSearching] = useState(false);
   const [listOpen, setListOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [divinationsOpen, setDivinationsOpen] = useState(expandDivinations);
   const [declareOpen, setDeclareOpen] = useState(false);
 
-  useEffect(() => {
-    if (expandDivinations) setDivinationsOpen(true);
-  }, [expandDivinations]);
   const abortRef = useRef<AbortController | null>(null);
   const placeWrapRef = useRef<HTMLDivElement>(null);
 
@@ -603,36 +591,6 @@ export function OnyxYou({
               )}
             </>
           )}
-
-          <div className="onyx-you-divinations" style={{ marginTop: 28 }}>
-            <button
-              type="button"
-              className="onyx-row"
-              aria-expanded={divinationsOpen}
-              onClick={() => setDivinationsOpen(v => !v)}
-            >
-              <span>Divinations</span>
-              <span className="onyx-row-r">{divinationsOpen ? "▴" : "▾"}</span>
-            </button>
-            {divinationsOpen && (
-              <div className="onyx-you-divinations-body">
-                <p className="onyx-layer-meta">
-                  Draws live here — an expansion of Psyche, not a home door. They colour a labeled
-                  layer through you. They never rewrite the sky clock.
-                </p>
-                {heldCasts.length > 0 && (
-                  <p className="onyx-layer-meta">
-                    Held · {heldCasts.map(h => h.label).join(" · ")}
-                  </p>
-                )}
-                {onOpenCast && (
-                  <button type="button" className="onyx-primary-btn" onClick={onOpenCast}>
-                    Draw
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
         </div>
 
         {declareOpen && personal && personalPhrase && (

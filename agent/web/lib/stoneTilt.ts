@@ -20,6 +20,14 @@ export function tiltFrom(rest: Tilt, beta: number, gamma: number): { tilt: Tilt;
 }
 
 export function followTilt(el: HTMLElement): () => void {
+  return trackTilt((x, y) => {
+    el.style.setProperty("--tx", x.toFixed(3));
+    el.style.setProperty("--ty", y.toFixed(3));
+  });
+}
+
+/** The eased tilt itself, every frame. */
+export function trackTilt(onMove: (x: number, y: number, now: number) => void): () => void {
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return () => {};
   let to: Tilt = { x: 0, y: 0 };
   let at: Tilt = { x: 0, y: 0 };
@@ -47,8 +55,7 @@ export function followTilt(el: HTMLElement): () => void {
       to = { x: Math.sin(t * 0.42) * 0.55, y: Math.cos(t * 0.31) * 0.4 };
     }
     at = { x: at.x + (to.x - at.x) * 0.09, y: at.y + (to.y - at.y) * 0.09 };
-    el.style.setProperty("--tx", at.x.toFixed(3));
-    el.style.setProperty("--ty", at.y.toFixed(3));
+    onMove(at.x, at.y, now);
     raf = requestAnimationFrame(frame);
   };
   window.addEventListener("deviceorientation", onTilt);

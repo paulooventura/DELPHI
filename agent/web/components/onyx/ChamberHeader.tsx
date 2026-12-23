@@ -28,8 +28,8 @@ const DOORS: { door: ChamberDoor; name: string; note: string; arm: CompassLit }[
   { door: "sky", name: "Aether", note: "The sky above you, live", arm: "up" },
   { door: "rings", name: "Heliodrome", note: "Every cycle, running now", arm: "right" },
   { door: "tonal", name: "Agon", note: "Show Thyself · events and crews", arm: "down" },
-  { door: "studies", name: "Mouseion", note: "Studies and scales", arm: "left" },
-  { door: "you", name: "Psyche", note: "Your chord and casts", arm: "centre" },
+  { door: "studies", name: "Mouseion", note: "Scales, the Adyton and divinations", arm: "left" },
+  { door: "you", name: "Psyche", note: "Your own chord", arm: "centre" },
   { door: "tools", name: "Treasury", note: "Atlas, Senses, About and more", arm: null },
 ];
 

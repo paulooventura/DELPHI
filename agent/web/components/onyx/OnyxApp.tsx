@@ -52,6 +52,7 @@ import { OnyxPsycheSplash } from "./OnyxPsycheSplash";
 import { OnyxSplash } from "./OnyxSplash";
 import { OnyxYou } from "./OnyxYou";
 import { OnyxCast } from "./OnyxCast";
+import { followSlabs } from "../../lib/slabLight";
 import { OnyxAbout } from "./OnyxAbout";
 import { OnyxDecompose } from "./OnyxDecompose";
 import { OnyxOrrery } from "./OnyxOrrery";
@@ -147,7 +148,8 @@ export const MODE_PARENT: Record<OnyxMode, OnyxMode | null> = {
   rings: "home",
   tools: "home",
   you: "home",
-  cast: "you",
+  // The divinations live in the Adyton, which is its own page (/studies): see leaveCast.
+  cast: null,
   atlas: "tools",
   senses: "tools",
   oracle: "tools",
@@ -174,7 +176,7 @@ const MODE_LIT: Partial<Record<OnyxMode, CompassLit>> = {
   sky: "up",
   rings: "right",
   you: "centre",
-  cast: "centre",
+  cast: "left",
 };
 
 type ModeHistoryState = { pm: 1; mode: OnyxMode; depth: number };
@@ -361,6 +363,18 @@ export function OnyxApp({
     setModeState(parent);
     replaceMode(parent, 0);
   };
+  /** Back from the divinations to the Adyton they opened from. */
+  const leaveCast = () => {
+    const s = readHistoryState();
+    let cameFromAdyton = false;
+    try {
+      cameFromAdyton = new URL(document.referrer).pathname.startsWith("/studies");
+    } catch {
+      /* opened directly */
+    }
+    if ((s && s.depth > 0) || cameFromAdyton) window.history.back();
+    else window.location.replace("/studies?room=adyton");
+  };
   /** The opening ran in this load, so the gate holds on the cake's last frame. */
   /** First-run welcome over the live home; once per device (localStorage pm-welcomed). */
   const [pronaosOpen, setPronaosOpen] = useState(() => !hasBeenWelcomed() || pronaosReplayWanted());
@@ -415,11 +429,13 @@ export function OnyxApp({
       return true;
     }
   });
-  const [youExpandCast, setYouExpandCast] = useState(false);
   const [distillPrefs, setDistillPrefs] = useState<DistillPrefs>(loadDistillPrefs);
   const [brains, setBrains] = useState<BrainAvailability | null>(null);
   /** Bumped when the encrypted backup writes data in — remounts Psyche's form. */
   const [vaultEpoch, setVaultEpoch] = useState(0);
+
+  /** Every slab catches the light as the phone tilts. */
+  useEffect(() => followSlabs(), []);
 
   const openStudies = () => {
     if (locked("studies")) return;
@@ -432,14 +448,7 @@ export function OnyxApp({
     }
     window.location.href = "/tonal";
   };
-  const openYou = (expandCast = false) => {
-    setYouExpandCast(expandCast);
-    setMode("you");
-  };
-  const openCastFromYou = () => {
-    setYouExpandCast(true);
-    setMode("cast");
-  };
+  const openYou = () => setMode("you");
 
   // Natal + embraced casts stay on-device as records. Home folds them into
   // labeled layers; the phrase brain only receives axis math + quality words.
@@ -737,13 +746,12 @@ export function OnyxApp({
     // locked rooms show their narrated preview from the store gate instead.
     if (door === "studies") return openStudies();
     if (door === "sky") onEnterSky?.();
-    if (door === "you") setYouExpandCast(false);
     travel(door);
   };
   const parentMode = MODE_PARENT[mode] ?? "home";
   const nav: ChamberNav = {
-    backLabel: MODE_NAME[parentMode],
-    onBack: goBack,
+    backLabel: mode === "cast" ? "Adyton" : MODE_NAME[parentMode],
+    onBack: mode === "cast" ? leaveCast : goBack,
     onHome: () => travel("home"),
     onJump: jumpDoor,
     lit: MODE_LIT[mode] ?? null,
@@ -841,9 +849,6 @@ export function OnyxApp({
       <OnyxYou
         key={vaultEpoch}
         nowChord={homeSnap?.chord ?? activeReading.chord}
-        expandDivinations={youExpandCast}
-        heldCasts={embraced}
-        onOpenCast={openCastFromYou}
         onBack={goBack}
         onBirthSaved={next => {
           setBirth(next);
@@ -857,20 +862,11 @@ export function OnyxApp({
   if (mode === "cast") {
     return chamber(
       <OnyxCast
-        onBack={goBack}
+        onBack={leaveCast}
         held={embraced}
         onEmbraced={list => {
           setEmbraced(list);
           setActiveLayerChoice(undefined); // deepen to with-drawn
-          setYouExpandCast(true);
-          // Skip Psyche entry film when returning from a draw.
-          try {
-            sessionStorage.setItem("delphi-you-intro-seen", "1");
-          } catch {
-            /* private mode */
-          }
-          setYouIntro(false);
-          goBack();
         }}
         onResetHeld={resetHeldDivinations}
       />
@@ -984,7 +980,7 @@ export function OnyxApp({
       onOpenSky={openSky}
       onOpenRings={() => setMode("rings")}
       onOpenTools={() => setMode("tools")}
-      onOpenYou={() => openYou(false)}
+      onOpenYou={() => openYou()}
       onOpenStudies={openStudies}
       onOpenTonal={openTonal}
       pulseEnabled={pulseEnabled}
@@ -1014,7 +1010,7 @@ export function OnyxApp({
             markWelcomed();
             clearPronaosReplay();
             setPronaosOpen(false);
-            if (meet) openYou(false);
+            if (meet) openYou();
           }}
         />
       )}
