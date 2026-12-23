@@ -8,7 +8,7 @@
  * α back into the matrix used to swing the sky sideways.
  */
 
-import { cameraAzimuthAltitude } from "./deviceAttitude";
+import { cameraAzimuthAltitude, heldCompassAzimuth } from "./deviceAttitude";
 import type { Vec3 } from "./sphericalView";
 
 function normalizeHeading(deg: number): number {
@@ -18,6 +18,9 @@ function normalizeHeading(deg: number): number {
 function clamp(n: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, n));
 }
+
+/** Within this of level, the phone counts as lying flat. */
+const FLAT_DEG = 20;
 
 /** Session key. Renamed from the α-space value so stale locks cannot leak in. */
 const YAW_OFFSET_KEY = "cp-compass-yaw-offset";
@@ -236,6 +239,14 @@ export function resolveLookAzAltDeg(event: CompassEvent): { az: number; alt: num
       }
       yawOffsetLastBeta = beta;
     } else if (beta != null) {
+      // Lying flat is where the phone's own compass is surest: it reads the top edge directly.
+      if (Math.abs(beta) <= FLAT_DEG && Math.abs(gamma) <= FLAT_DEG && typeof event.alpha === "number") {
+        const sample = shortestOffsetDeg(webkit - heldCompassAzimuth(event.alpha, beta, gamma));
+        const steady = yawOffsetLastBeta != null && Math.abs(beta - yawOffsetLastBeta) < 1.25;
+        if (compassYawOffset == null) compassYawOffset = sample;
+        else if (steady) compassYawOffset = blendOffsetToward(compassYawOffset, sample, 0.06);
+        persistYawOffset();
+      }
       yawOffsetLastBeta = beta;
     }
 
@@ -256,6 +267,18 @@ export function resolveLookAzAltDeg(event: CompassEvent): { az: number; alt: num
     az: normalizeHeading(raw.az + magneticDeclinationDeg + userAzimuthOffsetDeg),
     alt,
   };
+}
+
+/**
+ * True heading for a compass dial, in any hold (see heldCompassAzimuth). Same north as the sky's look ray;
+ * only the direction being read differs, so the two agree whenever the phone is upright.
+ */
+export function resolveHeldCompassDeg(event: CompassEvent, screenAngleDeg = 0): number | null {
+  const look = resolveLookAzAltDeg(event);
+  const raw = rawLookAzAltDeg(event);
+  if (look == null || raw == null) return null;
+  const held = heldCompassAzimuth(event.alpha!, event.beta!, event.gamma ?? 0, screenAngleDeg);
+  return normalizeHeading(held + shortestOffsetDeg(look.az - raw.az));
 }
 
 export function resolveCompassHeadingDeg(event: CompassEvent): number | null {

@@ -26,7 +26,7 @@ import {
 import { computeCelestialBodies } from "../lib/cosmic/celestialBodies";
 import { fetchDeclinationDeg } from "../lib/magneticDeclination";
 import { geoDistanceM } from "../lib/sensorSmoothing";
-import { altAzToEnu, enuToAltAz } from "../lib/sphericalView";
+import { altAzToEnu, enuToAltAz, type Vec3 } from "../lib/sphericalView";
 import { DashboardContainer } from "../components/DashboardContainer";
 import { COSMIC_CLOCK_OUTER_RADIUS, type RingSelectMeta } from "../components/CosmicClockWheel";
 import type { ClockRingData } from "../lib/timeEngine";
@@ -317,7 +317,7 @@ export default function Home() {
   const headingCleanupRef = useRef<(() => void) | null>(null);
   const locationCleanupRef = useRef<(() => void) | null>(null);
   const emfCleanupRef = useRef<(() => void) | null>(null);
-  const liveAttitudeRef = useRef({ view: altAzToEnu(180, 0), roll: 0 });
+  const liveAttitudeRef = useRef<{ view: Vec3; roll: number; compass?: number | null }>({ view: altAzToEnu(180, 0), roll: 0 });
   const skyLookRef = useRef<{ az: number; alt: number } | null>(null);
   const skyLookSnapRef = useRef(false);
   const attitudeHudMs = useRef(0);
@@ -767,6 +767,7 @@ export default function Home() {
       if (reading.view) {
         liveAttitudeRef.current.view = reading.view;
         liveAttitudeRef.current.roll = 0;
+        liveAttitudeRef.current.compass = reading.compass;
       }
       setSkyPose(reading.pose);
 

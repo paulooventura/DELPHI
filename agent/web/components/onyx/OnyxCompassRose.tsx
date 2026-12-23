@@ -14,7 +14,8 @@
 import { useEffect, useId, useMemo, useRef, type RefObject } from "react";
 import { enuToAltAz, type Vec3 } from "../../lib/sphericalView";
 
-type Attitude = { view: Vec3; roll: number };
+/** `compass` is the heading for a dial in any hold; the look ray alone has none when the phone lies flat. */
+type Attitude = { view: Vec3; roll: number; compass?: number | null };
 
 export type CompassRoseDir = "up" | "down" | "left" | "right";
 
@@ -83,7 +84,9 @@ export function OnyxCompassRose({
     if (!attitudeRef) return;
     const tick = () => {
       const view = attitudeRef?.current?.view;
-      if (view) apply(enuToAltAz(view).az);
+      const held = attitudeRef?.current?.compass;
+      if (held != null) apply(held);
+      else if (view) apply(enuToAltAz(view).az);
       else if (headingDeg != null && Number.isFinite(headingDeg)) apply(headingDeg);
       raf = requestAnimationFrame(tick);
     };

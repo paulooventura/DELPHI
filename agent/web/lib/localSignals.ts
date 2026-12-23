@@ -175,7 +175,7 @@ function pitchFromOrientation(event: DeviceOrientationEvent): number | null {
   return devicePitchDeg(event);
 }
 
-import { describeSkyPose, type SkyPoseHint } from "./orientationCalibration";
+import { resolveHeldCompassDeg, shortestOffsetDeg, type SkyPoseHint } from "./orientationCalibration";
 
 export type DeviceOrientationReading = {
   /** Continuous look direction (east, north, up). */
@@ -188,6 +188,8 @@ export type DeviceOrientationReading = {
   beta: number | null;
   gamma: number | null;
   pose: SkyPoseHint;
+  /** Heading for a compass dial, right in any hold: flat, tilted, upright or sideways. */
+  compass: number | null;
 };
 
 export { deviceViewAltAz } from "./deviceOrientation";
@@ -196,7 +198,8 @@ export { deviceViewAltAz } from "./deviceOrientation";
 export function watchDeviceOrientation(
   onReading: (reading: DeviceOrientationReading) => void,
 ): () => void {
-  const filter = new OrientationFilter(onReading);
+  let compass: number | null = null;
+  const filter = new OrientationFilter(reading => onReading({ ...reading, compass }));
   const onOrientation = (event: Event) => {
     const e = event as DeviceOrientationEventWithCompass;
     // Android fires both absolute + relative; skip relative unless it carries webkit
@@ -208,6 +211,10 @@ export function watchDeviceOrientation(
     }
     const view = deviceViewEnu(e);
     if (!view) return;
+    const held = resolveHeldCompassDeg(e, window.screen?.orientation?.angle ?? 0);
+    if (held != null) {
+      compass = compass == null ? held : (((compass + shortestOffsetDeg(held - compass) * 0.3) % 360) + 360) % 360;
+    }
     const beta = typeof e.beta === "number" && Number.isFinite(e.beta) ? e.beta : null;
     const gamma = typeof e.gamma === "number" && Number.isFinite(e.gamma) ? e.gamma : null;
     filter.push({ view, roll: 0, beta, gamma });

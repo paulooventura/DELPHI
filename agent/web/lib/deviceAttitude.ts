@@ -99,3 +99,29 @@ export function cameraAzimuthAltitude(
   if (az < 0) az += 360;
   return { az, alt };
 }
+
+/**
+ * Which way a held compass faces, for any hold: flat on a palm, tilted, upright, overhead or sideways.
+ *
+ * Flat, the camera looks at the floor and has no direction, but the screen's top edge does. Upright, the
+ * top edge points at the ceiling and the camera has the direction. So take the camera's horizontal part and
+ * add the top edge's, weighted by how far the camera looks down (and subtracted when it looks up, where the
+ * top edge leans back over the shoulder). The sum never vanishes, so the dial never jumps between the two.
+ *
+ * `screenAngleDeg` is screen.orientation.angle: the edge that is up on the screen right now.
+ */
+export function heldCompassAzimuth(
+  alphaDeg: number,
+  betaDeg: number,
+  gammaDeg: number,
+  screenAngleDeg = 0,
+): number {
+  const R = deviceToEnuRotationMatrix(alphaDeg, betaDeg, gammaDeg);
+  const cam = mat3MulVec(R, DEVICE_CAMERA_AXIS);
+  const a = screenAngleDeg * DEG;
+  const top = mat3MulVec(R, [Math.sin(a), Math.cos(a), 0]);
+  // Squared, so the camera's say fades fast near level: a hand's sideways wobble must not swing the dial.
+  const c = cam[0] * cam[0] + cam[1] * cam[1];
+  const az = Math.atan2(cam[0] * c - cam[2] * top[0], cam[1] * c - cam[2] * top[1]) * RAD;
+  return az < 0 ? az + 360 : az;
+}
