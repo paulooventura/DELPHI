@@ -37,3 +37,17 @@ await build({
   logLevel: "warning",
 });
 console.log("[portal] public/pm-portal.js");
+
+// The website shows only Agon: its page gets the time sound and the stone's light, and nothing of the other rooms.
+await build({
+  entryPoints: [path.join(web, "lib", "agonBundle.ts")],
+  outfile: path.join(web, "public", "agon-sound.js"),
+  bundle: true,
+  format: "iife",
+  platform: "browser",
+  target: "es2020",
+  minify: true,
+  legalComments: "none",
+  logLevel: "warning",
+});
+console.log("[agon] public/agon-sound.js");

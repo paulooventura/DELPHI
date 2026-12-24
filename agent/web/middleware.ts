@@ -10,17 +10,29 @@ const UNDER_CONSTRUCTION_HTML =
   'p{letter-spacing:.18em;text-transform:uppercase;font-size:14px;opacity:.8;text-align:center}</style></head>' +
   "<body><p>Under construction</p></body></html>";
 
-/** Open while the rest is closed (Paulo, Dec 4 2026): the Agon page and what it needs, nothing else. */
-const OPEN_EXACT = new Set(["/agon", "/agonprivacy", "/agonrules", "/agonterms", "/agonagreements", "/manifest.webmanifest"]);
-const OPEN_PREFIX = ["/api/agon/", "/agon-", "/agonagreements/", "/voice/agon-guide-pythia", "/voice/agon-tour-"];
-function openWhileClosed(path: string): boolean {
+/**
+ * The website is Agon and nothing else (Paulo, Dec 24 2026: "I only want Agon available online"). Pneuma Mundi lives
+ * in the iPhone and Android apps, which carry their own pages and only call /api here. The privacy, terms and credits
+ * pages stay readable because the app stores require them. FULL_SITE=1 on the server opens the whole site again.
+ */
+const OPEN_EXACT = new Set([
+  "/agon", "/agonprivacy", "/agonrules", "/agonterms", "/agonagreements", "/privacy", "/terms", "/credits", "/credits/open-source",
+  "/admin", "/manifest.webmanifest", "/robots.txt", "/sitemap.xml", "/pm-telemetry.js",
+]);
+const OPEN_PREFIX = ["/api/", "/agon-", "/agonagreements/", "/voice/agon-guide-pythia", "/voice/agon-tour-", "/.well-known/", "/omphalos-opal-", "/allow-access-", "/favicon", "/apple-touch-icon", "/og-image"];
+function openToAll(path: string): boolean {
   const p = path.length > 1 ? path.replace(/\/+$/, "") : path;
   return OPEN_EXACT.has(p) || OPEN_PREFIX.some((x) => p.startsWith(x));
 }
 
-/** The public site stays on the Agon door. A local `next dev` (npm run dev / serve.ps1) loads the whole app. */
+/** A local `next dev` loads the whole app; every deployment keeps to Agon. */
+function agonOnly(): boolean {
+  if (process.env.FULL_SITE === "1") return false;
+  return !!process.env.VERCEL || process.env.AGON_ONLY === "1";
+}
+
+/** The older full stop: the UNDER-CONSTRUCTION file at the repo root (next.config.ts reads it) closes all but Agon. */
 function constructionWall(): boolean {
-  if (process.env.VERCEL) return process.env.UNDER_CONSTRUCTION === "1";
   if (process.env.NODE_ENV === "development") return false;
   return process.env.UNDER_CONSTRUCTION === "1";
 }
@@ -28,12 +40,7 @@ function constructionWall(): boolean {
 /** Never cache HTML/shell routes — phones and PWAs otherwise freeze on old builds. */
 export function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
-  // Paulo, Dec 4 2026: while the UNDER-CONSTRUCTION file exists at the repo root (next.config.ts reads it
-  // at build time), every page, API call and public file answers with one line and nothing else.
-  // Local dev is the exception: the full Pneuma Mundi app loads on this machine.
-  if (constructionWall() && !openWhileClosed(path)) {
-    if (path === "/robots.txt")
-      return new NextResponse("User-agent: *" + String.fromCharCode(10) + "Disallow: /" + String.fromCharCode(10), { headers: { "Content-Type": "text/plain" } });
+  if (constructionWall() && !openToAll(path)) {
     return new NextResponse(UNDER_CONSTRUCTION_HTML, {
       status: 200,
       headers: {
@@ -42,6 +49,16 @@ export function middleware(request: NextRequest) {
         "X-Robots-Tag": "noindex, nofollow",
       },
     });
+  }
+  if (agonOnly() && !openToAll(path)) {
+    // a page address goes to Agon; a file or a data request simply isn't there
+    if (/\.[a-z0-9]+$/i.test(path) || request.headers.get("rsc")) {
+      return new NextResponse("Not found", { status: 404, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
+    }
+    const to = request.nextUrl.clone();
+    to.pathname = "/agon";
+    to.search = "";
+    return NextResponse.redirect(to, { status: 307, headers: { "Cache-Control": "no-store" } });
   }
   const cors = path.startsWith("/api/") ? appCorsHeaders(request.headers.get("origin")) : null;
   if (cors && request.method === "OPTIONS") {
@@ -67,5 +84,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|.*\\.(?:woff2?|png|jpg|svg)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|.*\\.(?:woff2?)$).*)"],
 };
