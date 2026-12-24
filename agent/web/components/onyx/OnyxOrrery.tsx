@@ -20,6 +20,7 @@ import { createPinchGestureController } from "../../lib/cosmic/pinchGesture";
 import { clockDate, freezeNow, goLive, holdAt } from "../../lib/cosmic/pneumaClock";
 import { usePneumaClock } from "../../hooks/usePneumaClock";
 import { PneumaWhen } from "./PneumaWhen";
+import { MORE_LANE_TITLE } from "../../lib/lore/moreLanes";
 import { setHeliodromeHiddenLanes } from "../../lib/heliodromeLaneVoice";
 import { OnyxHeliodromeFilm } from "./OnyxHeliodromeFilm";
 import { ChamberHeader } from "./ChamberHeader";
@@ -80,6 +81,7 @@ const LANE_LABEL: Record<OrreryLaneId, string> = {
   sec: "Seconds",
   rega: "Rega (1/76 helek)",
   ms: "Milliseconds",
+  ...MORE_LANE_TITLE,
 };
 
 export function OnyxOrrery({
@@ -255,7 +257,8 @@ export function OnyxOrrery({
       const laneGap = count > 28 ? 1 : count > 20 ? 2 : 3;
       const nowX = w * 0.5;
       const avail = Math.max(1, h - padTop - 4);
-      const baseLaneH = (avail - laneGap * (count - 1)) / count;
+      // With this many cycles the stack is taller than the phone: rows stay readable and it scrolls.
+      const baseLaneH = Math.max(17, (avail - laneGap * (count - 1)) / count);
       const zoom = pinch.getScale();
       zoomLiveRef.current = zoom;
       // zoom 1 = fit all cycles on screen; zoom in grows row height + vertical pan.
@@ -263,8 +266,7 @@ export function OnyxOrrery({
       const contentH = padTop + count * laneH + laneGap * (count - 1) + 4;
       const maxPan = Math.max(0, contentH - h);
       maxPanRef.current = maxPan;
-      if (zoom <= HELIODROME_ZOOM_MIN + 0.01) panYRef.current = 0;
-      else panYRef.current = Math.min(maxPan, Math.max(0, panYRef.current));
+      panYRef.current = Math.min(maxPan, Math.max(0, panYRef.current));
       const panY = panYRef.current;
       const labelOk = laneH >= 11;
       const gemPadY = laneH >= 16 ? 3 : laneH >= 10 ? 1 : 0;
@@ -279,9 +281,12 @@ export function OnyxOrrery({
         const isMs = lane.id === "ms";
         const isFast = lane.speedT < 0.25;
         const discrete = laneMotion(lane.id) === "discrete-tick";
-        const cellW = isFast
-          ? Math.max(18, Math.min(32, laneH * 2.2))
-          : Math.max(40, Math.min(92, (w - padX * 2) / 5.2));
+        // A cell is as wide as its own words, so the lit box crosses the now-line from edge to edge
+        // before the next one lights (a wider label over a narrow cell used to jump mid-way).
+        const cellW = Math.max(
+          isFast ? Math.max(18, Math.min(32, laneH * 2.2)) : Math.max(40, Math.min(92, (w - padX * 2) / 5.2)),
+          labelOk && !isMs ? Math.min(w - 24, widestLabel(ctx, lane, Math.min(12, Math.max(8, laneH - 5)), labelFamily)) + 4 : 0,
+        );
         const n = lane.cells.length || 1;
         const selected = selectedRef.current === lane.id;
 
@@ -439,7 +444,7 @@ export function OnyxOrrery({
     if (!ptr.dragged && Math.hypot(dx, dy) > 12) ptr.dragged = true;
     if (!ptr.dragged) return;
 
-    const zoomed = zoomLiveRef.current > HELIODROME_ZOOM_MIN + 0.02;
+    const zoomed = zoomLiveRef.current > HELIODROME_ZOOM_MIN + 0.02 || maxPanRef.current > 4;
     if (ptr.mode === "none") {
       if (frozen && Math.abs(dx) >= Math.abs(dy)) ptr.mode = "scrub";
       else if (zoomed && Math.abs(dy) > Math.abs(dx)) ptr.mode = "pan";
@@ -814,6 +819,22 @@ function gemCutPath(
 }
 
 /** The live cell's name, never clipped: when it is wider than its cell, a plate grows around it (up to the canvas edge). */
+const labelWidths = new Map<string, number>();
+/** The widest box any of this lane's labels needs, measured once per lane and size. */
+function widestLabel(ctx: CanvasRenderingContext2D, lane: OrreryLaneState, px: number, family: string): number {
+  const size = Math.round(px * 2) / 2;
+  const key = `${lane.id}|${size}|${lane.cells.length}|${lane.cells[0]?.label ?? ""}`;
+  let need = labelWidths.get(key);
+  if (need === undefined) {
+    ctx.font = `600 ${size}px ${family}`;
+    need = 0;
+    for (const c of lane.cells) need = Math.max(need, ctx.measureText(c.label || c.glyph || lane.name).width + 16);
+    if (labelWidths.size > 400) labelWidths.clear();
+    labelWidths.set(key, need);
+  }
+  return need;
+}
+
 function drawNowLabel(
   ctx: CanvasRenderingContext2D,
   text: string,

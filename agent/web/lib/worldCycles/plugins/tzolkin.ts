@@ -113,13 +113,13 @@ export const tzolkinPlugin: CyclePlugin = {
 };
 
 /**
- * DELPHI Kin-1 anchor Tzolk'in — the same 260-day round counted from an app-chosen anchor
+ * Our Kin 1 anchor Tzolk'in — the same 260-day round counted from an app-chosen anchor
  * (2024-07-26 = Kin 1). Represented as a peer so nothing is hidden, but explicitly NOT
  * canonical: it doesn't tie to the Long Count and disagrees with the GMT count by design.
  */
 export const tzolkinDelphiPlugin: CyclePlugin = {
   id: "maya_tzolkin_delphi",
-  title: "Tzolk’in · DELPHI anchor",
+  title: "Tzolk’in · our anchor",
   family: "calendar",
   tier: "B",
   region: ["mesoamerica"],
@@ -133,9 +133,9 @@ export const tzolkinDelphiPlugin: CyclePlugin = {
     const { tone, sign, wavespell, castle } = kinParts(kin);
     return {
       systemId: "maya_tzolkin_delphi",
-      title: "Tzolk’in · DELPHI anchor",
+      title: "Tzolk’in · our anchor",
       primary: `Kin ${kin} · ${tone} ${sign}`,
-      secondary: `Wavespell ${wavespell} · Castle ${castle}/5 · DELPHI Kin-1 anchor (2024-07-26)`,
+      secondary: `Wavespell ${wavespell} · Castle ${castle}/5 · Our Kin 1 anchor (2024-07-26)`,
       angleDeg: ((kin - 1) / 260) * 360,
       periodDays: 260,
       meta: {
@@ -150,7 +150,7 @@ export const tzolkinDelphiPlugin: CyclePlugin = {
       accuracy: "arithmetical",
       claim: "convention",
       canonical: false,
-      sources: ["DELPHI Kin-1 anchor 2024-07-26 — an app convention, not the astronomical GMT correlation."],
+      sources: ["Our Kin 1 anchor 2024-07-26 — an app convention, not the astronomical GMT correlation."],
       family: "calendar",
       tier: "B",
       region: ["mesoamerica"],

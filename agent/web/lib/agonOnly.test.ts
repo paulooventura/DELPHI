@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
-import { middleware } from "./middleware";
+import { middleware } from "../middleware";
 
 const visit = (path: string, headers: Record<string, string> = {}) => middleware(new NextRequest(`https://delphi.pauloventura.org${path}`, { headers }));
 

@@ -45,9 +45,12 @@ export default function CreditsPage() {
           Asteroids, comets, Kuiper belt, centaurs, moons and spacecraft paths:{" "}
           <Out href="https://ssd.jpl.nasa.gov/">NASA/JPL Solar System Dynamics</Out>, Small-Body Database and Horizons.
         </li>
-        <li>Stars: Yale Bright Star Catalogue, 5th revised edition (Hoffleit &amp; Warren, 1991).</li>
+        <li>Stars: Yale Bright Star Catalogue, 5th revised edition (Hoffleit &amp; Warren, 1991). Distances:{" "}
+          <Out href="https://github.com/astronexus/HYG-Database">HYG database v4.1</Out> (Hipparcos, Gaia), CC BY-SA 4.0; the star file we made from it is
+          shared under the same licence.</li>
         <li>
-          Meteor showers: dates, radiants and rates from the <Out href="https://www.imo.net/">International Meteor Organization</Out>.{" "}
+          Star colors: Hipparcos catalogue; sizes and temperatures are worked out from color and brightness. Related words in search:{" "}
+          <Out href="https://spacy.io/">spaCy</Out> word vectors (MIT). Meteor showers: dates, radiants and rates from the <Out href="https://www.imo.net/">International Meteor Organization</Out>.{" "}
           Constellations: lines from the western sky culture of <Out href="https://stellarium.org/">Stellarium</Out> (CC BY-SA), and
           its figures by <b>Johan Meuris</b>, under the <Out href="https://artlibre.org/licence/lal/en/">Free Art License 1.3</Out>.
           We recolored them as crystal; our versions are offered on the same terms. Star positions for them:{" "}
@@ -136,6 +139,9 @@ export default function CreditsPage() {
           GIBS</Out> (VIIRS, MODIS, IMERG and Black Marble 2016). Up close, the night lights follow the streets of OpenStreetMap.
         </li>
         <li>
+          Buses, trams and trains: live positions shared by WeGo (Nashville), MBTA (Boston), RTD (Denver), SEPTA (Philadelphia),
+          Metro Transit (Minneapolis–St. Paul), <Out href="https://developer.entur.no/">Entur</Out> (Norway, NLOD) and{" "}
+          <Out href="https://www.digitraffic.fi/en/">Fintraffic / digitraffic.fi</Out> (Finland, CC BY 4.0).{" "}
           Earthquakes: <Out href="https://earthquake.usgs.gov/earthquakes/feed/">USGS</Out> real-time feed, magnitude 2.5
           and up over the past day (public domain). Aurora: <Out href="https://www.swpc.noaa.gov/products/aurora-30-minute-forecast">NOAA
           SWPC</Out> OVATION 30-minute forecast (public domain).

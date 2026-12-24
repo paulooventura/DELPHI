@@ -1,5 +1,6 @@
 "use client";
 
+import { BLANK_POSTER } from "../../lib/blankPoster";
 import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
 import { DELPHI_BUILD } from "../../lib/buildStamp";
 import { getClockAudio } from "../../lib/clockSfx";
@@ -39,6 +40,7 @@ import {
 import { mediaArrived } from "../../lib/bundledMedia";
 import { isNativeShell } from "../../lib/native/shell";
 import { followTilt } from "../../lib/stoneTilt";
+import { glide, softPause } from "../../lib/cleanAudio";
 import { requestOrientationPermission } from "../../lib/localSignals";
 
 /**
@@ -168,7 +170,7 @@ export function OnyxSplash({
     audioGen.current += 1;
     const file = fileBedRef.current;
     if (file && !file.paused && file.dataset.bed !== keepFile) {
-      try { file.pause(); } catch { /* ignore */ }
+      softPause(file);
     }
     const src = bufferSrcRef.current;
     const dry = dryGainRef.current;
@@ -176,29 +178,17 @@ export function OnyxSplash({
     dryGainRef.current = null;
     if (dry) {
       try {
-        const t = dry.context.currentTime;
-        dry.gain.cancelScheduledValues(t);
-        dry.gain.setValueAtTime(AUDIO_BUS.SILENCE, t);
-      } catch {
-        /* ignore */
-      }
-      try {
-        dry.disconnect();
+        glide(dry.gain, AUDIO_BUS.SILENCE, 0.05, dry.context.currentTime);
       } catch {
         /* ignore */
       }
     }
     if (src) {
       try {
-        src.onended = null;
-        src.stop();
+        src.onended = () => dry?.disconnect();
+        src.stop(src.context.currentTime + 0.07);
       } catch {
         /* already stopped */
-      }
-      try {
-        src.disconnect();
-      } catch {
-        /* ignore */
       }
     }
     fadeOut("splash", 40);
@@ -307,7 +297,7 @@ export function OnyxSplash({
   const stopFileBed = () => {
     const el = fileBedRef.current;
     if (!el) return;
-    try { el.pause(); } catch { /* ignore */ }
+    softPause(el);
   };
 
   /** Start ONLY forIdx’s dry bed — never another clip’s. */
@@ -895,7 +885,7 @@ export function OnyxSplash({
             playsInline
             preload="auto"
             src={filmSrc}
-            poster={onCake ? CAKE_LAST_FRAME : undefined}
+            poster={onCake ? CAKE_LAST_FRAME : BLANK_POSTER}
             className={videoReady ? "onyx-film-ready" : undefined}
             onLoadedData={() => setVideoReady(true)}
             onPlaying={() => setVideoReady(true)}

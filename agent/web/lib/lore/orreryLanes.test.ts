@@ -78,7 +78,7 @@ describe("orrery lanes — CLOCK-SPEC", () => {
     expect(ids).toContain("age");
     expect(ids).toContain("date");
     expect(ids).toContain("planetary-day");
-    expect(ids.filter(id => id !== "wuku-tzolkin")).toHaveLength(33);
+    expect(ids.filter(id => id !== "wuku-tzolkin")).toHaveLength(57);
     expect(ids).toContain("dreamspell-kin");
     expect(ids).toContain("dreamspell-tone");
     expect(ids).toContain("dreamspell-wavespell");
@@ -131,7 +131,7 @@ describe("orrery lanes — CLOCK-SPEC", () => {
       36.16,
       -86.78,
     );
-    expect(lanes).toHaveLength(33);
+    expect(lanes).toHaveLength(57);
     const pd = lanes.find(l => l.id === "planetary-day")!;
     expect(pd.cells).toHaveLength(7);
     // 18:00 UTC Friday 24 Jul 2026 = 1:00 PM CDT Friday → Venus

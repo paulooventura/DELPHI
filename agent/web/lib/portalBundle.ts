@@ -3,9 +3,10 @@
  * the time sound (portalClock) and the Pythia's answer for the Adyton's tripod. Reads birth and kept casts
  * from this device's storage only; nothing is sent.
  */
+import "./agonWheelSound";
 import "./portalClock";
 import { mountResonance } from "./adyton/resonance";
-import { portalSearch } from "./portalSearch";
+import { portalSearch, readWordMap } from "./portalSearch";
 import { followPortalRooms } from "./roomGuide";
 import { followSlabs } from "./slabLight";
 import { askOracle, poleName, type OracleAnswer } from "./lore/oracle";
@@ -58,6 +59,7 @@ declare global {
   interface Window {
     pmOracle?: { ask: (question: string) => PortalOracleAnswer };
     pmSearch?: typeof portalSearch;
+    pmSearchWords?: () => Promise<void>;
     pmResonance?: (name: string, on?: boolean) => void;
   }
 }
@@ -65,6 +67,14 @@ declare global {
 if (typeof window !== "undefined") {
   window.pmOracle = { ask };
   window.pmSearch = portalSearch;
+  let words: Promise<void> | null = null;
+  window.pmSearchWords = () =>
+    (words ??= fetch("/mouseion-words.json")
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then(readWordMap)
+      .catch(() => {
+        words = null;
+      }));
   window.pmResonance = mountResonance;
   followPortalRooms();
   followSlabs();

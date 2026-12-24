@@ -144,7 +144,8 @@ fs.cpSync(path.join(scratch, "out"), outDir, { recursive: true });
 
 // The website serves these two doors from portal.html through rewrites (next.config.ts). The app has no
 // rewrites, so without its own copies a tap on Mouseion or Agon opened the home page instead.
-for (const door of ["studies", "tonal"]) fs.copyFileSync(path.join(outDir, "portal.html"), path.join(outDir, `${door}.html`));
+// agon.html is the website's trimmed page; inside the app Agon is the whole portal, with its way back to the Omphalos.
+for (const door of ["studies", "tonal", "agon"]) fs.copyFileSync(path.join(outDir, "portal.html"), path.join(outDir, `${door}.html`));
 
 const gateOn = process.env.NEXT_PUBLIC_STORE_GATE === "1";
 const inject = `<script>window.PM_API_BASE=${JSON.stringify(apiBase)};window.PM_STORE_GATE=${gateOn};</script>`;

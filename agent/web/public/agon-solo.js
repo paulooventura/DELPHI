@@ -15,7 +15,8 @@
       "#agon-amph img{width:100%;height:100%;object-fit:cover;object-position:center center;display:block}" +
       "#agon-amph::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,4,12,.34) 0%,rgba(5,4,12,.08) 42%,rgba(5,4,12,.40) 100%)}" +
       "html.agon-solo body,html.agon-solo #screen-tonal{background:transparent!important}" +
-      "html.agon-solo #screen-tonal,html.agon-solo .screen-chrome{position:relative;z-index:2}" +
+      "html.agon-solo #screen-tonal{position:relative;z-index:2}" +
+      "html.agon-solo .backhome{display:none!important}" +
       "html.agon-splashing #screen-tonal,html.agon-splashing .screen-chrome{visibility:hidden}" +
       "#agon-splash{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;" +
       "background:radial-gradient(120% 90% at 50% 45%,rgba(5,4,12,0),rgba(5,4,12,.55));color:#eeecfb;text-align:center;" +
@@ -78,7 +79,7 @@
       sp.className = reduced() ? "film on" : "film";
       sp.removeAttribute("role");
       sp.setAttribute("aria-label", "Agon opening film.");
-      sp.innerHTML = '<video autoplay muted playsinline webkit-playsinline preload="auto">' +
+      sp.innerHTML = '<video autoplay muted playsinline webkit-playsinline preload="auto" poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">' +
         '<source src="/agon-intro-g.mp4?v=2026-12-05h" type="video/mp4"></video>' +
         '<div class="agsp-mark">AGON</div>';
       var video = sp.querySelector("video");

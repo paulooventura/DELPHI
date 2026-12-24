@@ -12,6 +12,8 @@
  * same TUNING table — clockVoices.test.ts keeps the two in step.
  */
 
+import { ATTACK } from "./cleanAudio";
+
 export const SCHUMANN_HZ = 7.83;
 
 export const harmonic = (n: number) => SCHUMANN_HZ * n;
@@ -51,7 +53,8 @@ export function woodKnock(
   bp.frequency.setValueAtTime(harmonic(v.knock), t);
   bp.Q.setValueAtTime(1.8, t);
   const kg = ctx.createGain();
-  kg.gain.setValueAtTime((high ? 0.1 : 0.085) * gain, t);
+  kg.gain.setValueAtTime(0.0001, t);
+  kg.gain.linearRampToValueAtTime((high ? 0.1 : 0.085) * gain, t + ATTACK);
   kg.gain.exponentialRampToValueAtTime(0.0001, t + 0.06 * decay);
   knock.connect(bp);
   bp.connect(kg);
@@ -67,7 +70,8 @@ export function woodKnock(
   body.frequency.exponentialRampToValueAtTime(harmonic(v.body[1]), t + 0.18 * decay);
   lp.type = "lowpass";
   lp.frequency.setValueAtTime(900, t);
-  bg.gain.setValueAtTime((high ? 0.085 : 0.07) * gain, t);
+  bg.gain.setValueAtTime(0.0001, t);
+  bg.gain.linearRampToValueAtTime((high ? 0.085 : 0.07) * gain, t + ATTACK);
   bg.gain.exponentialRampToValueAtTime(0.0001, t + 0.22 * decay);
   body.connect(lp);
   lp.connect(bg);
@@ -79,7 +83,8 @@ export function woodKnock(
   const tg = ctx.createGain();
   tip.type = "sine";
   tip.frequency.setValueAtTime(harmonic(v.tip), t);
-  tg.gain.setValueAtTime(0.03 * gain, t);
+  tg.gain.setValueAtTime(0.0001, t);
+  tg.gain.linearRampToValueAtTime(0.03 * gain, t + ATTACK);
   tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.04 * decay);
   tip.connect(tg);
   tg.connect(out);
@@ -153,7 +158,8 @@ export function bellStrike(
   bp.frequency.setValueAtTime(fundamentalHz * 3, t);
   bp.Q.setValueAtTime(1.2, t);
   const mg = ctx.createGain();
-  mg.gain.setValueAtTime(peak * 0.3, t);
+  mg.gain.setValueAtTime(0.0001, t);
+  mg.gain.linearRampToValueAtTime(peak * 0.3, t + ATTACK);
   mg.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
   mallet.connect(bp);
   bp.connect(mg);

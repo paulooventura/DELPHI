@@ -6,6 +6,7 @@
  * Tap skips. Muted autoplay (same contract as boot splash).
  */
 
+import { BLANK_POSTER } from "../../lib/blankPoster";
 import { useEffect, useRef, useState } from "react";
 
 const FADE_MS = 720;
@@ -65,6 +66,7 @@ export function OnyxOrrerySplash({ onEnter }: { onEnter: () => void }) {
       <div className="onyx-device onyx-splash-only">
         <div className="onyx-film onyx-film-graded">
           <video
+            poster={BLANK_POSTER}
             ref={videoRef}
             autoPlay
             muted

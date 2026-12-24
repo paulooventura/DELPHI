@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { compactCurrents, compactGauges, gaugeBox, type CurrentGrid, type Gauge } from "../../../../lib/earthLayers";
 import { createTtlCache } from "../../../../lib/aircraft";
+import { enturQuery, inBox, readEntur, readFintraffic, readGtfsVehicles, sourcesIn, type Box, type Ride, type TransitSource } from "../../../../lib/transit";
 import { compactAurora, compactQuakes, type EarthFeed } from "../../../../lib/earthFeeds";
 
 /**
@@ -8,6 +9,7 @@ import { compactAurora, compactQuakes, type EarthFeed } from "../../../../lib/ea
  *   quakes: USGS earthquakes, magnitude 2.5+ in the past day (public domain, earthquake.usgs.gov)
  *   aurora: NOAA SWPC OVATION aurora forecast, the next ~30-90 minutes (public domain, swpc.noaa.gov)
  *   currents: NOAA CoastWatch surface currents from satellite altimetry, about every 2 degrees, kept 12 hours
+ *   transit: buses, trams and trains in view, `?box=`, from the operators in lib/transit.ts, kept 15 seconds
  *   water: USGS river and lake gauges in view, `?box=west,south,east,north` (public domain), kept 15 minutes
  */
 const FEEDS: Record<string, { url: string; ttlMs: number; compact: (j: unknown) => EarthFeed }> = {
@@ -28,6 +30,20 @@ const cache = new Map<string, { at: number; body: EarthFeed }>();
 
 const currents = createTtlCache<CurrentGrid>(12 * 3_600_000, 30 * 86_400_000);
 const gauges = createTtlCache<Gauge[]>(15 * 60_000, 6 * 3_600_000);
+const rides = createTtlCache<Ride[]>(15_000, 120_000);
+
+async function loadRides(s: TransitSource): Promise<Ride[]> {
+  const res = await fetch(s.url, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(8_000),
+    ...(s.kind === "entur"
+      ? { method: "POST", headers: { "user-agent": UA, "content-type": "application/json", "ET-Client-Name": "pneumamundi-map" }, body: enturQuery(s.box) }
+      : { headers: { "user-agent": UA, ...(s.kind === "fintraffic" ? { "Digitraffic-User": "PneumaMundi" } : {}) } }),
+  });
+  if (!res.ok) throw new Error(`${s.id} ${res.status}`);
+  if (s.kind === "gtfs") return readGtfsVehicles(new Uint8Array(await res.arrayBuffer()));
+  return s.kind === "entur" ? readEntur(await res.json()) : readFintraffic(await res.json());
+}
 /** [time][latitude][longitude] by position, so it works whichever way the source orders latitude. */
 const CURRENT_SOURCES = [
   { name: "NOAA CoastWatch / AOML", url: "https://coastwatch.pfeg.noaa.gov/erddap/griddap/miamicurrents.json", at: "[last][0:9:647][0:9:1799]" },
@@ -53,6 +69,15 @@ async function loadCurrents(): Promise<CurrentGrid> {
 
 export async function GET(req: Request, { params }: { params: Promise<{ feed: string }> }) {
   const { feed } = await params;
+  if (feed === "transit") {
+    const b = (new URL(req.url).searchParams.get("box") ?? "").split(",").map(Number) as Box;
+    if (b.length !== 4 || b.some(v => !Number.isFinite(v)) || b[2] - b[0] > 4 || b[3] - b[1] > 4) return NextResponse.json({ error: "bad box" }, { status: 400 });
+    const here = sourcesIn(b);
+    const got = await Promise.allSettled(here.map(async s => (await rides.get(s.id, () => loadRides(s))).value.filter(r => inBox(r, b))));
+    const names = here.filter((_, i) => got[i]!.status === "fulfilled").map(s => s.name);
+    const points = got.flatMap(g => (g.status === "fulfilled" ? g.value : [])).slice(0, 2500);
+    return NextResponse.json({ sources: names, covered: here.length, points }, { headers: { "Cache-Control": "public, s-maxage=15, stale-while-revalidate=30" } });
+  }
   if (feed === "currents" || feed === "water") {
     try {
       if (feed === "currents") {

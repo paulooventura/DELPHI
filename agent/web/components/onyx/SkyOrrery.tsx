@@ -80,6 +80,7 @@ import { PneumaWhen } from "./PneumaWhen";
 import { createOrreryGl, type OrreryGl } from "./orreryGl";
 import { pulseHaptic } from "../../lib/haptics";
 import { OrreryShellTools } from "./OrreryShellTools";
+import { createOrbGl, hexRgb, lookOf, type OrbGl } from "./orbGl";
 import "./sky-dec2.css";
 import { createOrreryWhoosh } from "../../lib/orreryWhoosh";
 import type { SatWorkerIn, SatWorkerOut } from "./satWorker";
@@ -277,7 +278,13 @@ function makeProjector(cam: Cam, w: number, h: number) {
     const len = Math.hypot(r.sx, r.up) || 1;
     return { x: r.sx / len, y: -r.up / len };
   };
-  return { project, projectDir, screenDir, F };
+  /** A direction as the viewer sees it: x right, y up, z toward the viewer. */
+  const viewDir = (d: Vec3): [number, number, number] => {
+    const r = rotate(d.x, d.y, d.z);
+    const len = Math.hypot(r.sx, r.up, r.fwd) || 1;
+    return [r.sx / len, r.up / len, -r.fwd / len];
+  };
+  return { project, projectDir, screenDir, viewDir, F };
 }
 
 const raDecDir = (raH: number, decDeg: number): Vec3 => {
@@ -400,6 +407,10 @@ function presetDist(level: LevelId, focus: string | null, mode: ScaleMode, kind?
 
 function formatScale(units: number, mode: ScaleMode, scene: SceneKind): string {
   if (scene === "galaxy") {
+    if (units < 0.05) {
+      const km = units * 9.4607e12;
+      return km < 1e6 ? `${Math.round(km / 1000).toLocaleString()} thousand km` : km < 1.5e8 ? `${Math.round(km / 1e6).toLocaleString()} million km` : `${(km / 1.496e8).toLocaleString(undefined, { maximumFractionDigits: 1 })} AU`;
+    }
     return lyLabel(units);
   }
   if (mode === "log") return "";
@@ -504,11 +515,19 @@ function drawBody(
   y: number,
   r: number,
   body: OrreryBody,
-  light: { x: number; y: number },
+  /** Toward the Sun as the viewer sees it: x right, y up, z toward the viewer. */
+  light: [number, number, number],
   spin: number | null,
   dpr: number,
+  orb: OrbGl | null = null,
 ) {
   if (body.kind === "star") {
+    if (orb && r > 26 * dpr) {
+      orb.draw({ kind: "star", color: [1, 0.86, 0.6], color2: [1, 0.7, 0.4], detail: 0.8, light: [0, 0, 1], turn: spin ?? 0, seed: 3, timeS: performance.now() / 1000 }, r);
+      const half = r * orb.span("star");
+      ctx.drawImage(orb.canvas, x - half, y - half, half * 2, half * 2);
+      return;
+    }
     const glow = ctx.createRadialGradient(x, y, 0, x, y, r * 4.5);
     glow.addColorStop(0, "rgba(255, 244, 214, 0.95)");
     glow.addColorStop(0.22, "rgba(255, 214, 150, 0.45)");
@@ -536,26 +555,55 @@ function drawBody(
     ctx.stroke();
     return;
   }
-  if (body.id === "saturn") {
+  const [lx, ly, lz] = light;
+  const rings = (front: boolean) => {
+    if (body.id !== "saturn") return;
     ctx.strokeStyle = "rgba(222, 206, 170, 0.55)";
     ctx.lineWidth = Math.max(1, r * 0.35);
     ctx.beginPath();
-    ctx.ellipse(x, y, r * 2.2, r * 0.75, -0.35, 0, Math.PI * 2);
+    ctx.ellipse(x, y, r * 2.2, r * 0.75, -0.35, front ? 0 : Math.PI, front ? Math.PI : Math.PI * 2);
     ctx.stroke();
+  };
+  rings(false);
+  if (orb && r > 13 * dpr) {
+    orb.draw({ ...lookOf(body.id, body.color), light, turn: spin ?? 0, timeS: performance.now() / 1000 }, r);
+    const half = r * orb.span("rock");
+    ctx.drawImage(orb.canvas, x - half, y - half, half * 2, half * 2);
+    rings(true);
+    return;
   }
-  const lx = x + light.x * r * 0.5;
-  const ly = y + light.y * r * 0.5;
-  const shade = ctx.createRadialGradient(lx, ly, r * 0.1, x, y, r * 1.05);
-  shade.addColorStop(0, body.color);
-  shade.addColorStop(0.65, body.color);
-  shade.addColorStop(1, "rgba(8, 8, 18, 0.95)");
-  ctx.fillStyle = shade;
+  // Only the half that faces the Sun is lit; from behind you see its night, or a thin crescent.
+  ctx.fillStyle = "#07080f";
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.fill();
-  if (spin !== null && r >= 3 * dpr) {
+  const across = Math.hypot(lx, ly);
+  const toward = Math.atan2(-ly, lx);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(across > 1e-4 ? toward : 0);
+  const shade = ctx.createLinearGradient(-r, 0, r, 0);
+  for (let i = 0; i <= 8; i++) {
+    const u = i / 4 - 1;
+    const lit = Math.max(0, across * u + lz * Math.sqrt(Math.max(0, 1 - u * u)));
+    shade.addColorStop(i / 8, mixHex(body.color, Math.min(1, (r < 6 * dpr ? 0.3 : 0.1) + lit * 1.2)));
+  }
+  ctx.fillStyle = shade;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2);
+  // the edge of day: bulging toward the night side when mostly lit, cut into the day side when mostly dark
+  ctx.ellipse(0, 0, r * Math.abs(lz), r, 0, Math.PI / 2, -Math.PI / 2, lz < 0);
+  ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = "rgba(150, 160, 200, 0.22)";
+  ctx.lineWidth = 0.7 * dpr;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.stroke();
+  rings(true);
+  if (spin !== null && r >= 3 * dpr && lz > 0) {
     const off = Math.sin(spin) * r * 0.86;
-    const facing = Math.cos(spin);
+    const facing = Math.cos(spin) * lz;
     if (facing > 0) {
       const half = Math.sqrt(Math.max(0, r * r - off * off)) * 0.92;
       ctx.strokeStyle = `rgba(255, 255, 255, ${(0.42 * facing).toFixed(3)})`;
@@ -566,6 +614,17 @@ function drawBody(
       ctx.stroke();
     }
   }
+}
+
+const mixCache = new Map<string, [number, number, number]>();
+/** A colour dimmed toward night. */
+function mixHex(color: string, k: number): string {
+  let c = mixCache.get(color);
+  if (!c) {
+    c = /^#[0-9a-f]{6}$/i.test(color) ? hexRgb(color) : [0.75, 0.75, 0.78];
+    mixCache.set(color, c);
+  }
+  return `rgb(${Math.round(c[0] * 255 * k)}, ${Math.round(c[1] * 255 * k)}, ${Math.round(c[2] * 255 * k)})`;
 }
 
 function drawLabel(
@@ -619,6 +678,9 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
   const [following, setFollowing] = useState<string | null>(null);
   const [farNames, setFarNames] = useState<Array<{ name: string; id: string }>>([]);
   const farRef = useRef<ReturnType<typeof readGalaxies> | null>(null);
+  /** What the camera is locked on. It holds from close-up all the way out to Laniakea and back, until released. */
+  const lockRef = useRef<Sel | null>(null);
+  const [locked, setLocked] = useState("");
   /** The globe keeps turning to hold the chosen satellite in the middle until you drag. */
   const trackSatRef = useRef(false);
   const focusFarRef = useRef<(id: string) => void>(() => {});
@@ -710,8 +772,10 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
       const lv = LEVEL_BY_ID[next];
       const scene: SceneKind = isFar(next) ? "galaxy" : next === "globe" ? "earth" : "solar";
       cam.goalPitch = (lv.pitchDeg * Math.PI) / 180;
-      cam.focus = lv.focus;
       cam.goalDist = presetDist(next, lv.focus, scaleMode);
+      const lock = lockRef.current;
+      if (scene === "galaxy") cam.focus = !lock ? lv.focus : lock.type === "gal" ? lock.id : lock.type === "star" ? `s:${lock.i}` : "sun";
+      else cam.focus = scene === "solar" && lock?.type === "body" ? lock.id : scene === "solar" && lock?.type === "sat" ? "earth" : lv.focus;
       setFollowing(null);
       if (scene !== cam.scene) {
         cam.nextScene = scene;
@@ -731,8 +795,28 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
     [reduceMotion],
   );
 
+  const setLock = (sel: Sel | null) => {
+    lockRef.current = sel;
+    const name = !sel
+      ? ""
+      : sel.type === "body"
+        ? (indexRef.current.byId.get(sel.id)?.name ?? "")
+        : sel.type === "sat"
+          ? (satRef.current?.rows[sel.i]?.[1] ?? "satellite")
+          : sel.type === "star"
+            ? starsRef.current[sel.i]
+              ? starName(starsRef.current[sel.i]!)
+              : ""
+            : (farObject(sel.id, farRef.current, starsRef.current, deepYearsRef.current)?.name ?? "");
+    setLocked(name);
+  };
+
   const chooseLevel = (next: LevelId) => {
-    if (selectedRef.current?.type === "gal") {
+    // The lock holds across the levels. The Earth levels lock on Earth; something far away can't be seen from the solar system.
+    const lock = lockRef.current;
+    if (next === "globe" ? lock?.type !== "sat" : next === "earth") setLock({ type: "body", id: "earth" });
+    else if (!isFar(next) && next !== "globe" && lock && lock.type !== "body" && lock.type !== "sat") setLock(null);
+    if (selectedRef.current?.type === "gal" && !(isFar(next) && lockRef.current)) {
       selectedRef.current = null;
       setSelected(null);
       setCard(null);
@@ -820,6 +904,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
     selectedRef.current = sel;
     setSelected(sel);
     trackSatRef.current = false;
+    if (sel.type !== "star" || camRef.current.scene === "galaxy") setLock(sel);
     if (sel.type === "gal") {
       focusFar(sel.id);
     } else if (sel.type === "star" && camRef.current.scene === "galaxy") {
@@ -864,7 +949,40 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
   });
 
   const releaseFocus = () => {
+    setLock(null);
+    trackSatRef.current = false;
     applyLevel(levelRef.current, modeRef.current);
+  };
+
+  /** All the way in to whatever is chosen: a star's surface, a planet's day side, a galaxy's arms. */
+  const seeClose = () => {
+    const sel = selectedRef.current;
+    if (!sel || sel.type === "sat") return;
+    const cam = camRef.current;
+    if (sel.type === "body") {
+      if (sel.id === "earth") return chooseLevel("globe");
+      setLock(sel);
+      focusBody(sel.id);
+      cam.goalDist = (modeRef.current === "log" ? 0.023 : 0.00046) * DIST_PER_FRAME;
+      return;
+    }
+    const id = sel.type === "star" ? `s:${sel.i}` : sel.id;
+    if (id === "sun") {
+      const sun: Sel = { type: "body", id: "sun" };
+      selectedRef.current = sun;
+      setSelected(sun);
+      setLock(sun);
+      focusBody("sun");
+      cam.goalDist = (modeRef.current === "log" ? 0.023 : 0.00046) * DIST_PER_FRAME;
+      return;
+    }
+    const gal: Sel = { type: "gal", id };
+    selectedRef.current = gal;
+    setSelected(gal);
+    setLock(gal);
+    focusFar(id);
+    const o = farObject(id, farRef.current, starsRef.current, deepYearsRef.current);
+    if (o) cam.goalDist = (o.close ?? o.frame * 0.4) * DIST_PER_FRAME;
   };
 
   // The solar clock's slowest speed is a day per second, so "Now" has to stop it to stay at now.
@@ -1258,6 +1376,14 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
       const o = cam.focus ? farObject(cam.focus, farRef.current, starsRef.current, deepYearsRef.current) : null;
       const home = !o || cam.focus === "sun";
       if (fromUser && home && d < g * 0.12) return switchTo("system");
+      if (o?.close) {
+        // Between a star's neighbourhood and its surface lie light-years of nothing: cross them in one dive.
+        const f = d / DIST_PER_FRAME;
+        const was = cam.goalDist / DIST_PER_FRAME;
+        if (fromUser && f < was && f < 2 && f > o.close * 40) return o.close * 1.6 * DIST_PER_FRAME;
+        if (fromUser && f > was && f > o.close * 40 && f < 2) return 4 * DIST_PER_FRAME;
+        return clamp(d, o.close * 0.5 * DIST_PER_FRAME, 1.1e9 * DIST_PER_FRAME);
+      }
       return clamp(d, home ? g * 0.08 : o.frame * 0.22 * DIST_PER_FRAME, 1.1e9 * DIST_PER_FRAME);
     };
 
@@ -1533,6 +1659,19 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
       }
     };
 
+    let orbGl: OrbGl | null | undefined;
+    /** Made the first time something is seen close. */
+    const closeOrb = () => {
+      if (orbGl === undefined) {
+        try {
+          orbGl = createOrbGl();
+        } catch {
+          orbGl = null;
+        }
+      }
+      return orbGl;
+    };
+
     const selId = (s: Sel | null) => (s && s.type === "body" ? s.id : null);
 
     const drawSolar = (
@@ -1548,7 +1687,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
     ) => {
       const m = modeRef.current;
       const L = layersRef.current;
-      const { project, projectDir, screenDir } = makeProjector(cam, w, h);
+      const { project, projectDir, screenDir, viewDir } = makeProjector(cam, w, h);
       ctx.globalAlpha = alpha;
       drawStars(projectDir, 1, dpr);
 
@@ -1667,13 +1806,16 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
         const s = project(pos);
         if (!s) continue;
         const persp = clamp(cam.dist / s.depth, 0.6, 1.8);
-        drawn.push({ body: b, s, r: b.sizePx * zoomMul * persp * dpr, pos });
+        // Coming close, the world you chose grows until it fills the view.
+        const near = b.id === focusId ? (0.4 * Math.min(w, h) * (m === "log" ? 0.02 : 0.0004) * DIST_PER_FRAME) / cam.dist : 0;
+        drawn.push({ body: b, s, r: Math.max(b.sizePx * zoomMul * persp * dpr, near), pos });
       }
       drawn.sort((a, b) => b.s.depth - a.s.depth);
       hits = [];
       for (const d of drawn) {
         const toSun = { x: sunScene.x - d.pos.x, y: sunScene.y - d.pos.y, z: sunScene.z - d.pos.z };
         const light = d.body.kind === "star" ? { x: 0, y: 0 } : screenDir(toSun);
+        const day: [number, number, number] = d.body.kind === "star" ? [0, 0, 1] : viewDir(toSun);
         const rot = Math.abs(d.body.rotationDays);
         const spin = !rot || (playingRef.current && daysPerSec / rot > 1.2) ? null : spinAngle(d.body, f.date);
         if (d.body.kind === "comet") {
@@ -1689,7 +1831,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
           }
         }
         ctx.globalAlpha = alpha * (vis.get(d.body.id) ?? 1);
-        drawBody(ctx, d.s.x, d.s.y, d.r, d.body, light, spin, dpr);
+        drawBody(ctx, d.s.x, d.s.y, d.r, d.body, day, spin, dpr, closeOrb());
         if (forced.has(d.body.id) && d.body.id !== focusId) {
           ctx.strokeStyle = "rgba(125, 255, 200, 0.75)";
           ctx.lineWidth = 1 * dpr;
@@ -1764,7 +1906,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
       };
       drawFarScene({
         ctx, w, h, dpr, alpha, years, project, F, target: cam.target, frame: cam.dist / DIST_PER_FRAME, focus: cam.focus,
-        far: farRef.current, stars: starsRef.current, milkyStars, otherStars, clockMs: playingRef.current ? performance.now() : 0,
+        far: farRef.current, stars: starsRef.current, milkyStars, otherStars, clockMs: playingRef.current ? performance.now() : 0, orb: closeOrb,
         font: `${10 * dpr}px ${fontFamily}`,
         label: (text, x, y, a, color) => drawLabel(ctx, farPlaced, text, x, y, a, dpr, color),
         begin: () => (farPlaced = []),
@@ -1788,7 +1930,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
     const drawEarthScene = (cam: Cam, w: number, h: number, dpr: number, alpha: number, date: Date) => {
       const L = layersRef.current;
       const simMs = date.getTime();
-      const { project, projectDir, screenDir, F } = makeProjector(cam, w, h);
+      const { project, projectDir, screenDir, viewDir, F } = makeProjector(cam, w, h);
       const C = earthCamera(cam);
       const shown = (p: Vec3) => (behindEarth(C, p) ? null : project(p));
       ctx.globalAlpha = alpha;
@@ -1851,7 +1993,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
       const moonText = `Moon · ${(Math.round(Math.hypot(moonKm.x, moonKm.y, moonKm.z) / 100) * 100).toLocaleString()} km`;
       if (moonS && moonBody && inView(moonS)) {
         const r = clamp((cam.dist / moonS.depth) * 5.5, 3.5, 9) * dpr;
-        drawBody(ctx, moonS.x, moonS.y, r, moonBody, screenDir(earthView.sun), null, dpr);
+        drawBody(ctx, moonS.x, moonS.y, r, moonBody, viewDir(earthView.sun), null, dpr);
         hits.push({ id: "moon", x: moonS.x, y: moonS.y, r });
         label(moonText, moonS.x, moonS.y - r - 5 * dpr, 0.85);
       } else {
@@ -2128,6 +2270,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
       if (sel?.type === "body") c = bodyCard(indexRef.current, sel.id, date);
       else if (sel?.type === "gal") c = farObject(sel.id, farRef.current, starsRef.current, deepYearsRef.current)?.card() ?? null;
       else if (sel?.type === "sat") c = satCard(sel.i, date);
+      else if (sel?.type === "star" && (starsRef.current[sel.i]?.distLy ?? 0) > 0) c = farObject(`s:${sel.i}`, null, starsRef.current, 0)?.card() ?? null;
       else if (sel?.type === "star" && starsRef.current[sel.i]) c = starCard(starsRef.current[sel.i]!, sel.i);
       setCard(c);
       root.dataset.selected = c?.title ?? "";
@@ -2438,6 +2581,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
       whoosh.dispose();
       worker?.terminate();
       gl?.dispose();
+      orbGl?.dispose();
       document.removeEventListener("visibilitychange", onVisibility);
       canvas.removeEventListener("pointerdown", onDown);
       canvas.removeEventListener("pointermove", onMove);
@@ -2449,7 +2593,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
 
   const galaxy = isFar(level);
   const globe = level === "globe";
-  const followName = following ? index.byId.get(following)?.name : null;
+  const followName = locked || (following ? index.byId.get(following)?.name : null) || null;
   const offsetHours = readout.offset * 8765.81;
   const offsetLabel = globe
     ? Math.abs(offsetHours) < 0.02
@@ -2489,7 +2633,6 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
         <div className="onyx-chamber-title">
         <p className="onyx-orr-title">
           Orrery
-          {followName ? <span className="onyx-orr-sub"> · following {followName}</span> : null}
           {globe ? <span className="onyx-orr-sub"> · Earth and what circles it</span> : null}
         </p>
         <button type="button" className="pm-tour-help" aria-label="Show me around the Orrery" onClick={() => playRoomGuide("orrery")}>
@@ -2515,6 +2658,17 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
           </button>
         </div>
       </header>
+      {followName ? (
+        <button type="button" className="onyx-orr-lock" onClick={releaseFocus} aria-label={`Locked on ${followName}. Tap to release.`} title="Tap to release">
+          <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="12" cy="12" r="3.2" />
+            <circle cx="12" cy="12" r="8" />
+            <path d="M12 1v4M12 19v4M1 12h4M19 12h4" />
+          </svg>
+          {followName}
+          <span aria-hidden="true">×</span>
+        </button>
+      ) : null}
 
       {card && !measure.on ? (
         <PmPanel className="onyx-orr-card" size="s" title={card.title} sub={card.sub} onClose={closeCard} closeLabel="Close measurements">
@@ -2526,6 +2680,11 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
               </div>
             ))}
           </dl>
+          {selected && selected.type !== "sat" && !(selected.type === "body" && selected.id === "earth" && globe) ? (
+            <button type="button" className="onyx-orr-chip onyx-orr-close-up" onClick={seeClose}>
+              See it up close
+            </button>
+          ) : null}
         </PmPanel>
       ) : null}
 
@@ -2703,11 +2862,6 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
               onLive={resetNow}
             />
           ) : null}
-          {followName ? (
-            <button type="button" className="onyx-orr-chip ghost" onClick={releaseFocus}>
-              Unfollow
-            </button>
-          ) : null}
         </div>
         {galaxy ? (
           <input
@@ -2789,6 +2943,9 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
               ))}
         </div>
         <div className="onyx-orr-row" role="group" aria-label="Zoom level">
+          <button type="button" className="onyx-orr-chip" data-level="map" onClick={() => openMapRef.current()}>
+            Earth map
+          </button>
           {LEVELS.map(l => (
             <button
               key={l.id}
@@ -2800,15 +2957,10 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
               {l.label}
             </button>
           ))}
-          {globe ? (
-            <button type="button" className="onyx-orr-chip" data-level="map" onClick={() => openMapRef.current()}>
-              World map
-            </button>
-          ) : null}
         </div>
         <p className="onyx-orr-hint">
           {globe
-            ? "drag to turn · pinch in for the world map · tap a satellite or Earth to measure it"
+            ? "drag to turn · pinch in for the Earth map · tap a satellite or Earth to measure it"
             : level === "earth"
               ? "pinch into Earth to see its satellites · tap anything to measure it"
               : galaxy

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { SUBSTANCE_THEMES, SUBSTANCE_WORDS, editDistance, fold, portalSearch, type Findable } from "./portalSearch";
+import { SUBSTANCE_THEMES, SUBSTANCE_WORDS, editDistance, fold, portalSearch, readWordMap, type Findable } from "./portalSearch";
 
 const html = readFileSync("public/portal.html", "utf8");
 const from = html.indexOf('const DB={"materia"') + 9;
@@ -12,6 +12,17 @@ const scales: Findable[] = db.polarity.map((s: { n: number; levels: string[]; do
 const first = (q: string) => portalSearch("substances", q, pages)[0]?.name;
 
 describe("search by what people mean", () => {
+  it("finds scales for everyday words that no scale contains", () => {
+    readWordMap(JSON.parse(readFileSync("public/mouseion-words.json", "utf8")));
+    const top = (q: string) => portalSearch("scales", q, scales).slice(0, 4).map(s => s.name).join(" | ");
+    expect(top("sleepy")).toMatch(/Sleep/);
+    expect(top("tired")).toMatch(/Fatigue/);
+    expect(top("headache")).toMatch(/Pain/);
+    expect(top("jealous")).toMatch(/Love/);
+    expect(top("sleepi")).toMatch(/Sleep/);
+    for (const q of ["bored", "guitar", "mother", "football", "god", "teacher", "wedding", "breakup", "party", "ocean", "dog", "car"]) expect([q, portalSearch("scales", q, scales).length > 0]).toEqual([q, true]);
+    expect(portalSearch("substances", "sleepy", pages).map(p => p.name)).toContain("Valerian");
+  });
   it("finds the page behind street names, brands and other languages", () => {
     for (const [q, name] of [
       ["weed", "Cannabis"], ["maconha", "Cannabis"], ["420", "Cannabis"], ["shrooms", "Psilocybin mushrooms"], ["acid", "LSD"], ["molly", "Amphetamine / MDMA (class)"], ["xanax", "Benzodiazepines"], ["percs", "Oxycodone"],

@@ -49,7 +49,7 @@ export const tropicalPlugin: CyclePlugin = {
       // Hellenistic convention (~2nd c. BCE). Precise number, interpretive claim.
       accuracy: "astronomical",
       claim: "interpretation",
-      sources: ["VSOP-style mean solar λ (DELPHI math.ts)"],
+      sources: ["VSOP-style mean solar λ (our own math)"],
       family: "zodiac",
       tier: "A",
       region: ["west"],

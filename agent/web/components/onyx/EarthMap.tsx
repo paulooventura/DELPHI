@@ -25,6 +25,7 @@ import {
   type FlightRoute,
 } from "../../lib/aircraft";
 import { NIGHT_STEPS, fmtSolarTime, lightAt, nightBands, solarTimeHours, sublunarPoint, sunElevation } from "../../lib/daynight";
+import type { Ride } from "../../lib/transit";
 import { DRAIN_MAX_M, drainLabel, earthRamp, gaugeBox, reliefHeight, traceCurrents, type CurrentGrid, type Gauge } from "../../lib/earthLayers";
 import { identifyAircraft, identifyOrbit, orbitRows, satcatFor } from "../../lib/skyIdentity";
 import type { EarthFeed } from "../../lib/earthFeeds";
@@ -78,6 +79,9 @@ function ageLabel(ma: number): string {
 export type MapSat = { name: string; row: GpRow };
 
 type LayerId =
+  | "roads"
+  | "buildings"
+  | "transit"
   | "relief"
   | "heights"
   | "currents"
@@ -94,6 +98,9 @@ type LayerId =
   | "snow"
   | "lights";
 const LAYERS: Array<{ id: LayerId; label: string }> = [
+  { id: "roads", label: "Roads" },
+  { id: "buildings", label: "Buildings" },
+  { id: "transit", label: "Buses & trains" },
   { id: "relief", label: "3D ground" },
   { id: "heights", label: "Topography" },
   { id: "currents", label: "Ocean currents" },
@@ -134,7 +141,8 @@ type Sel =
   | { kind: "sun" }
   | { kind: "moon" }
   | { kind: "quake"; i: number }
-  | { kind: "gauge"; id: string };
+  | { kind: "gauge"; id: string }
+  | { kind: "ride"; id: string };
 /** Each night step's fill; stacked over every step, deep night ≈ 0.62. */
 const NIGHT_STEP_OPACITY = 1 - Math.pow(0.58, 1 / NIGHT_STEPS.length);
 const NIGHT_EVERY_MS = 60_000;
@@ -310,6 +318,9 @@ export default function EarthMap({
   const quakesRef = useRef<EarthFeed | null>(null);
   const [layers, setLayers] = useState<Record<LayerId, boolean>>({
     daynight: true,
+    roads: true,
+    buildings: true,
+    transit: false,
     relief: false,
     heights: false,
     currents: false,
@@ -341,6 +352,10 @@ export default function EarthMap({
   const standRef = useRef<{ lng: number; lat: number } | null>(null);
   const standActRef = useRef<{ go: (at: { lng: number; lat: number } | null) => void; here: () => void; walk: (m: number) => void; rise: (k: number) => void } | null>(null);
   const gaugesRef = useRef<Gauge[]>([]);
+  const ridesRef = useRef<{ sources: string[]; points: Ride[] }>({ sources: [], points: [] });
+  const [ridesNote, setRidesNote] = useState("");
+  /** One tap clears every control off the map. */
+  const [bare, setBare] = useState(false);
   const [currentsAt, setCurrentsAt] = useState("");
   const unknownRef = useRef(0);
   const [status, setStatus] = useState({ aircraft: 0, note: "", wrecks: 0, ready: false });
@@ -432,7 +447,7 @@ export default function EarthMap({
       attributionControl: false,
       dragRotate: false,
       pitchWithRotate: false,
-      touchPitch: false,
+      touchPitch: true, // two fingers up or down leans the map, so buildings stand
       maxPitch: 120,
       renderWorldCopies: true,
       fadeDuration: reduceMotion ? 0 : 200,
@@ -452,7 +467,8 @@ export default function EarthMap({
     };
 
     /* ── layers ── */
-    let baseLabels: Array<{ id: string; vis: string }> = [];
+    let baseLabels: Array<{ id: string; vis: string; road: boolean }> = [];
+    let flatBuildings: string[] = [];
     const addLayers = () => {
       map.setProjection({ type: "globe" });
       const firstSymbol = map.getStyle().layers.find(l => l.type === "symbol")?.id;
@@ -460,7 +476,8 @@ export default function EarthMap({
       baseLabels = map
         .getStyle()
         .layers.filter(l => l.type === "symbol" || l.type === "line")
-        .map(l => ({ id: l.id, vis: (map.getLayoutProperty(l.id, "visibility") as string | undefined) ?? "visible" }));
+        .map(l => ({ id: l.id, vis: (map.getLayoutProperty(l.id, "visibility") as string | undefined) ?? "visible", road: "source-layer" in l && /^transportation/.test(l["source-layer"] ?? "") }));
+      flatBuildings = map.getStyle().layers.filter(l => "source-layer" in l && l["source-layer"] === "building").map(l => l.id);
       map.addSource("seafloor", {
         type: "raster",
         tiles: [`${API_BASE || location.origin}/api/seafloor/{z}/{x}/{y}`],
@@ -804,6 +821,10 @@ export default function EarthMap({
       map.addLayer({ id: "gauges", type: "circle", source: "gauges", minzoom: 6.5, layout: { visibility: "none" }, paint: { "circle-radius": ["case", ["get", "sel"], 9, 6], "circle-color": ["case", [">", ["get", "up"], 0.2], "#ffb45e", ["<", ["get", "up"], -0.2], "#4fb6d8", "#7fe7b0"], "circle-stroke-color": "#eafff4", "circle-stroke-width": 1.4 } });
       map.addLayer({ id: "gauge-names", type: "symbol", source: "gauges", minzoom: 8.5, layout: { visibility: "none", "text-field": ["get", "label"], "text-font": FONT, "text-size": 11, "text-offset": [0, 1.2], "text-anchor": "top" }, paint: { "text-color": "#d6fff0", "text-halo-color": "#02100b", "text-halo-width": 1.3 } });
 
+      map.addSource("rides", { type: "geojson", data: empty });
+      map.addLayer({ id: "rides", type: "circle", source: "rides", minzoom: 8, layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 2.4, 14, 7], "circle-color": ["match", ["get", "mode"], "train", "#ffd793", "metro", "#ff9fd0", "tram", "#c9a6ff", "ferry", "#6fd0ff", "#7fe7b0"], "circle-stroke-color": "#02100b", "circle-stroke-width": 1.2 } });
+      map.addLayer({ id: "ride-names", type: "symbol", source: "rides", minzoom: 12, layout: { visibility: "none", "text-field": ["get", "line"], "text-font": FONT, "text-size": 10.5, "text-offset": [0, 1.1], "text-anchor": "top", "text-optional": true }, paint: { "text-color": "#eafff4", "text-halo-color": "#02100b", "text-halo-width": 1.3 } });
+
       applyVisibility();
       applyAges();
       applyIce();
@@ -829,7 +850,8 @@ export default function EarthMap({
       map.setLayoutProperty("seafloor", "visibility", vis(L.seafloor && today));
       map.setPaintProperty("water", "fill-opacity", L.seafloor ? 0.55 : 0.85);
       for (const id of ["wrecks", "wreck-names"]) map.setLayoutProperty(id, "visibility", vis(L.wrecks && today));
-      for (const b of baseLabels) if (map.getLayer(b.id)) map.setLayoutProperty(b.id, "visibility", deep ? "none" : b.vis);
+      for (const b of baseLabels) if (map.getLayer(b.id)) map.setLayoutProperty(b.id, "visibility", deep || (b.road && !L.roads) ? "none" : b.vis);
+      for (const id of flatBuildings) map.setLayoutProperty(id, "visibility", vis(L.buildings && !deep));
       if (L.wrecks && !wrecksRef.current) loadWrecks();
       const now = today;
       const sea = seaRef.current;
@@ -844,7 +866,9 @@ export default function EarthMap({
         map.setLayoutProperty("seafloor", "visibility", "none");
       }
       for (const id of ["street-glow", "street-lights"]) if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", vis(L.lights && now));
-      if (map.getLayer("buildings-3d")) map.setLayoutProperty("buildings-3d", "visibility", vis(now && (L.relief || !!standRef.current)));
+      if (map.getLayer("buildings-3d")) map.setLayoutProperty("buildings-3d", "visibility", vis(now && L.buildings));
+      for (const id of ["rides", "ride-names"]) map.setLayoutProperty(id, "visibility", vis(L.transit && now));
+      if (L.transit && now) loadRides();
       for (const id of ["currents", "currents-bed"]) map.setLayoutProperty(id, "visibility", vis(L.currents && now && !drained));
       for (const id of ["gauges", "gauge-names"]) map.setLayoutProperty(id, "visibility", vis(L.water && now));
       if (L.currents && now) loadCurrents();
@@ -887,6 +911,29 @@ export default function EarthMap({
           currentsAsked = false;
           if (alive) setCurrentsAt("not answering right now; try again in a minute");
         });
+    };
+    let ridesTimer = 0;
+    let ridesAsk = 0;
+    const loadRides = () => {
+      window.clearTimeout(ridesTimer);
+      if (!alive || !layersRef.current.transit) return setRidesNote("");
+      const again = () => (ridesTimer = window.setTimeout(loadRides, 20_000));
+      if (map.getZoom() < 8) return setRidesNote("come closer to see buses and trains");
+      if (document.hidden) return void again();
+      const v = map.getBounds();
+      const box = [v.getWest(), v.getSouth(), v.getEast(), v.getNorth()].map(x => x.toFixed(2)).join(",");
+      const ask = ++ridesAsk;
+      fetch(apiUrl(`/api/earth/transit?box=${box}`), { signal: AbortSignal.timeout(12_000) })
+        .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+        .then((j: { sources: string[]; covered: number; points: Ride[] }) => {
+          if (!alive || ask !== ridesAsk) return;
+          ridesRef.current = j;
+          root.dataset.rides = String(j.points.length);
+          (map.getSource("rides") as GeoJSONSource | undefined)?.setData(fc(j.points.map(p => ({ type: "Feature", geometry: { type: "Point", coordinates: [p[0], p[1]] }, properties: { id: p[2], line: p[3], mode: p[6] } }))));
+          setRidesNote(!j.covered ? "no operator here shares live positions yet" : j.points.length ? `${fmtInt(j.points.length)} buses and trains` : j.sources.length ? "nothing running in view" : "the operator's feed isn't answering");
+        })
+        .catch(() => alive && ask === ridesAsk && setRidesNote("live positions need a connection"))
+        .finally(() => alive && ask === ridesAsk && again());
     };
     let gaugesFor = "";
     const drawGauges = () => {
@@ -1405,7 +1452,7 @@ export default function EarthMap({
         [e.point.x - r, e.point.y - r],
         [e.point.x + r, e.point.y + r],
       ];
-      const ids = ["planes", "sat-points", "wrecks", "sun", "moon", "quakes", "gauges"].filter(id => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
+      const ids = ["planes", "sat-points", "wrecks", "sun", "moon", "quakes", "gauges", "rides"].filter(id => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
       const feats = map.queryRenderedFeatures(box, { layers: ids });
       let best: { f: MapGeoJSONFeature; d: number } | null = null;
       for (const f of feats) {
@@ -1416,7 +1463,8 @@ export default function EarthMap({
       }
       if (!best) return;
       const pr = best.f.properties as Record<string, unknown>;
-      if (best.f.layer.id === "gauges") setSel({ kind: "gauge", id: String(pr.id) });
+      if (best.f.layer.id === "rides") setSel({ kind: "ride", id: String(pr.id) });
+      else if (best.f.layer.id === "gauges") setSel({ kind: "gauge", id: String(pr.id) });
       else if (best.f.layer.id === "planes") setSel({ kind: "plane", hex: String(pr.hex) });
       else if (best.f.layer.id === "sat-points") setSel({ kind: "sat", norad: Number(pr.norad) });
       else if (best.f.layer.id === "sun") setSel({ kind: "sun" });
@@ -1482,6 +1530,7 @@ export default function EarthMap({
     map.on("zoom", onZoom);
     map.on("zoomend", () => loaded && !standRef.current && applyRelief());
     map.on("moveend", () => loaded && loadGauges());
+    map.on("moveend", () => loaded && layersRef.current.transit && loadRides());
     map.on("click", onClick);
     document.addEventListener("visibilitychange", onVisibility);
     // A date picked or time frozen anywhere: redraw the day side, the satellites and the planes.
@@ -1615,6 +1664,15 @@ export default function EarthMap({
       rows.push(["NORAD id", String(m.norad)]);
       return { title: sat.name, sub: `${ORBIT_CLASS_LABEL[m.cls]} · ${sat.row[1]}`, rows };
     }
+    if (sel.kind === "ride") {
+      const r = ridesRef.current.points.find(x => x[2] === sel.id);
+      if (!r) return null;
+      const rows: CardRow[] = [];
+      if (r[5] !== null) rows.push(["Speed", `${r[5]} km/h`]);
+      if (r[4] !== null) rows.push(["Heading", `${r[4]}°`]);
+      rows.push(["Vehicle", r[2] || "—"], ["Shared by", ridesRef.current.sources.join(", ")]);
+      return { title: r[3] ? (r[6] === "train" ? r[3] : `Line ${r[3]}`) : "In service", sub: r[6] ? r[6][0]!.toUpperCase() + r[6].slice(1) : "Public transport", rows };
+    }
     if (sel.kind === "gauge") {
       const g = gaugesRef.current.find(x => x[5] === sel.id);
       if (!g) return null;
@@ -1684,17 +1742,25 @@ export default function EarthMap({
   }, []);
 
   return (
-    <div ref={rootRef} className="onyx-orr-map" data-testid="earth-map">
+    <div ref={rootRef} className={`onyx-orr-map${bare ? " bare" : ""}`} data-testid="earth-map">
       <div ref={boxRef} className="onyx-orr-map-box" />
       <header className="onyx-orr-head">
         <button type="button" className="onyx-orr-back" onClick={onClose} aria-label="Back to the globe">
           ‹
         </button>
         <p className="onyx-orr-title">
-          Orrery<span className="onyx-orr-sub"> · Earth up close</span>
+          Earth map
         </p>
         <span />
       </header>
+      <button type="button" className="onyx-map-bare" aria-label={bare ? "Show the map controls" : "Hide the map controls"} data-testid="bare" onClick={() => setBare(b => !b)}>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+          <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+          <circle cx="12" cy="12" r="2.8" />
+          {bare ? null : <path d="M4 20 20 4" />}
+        </svg>
+        <span>{bare ? "Show" : "Hide"}</span>
+      </button>
 
       {card ? (
         <section className="onyx-orr-card" aria-label={`Measurements: ${card.title}`}>
@@ -1793,7 +1859,7 @@ export default function EarthMap({
                     ? ageLabel(clock.agesMa)
                     : clock.iceKa != null
                       ? iceAgeLabel(clock.iceKa)
-                      : heldNote || status.note || (layers.aircraft ? `${fmtInt(status.aircraft)} aircraft in view${unknownRef.current ? ` · ${unknownRef.current} unidentified` : ""}` : "aircraft hidden")}
+                      : heldNote || status.note || ridesNote || (layers.aircraft ? `${fmtInt(status.aircraft)} aircraft in view${unknownRef.current ? ` · ${unknownRef.current} unidentified` : ""}` : "aircraft hidden")}
           </span>
         </div>
         {standing ? (

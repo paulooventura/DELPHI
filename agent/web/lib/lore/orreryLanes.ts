@@ -14,6 +14,7 @@ import {
 } from "../galacticFrequency";
 import { precessionAccumulatedDeg } from "../phase/plugins/astronomical";
 import { jdFromDate, zoneForCoords } from "../phase/timeResolution";
+import { MORE_LANES_AFTER, MORE_LANE_PERIOD_S, computeMoreLanes, isMoreLane, weaveLanes, type MoreLaneId } from "./moreLanes";
 import { QUALIA } from "./qualia";
 import { resolveMoment, risingEclipticLon } from "./resolveMoment";
 import {
@@ -97,7 +98,8 @@ export type OrreryLaneId =
   | "helek"
   | "sec"
   | "rega"
-  | "ms";
+  | "ms"
+  | MoreLaneId;
 
 /**
  * Escapement haptic class — all lanes scroll by true phase; discrete-tick
@@ -132,14 +134,16 @@ export function visibleOrreryLaneIds(): OrreryLaneId[] {
 export const ORRERY_LANE_GROUPS = {
   scientific: [
     "century", "year", "season", "month", "date", "day", "min", "sec", "ms",
+    "saturn", "jupiter", "metonic", "sunspots", "venus", "eclipse", "mercury", "sidereal", "moon-day",
   ] as const satisfies readonly OrreryLaneId[],
   cultural: [
     "tzolkin", "wuku", "planetary-day", "pancawara", "nakshatra", "decan", "manzil",
     "moon", "shi", "planetary-hour", "muhurta", "ghati", "ke", "pala", "helek", "rega",
-    "beat",
+    "beat", "stem-year", "katun", "olympiad", "solar-term", "haab", "persian", "ethiopic", "saka", "hebrew", "hijri",
+    "chinese-month", "tithi", "stem-day", "night-lord",
   ] as const satisfies readonly OrreryLaneId[],
   mystical: [
-    "precession", "age", "numerology", "prana",
+    "precession", "age", "numerology", "prana", "sabbat",
     "dreamspell-kin", "dreamspell-wavespell", "dreamspell-tone",
   ] as const satisfies readonly OrreryLaneId[],
 } as const;
@@ -1266,10 +1270,11 @@ export function computeOrreryState(
     ...LANE_LORE[lane.id],
   }));
 
-  return { lanes: lanesWithLore, slowSky };
+  const more = computeMoreLanes({ date, lat, lon, zone: "UTC", y: calYear, m: calMonth, d: calDay, dayFrac });
+  return { lanes: weaveLanes(lanesWithLore, more), slowSky };
 }
 
-export const ALL_ORRERY_LANE_IDS: readonly OrreryLaneId[] = [
+const FIRST_LANE_IDS: readonly OrreryLaneId[] = [
   "precession", "age", "century", "year", "season", "tzolkin",
   "dreamspell-kin", "dreamspell-wavespell", "dreamspell-tone",
   "month", "date", "moon",
@@ -1277,11 +1282,16 @@ export const ALL_ORRERY_LANE_IDS: readonly OrreryLaneId[] = [
   "shi", "planetary-hour", "muhurta", "ghati", "ke", "min", "beat", "pala",
   "prana", "helek", "sec", "rega", "ms",
 ];
+export const ALL_ORRERY_LANE_IDS: readonly OrreryLaneId[] = FIRST_LANE_IDS.flatMap(id => [id, ...(MORE_LANES_AFTER[id] ?? [])]);
 
 /** Left = future (+1 unit), right = past (−1 unit). Calendar lanes use civil adders. */
 export function stepOrreryDate(date: Date, id: OrreryLaneId, dir: number): Date {
   const d = new Date(date.getTime());
   const step = dir < 0 ? -1 : 1;
+  if (isMoreLane(id)) {
+    d.setTime(d.getTime() + step * MORE_LANE_PERIOD_S[id] * 1000);
+    return d;
+  }
   switch (id) {
     case "precession":
       d.setUTCFullYear(d.getUTCFullYear() + step * 72);

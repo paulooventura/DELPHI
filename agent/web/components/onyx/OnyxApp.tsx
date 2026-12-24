@@ -1,5 +1,6 @@
 "use client";
 
+import { leaveTo } from "../../lib/audioBus";
 import { useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode, type RefObject } from "react";
 import type { CosmicClockState } from "../../lib/cosmic";
 import type { CycleSnapshot } from "../../lib/cycleSystems";
@@ -373,7 +374,7 @@ export function OnyxApp({
       /* opened directly */
     }
     if ((s && s.depth > 0) || cameFromAdyton) window.history.back();
-    else window.location.replace("/studies?room=adyton");
+    else leaveTo("/studies?room=adyton", true);
   };
   /** The opening ran in this load, so the gate holds on the cake's last frame. */
   /** First-run welcome over the live home; once per device (localStorage pm-welcomed). */
@@ -439,14 +440,14 @@ export function OnyxApp({
 
   const openStudies = () => {
     if (locked("studies")) return;
-    window.location.href = "/studies";
+    leaveTo("/studies");
   };
   const openTonal = () => {
     if (agonIntro) {
       setAgonSplashPending(true);
       return;
     }
-    window.location.href = "/tonal";
+    leaveTo("/tonal");
   };
   const openYou = () => setMode("you");
 
@@ -728,7 +729,7 @@ export function OnyxApp({
           }
           setAgonIntro(false);
           setAgonSplashPending(false);
-          window.location.href = "/tonal";
+          leaveTo("/tonal");
         }}
       />
     );

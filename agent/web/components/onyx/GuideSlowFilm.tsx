@@ -1,5 +1,6 @@
 "use client";
 
+import { BLANK_POSTER } from "../../lib/blankPoster";
 import { useEffect, useRef, useState } from "react";
 import { DELPHI_BUILD } from "../../lib/buildStamp";
 import type { OpeningClipId } from "../../lib/openingSequence";
@@ -73,6 +74,7 @@ export function GuideSlowFilm({
 
   return (
     <video
+      poster={BLANK_POSTER}
       ref={ref}
       className={`onyx-guide-slow${ready && !leaving ? " on" : ""}`}
       src={`/pneuma-boot-${clip}-slow.mp4?v=${DELPHI_BUILD}`}

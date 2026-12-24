@@ -43,7 +43,7 @@ export type MoonJson = {
 };
 export type CraftJson = { id: string; name: string; kind: "spacecraft"; launch: number; rows: number[] };
 export type CloudJson = { source: string; epochJd: number; stride: number; rows: number[] };
-export type StarsJson = { source: string; rows: Array<number | string> };
+export type StarsJson = { source: string; rows: Array<number | string>; bv100?: Array<number | null> };
 
 export const ORRERY_LAYER_FILES = ["bodies", "moons", "spacecraft", "stars", "asteroids", "centaurs", "kuiper", "galaxies"] as const;
 export type OrreryLayerFile = (typeof ORRERY_LAYER_FILES)[number];
@@ -368,7 +368,9 @@ export function buildCatalogBodies(
 
 /* ── Stars ───────────────────────────────────────────────────────── */
 
-export type CatalogStar = { raDeg: number; decDeg: number; vmag: number; distLy: number; con: string; name: string };
+export type CatalogStar = { raDeg: number; decDeg: number; vmag: number; distLy: number; con: string; name: string   /** Colour index B−V; null when unknown. */
+  bv: number | null;
+};
 
 /** IAU constellation abbreviations → names. */
 export const CONSTELLATION_NAMES: Record<string, string> = Object.fromEntries(
@@ -401,6 +403,7 @@ export function parseStars(json: StarsJson): CatalogStar[] {
       distLy: r[k + 3] as number,
       con: r[k + 4] as string,
       name: r[k + 5] as string,
+      bv: json.bv100?.[k / 6] != null ? json.bv100[k / 6]! / 100 : null,
     });
   }
   return out;

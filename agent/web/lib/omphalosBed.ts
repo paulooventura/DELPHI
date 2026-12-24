@@ -6,6 +6,7 @@
  * OnyxHomeFilm), never the other way round, so navigation never restarts it.
  */
 
+import { glide } from "./cleanAudio";
 import { DELPHI_BUILD } from "./buildStamp";
 import { AUDIO_BUS, audioBusInput, ensureAudioBus } from "./audioBus";
 import { mixGainOf, subscribeMix } from "./heliodromeMix";
@@ -32,11 +33,8 @@ let bed: Bed | null = null;
 let starting: Promise<void> | null = null;
 
 function ramp(param: AudioParam, to: number, sec: number, ctx: BaseAudioContext) {
-  const t = ctx.currentTime;
   try {
-    param.cancelScheduledValues(t);
-    param.setValueAtTime(Math.max(AUDIO_BUS.SILENCE, param.value), t);
-    param.exponentialRampToValueAtTime(Math.max(AUDIO_BUS.SILENCE, to), t + sec);
+    glide(param, Math.max(AUDIO_BUS.SILENCE, to), sec, ctx.currentTime);
   } catch {
     param.value = to;
   }
@@ -98,7 +96,7 @@ export function stopOmphalosBed(fade = true): void {
   if (!b) return;
   bed = null;
   b.unsubDuck();
-  const sec = fade ? FADE_OUT_S : 0.02;
+  const sec = fade ? FADE_OUT_S : 0.06;
   ramp(b.master.gain, AUDIO_BUS.SILENCE, sec, b.ctx);
   window.setTimeout(() => {
     try {

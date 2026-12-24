@@ -42,7 +42,7 @@
   function build() {
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return false;
-    ctx = new AC();
+    ctx = new AC({ latencyHint: /Android/i.test(navigator.userAgent) ? "playback" : "balanced" });
     var limiter = ctx.createDynamicsCompressor();
     limiter.threshold.value = -6;
     limiter.knee.value = 6;

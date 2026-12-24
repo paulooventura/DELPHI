@@ -1,3 +1,4 @@
+import { seamlessNoise } from "./cleanAudio";
 import { audioBusInput, AUDIO_BUS } from "./audioBus";
 import { getClockAudio, isClockAudioSilenced } from "./clockSfx";
 
@@ -29,12 +30,8 @@ export function createOrreryWhoosh(): OrreryWhoosh {
     ctx = getClockAudio();
     if (!ctx || ctx.state !== "running") return false;
     const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * NOISE_SEC), ctx.sampleRate);
-    const d = buf.getChannelData(0);
     let b = 0;
-    for (let i = 0; i < d.length; i++) {
-      b = 0.97 * b + 0.03 * (Math.random() * 2 - 1);
-      d[i] = b * 6;
-    }
+    buf.copyToChannel(seamlessNoise(buf.length, () => (b = 0.97 * b + 0.03 * (Math.random() * 2 - 1)) * 6) as Float32Array<ArrayBuffer>, 0);
     src = ctx.createBufferSource();
     src.buffer = buf;
     src.loop = true;

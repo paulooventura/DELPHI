@@ -1,7 +1,7 @@
-import { ATLAS_PRESETS } from "./presets";
 import { writeLocal } from "../localChange";
 
 const STORAGE_KEY = "delphi.worldCycles.v1";
+const ALL_SEEN = "pm.worldCycles.all";
 
 export type WorldCyclePreferences = {
   enabledIds: string[];
@@ -10,10 +10,9 @@ export type WorldCyclePreferences = {
 };
 
 export function defaultPreferences(defaultEnabledIds: string[]): WorldCyclePreferences {
-  const planet = ATLAS_PRESETS.find((p) => p.id === "planet");
   return {
-    enabledIds: planet ? [...planet.systemIds] : [...defaultEnabledIds],
-    presetId: "planet",
+    enabledIds: [...defaultEnabledIds],
+    presetId: "all",
     ayanamsa: "lahiri",
   };
 }
@@ -25,6 +24,11 @@ export function loadPreferences(defaultEnabledIds: string[]): WorldCyclePreferen
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return fallback;
     const parsed = JSON.parse(raw) as Partial<WorldCyclePreferences>;
+    // "planet" was the old starting set, not a choice; "all" always means all, also when calendars are added.
+    if (parsed.presetId === "all" || (parsed.presetId === "planet" && !window.localStorage.getItem(ALL_SEEN))) {
+      window.localStorage.setItem(ALL_SEEN, "1");
+      return { ...fallback, ayanamsa: parsed.ayanamsa === "fagan_bradley" ? "fagan_bradley" : "lahiri" };
+    }
     return {
       enabledIds: Array.isArray(parsed.enabledIds) ? parsed.enabledIds.map(String) : fallback.enabledIds,
       presetId: typeof parsed.presetId === "string" || parsed.presetId === null ? parsed.presetId : fallback.presetId,

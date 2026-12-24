@@ -1,3 +1,4 @@
+import { ATTACK, STRIKE_AHEAD, audioContextOptions, glide, seamlessNoise } from "./cleanAudio";
 import {
   ensureAudioBus,
   audioBusInput,
@@ -56,7 +57,7 @@ export function getClockAudio(): AudioContext | null {
       window.AudioContext ||
       (window as unknown as { webkitAudioContext?: AudioContextCtor }).webkitAudioContext;
     if (!Ctor) return null;
-    sharedCtx = new Ctor();
+    sharedCtx = new Ctor(audioContextOptions());
   }
   return sharedCtx;
 }
@@ -125,14 +126,15 @@ function noiseBuffer(ctx: AudioContext, seconds: number): AudioBuffer {
   if (sharedNoise && sharedNoise.sampleRate === ctx.sampleRate) return sharedNoise;
   const len = Math.max(1, Math.floor(ctx.sampleRate * seconds));
   const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-  const data = buf.getChannelData(0);
   let last = 0;
-  for (let i = 0; i < len; i++) {
-    // Soft pink-ish noise (better for wood / earth beds)
-    const white = Math.random() * 2 - 1;
-    last = (last + 0.02 * white) / 1.02;
-    data[i] = last * 3.5;
-  }
+  // Soft pink-ish noise (better for wood / earth beds), its end joined to its start
+  buf.copyToChannel(
+    seamlessNoise(len, () => {
+      last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+      return last * 3.5;
+    }) as Float32Array<ArrayBuffer>,
+    0,
+  );
   sharedNoise = buf;
   return buf;
 }
@@ -182,7 +184,7 @@ function keyedTick(
 ) {
   if (audioSilenced || audioParked || (clockTimeFrozen && !force)) return;
   if (ctx.state !== "running") void ctx.resume();
-  const t = ctx.currentTime;
+  const t = ctx.currentTime + STRIKE_AHEAD;
   const out = tickBus(ctx);
   const body0 = (high ? 205 : 160) * scale;
   const body1 = (high ? 98 : 78) * scale;
@@ -196,7 +198,8 @@ function keyedTick(
   knockBp.frequency.setValueAtTime(knockHz, t);
   knockBp.Q.setValueAtTime(1.8, t);
   const knockGain = ctx.createGain();
-  knockGain.gain.setValueAtTime((high ? 0.034 : 0.028) * gain, t);
+  knockGain.gain.setValueAtTime(0.0001, t);
+  knockGain.gain.linearRampToValueAtTime((high ? 0.034 : 0.028) * gain, t + ATTACK);
   knockGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.05 * dur);
   knock.connect(knockBp);
   knockBp.connect(knockGain);
@@ -212,7 +215,8 @@ function keyedTick(
   body.frequency.exponentialRampToValueAtTime(Math.max(20, body1), t + 0.16 * dur);
   bodyLp.type = "lowpass";
   bodyLp.frequency.setValueAtTime(Math.min(2400, 900 * scale), t);
-  bodyGain.gain.setValueAtTime((high ? 0.028 : 0.022) * gain, t);
+  bodyGain.gain.setValueAtTime(0.0001, t);
+  bodyGain.gain.linearRampToValueAtTime((high ? 0.028 : 0.022) * gain, t + ATTACK);
   bodyGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.18 * dur);
   body.connect(bodyLp);
   bodyLp.connect(bodyGain);
@@ -224,7 +228,8 @@ function keyedTick(
   const tipGain = ctx.createGain();
   tip.type = "sine";
   tip.frequency.setValueAtTime(tipHz, t);
-  tipGain.gain.setValueAtTime(0.022 * gain, t);
+  tipGain.gain.setValueAtTime(0.0001, t);
+  tipGain.gain.linearRampToValueAtTime(0.022 * gain, t + ATTACK);
   tipGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.03 * dur);
   tip.connect(tipGain);
   tipGain.connect(out);
@@ -236,14 +241,14 @@ function keyedTick(
 export function playSecondTick(ctx: AudioContext, second: number) {
   if (audioSilenced || audioParked || clockTimeFrozen) return;
   if (ctx.state !== "running") void ctx.resume();
-  woodKnock(ctx, tickBus(ctx), noiseBuffer(ctx, 1.5), second % 2 === 0, ctx.currentTime);
+  woodKnock(ctx, tickBus(ctx), noiseBuffer(ctx, 1.5), second % 2 === 0, ctx.currentTime + STRIKE_AHEAD);
 }
 
 /** Home gem charge crossing into a door — a short, quiet knock on the same series. */
 export function playChargeTick(ctx: AudioContext) {
   if (audioSilenced || audioParked) return;
   if (ctx.state !== "running") void ctx.resume();
-  woodKnock(ctx, masterBus(ctx), noiseBuffer(ctx, 1.5), true, ctx.currentTime, { gain: 0.55, decay: 0.6 });
+  woodKnock(ctx, masterBus(ctx), noiseBuffer(ctx, 1.5), true, ctx.currentTime + STRIKE_AHEAD, { gain: 0.55, decay: 0.6 });
 }
 
 /** Tick while scrubbing a frozen orrery — allowed even when running-clock ticks are muted. */
@@ -257,14 +262,14 @@ export function playScrubTick(ctx: AudioContext) {
 export function playMinuteBell(ctx: AudioContext) {
   if (audioSilenced || audioParked || clockTimeFrozen) return;
   if (ctx.state !== "running") void ctx.resume();
-  minuteBell(ctx, bellBus(ctx), noiseBuffer(ctx, 1.5), ctx.currentTime);
+  minuteBell(ctx, bellBus(ctx), noiseBuffer(ctx, 1.5), ctx.currentTime + STRIKE_AHEAD);
 }
 
 /** Hour bell — deep strikes on the chord root, one per hour (12-hour face). */
 export function playHourBell(ctx: AudioContext, hour24: number) {
   if (audioSilenced || audioParked || clockTimeFrozen) return;
   if (ctx.state !== "running") void ctx.resume();
-  hourBell(ctx, bellBus(ctx), noiseBuffer(ctx, 1.5), hour24, ctx.currentTime);
+  hourBell(ctx, bellBus(ctx), noiseBuffer(ctx, 1.5), hour24, ctx.currentTime + STRIKE_AHEAD);
 }
 
 const PLANET_HZ: Record<string, number> = {
@@ -282,7 +287,7 @@ const SHI_HZ = [98, 110, 123, 131, 147, 165, 175, 196, 220, 247, 262, 294];
 function woodMark(ctx: AudioContext, hz: number, peak: number, dur: number) {
   if (audioSilenced) return;
   if (ctx.state !== "running") void ctx.resume();
-  const t = ctx.currentTime;
+  const t = ctx.currentTime + STRIKE_AHEAD;
   const out = masterBus(ctx);
   const knock = ctx.createBufferSource();
   knock.buffer = noiseBuffer(ctx, 1.5);
@@ -291,7 +296,8 @@ function woodMark(ctx: AudioContext, hz: number, peak: number, dur: number) {
   bp.frequency.setValueAtTime(hz * 2.4, t);
   bp.Q.setValueAtTime(1.6, t);
   const g = ctx.createGain();
-  g.gain.setValueAtTime(peak, t);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(peak, t + ATTACK);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   knock.connect(bp);
   bp.connect(g);
@@ -303,7 +309,8 @@ function woodMark(ctx: AudioContext, hz: number, peak: number, dur: number) {
   body.type = "triangle";
   body.frequency.setValueAtTime(hz, t);
   body.frequency.exponentialRampToValueAtTime(hz * 0.72, t + dur);
-  bodyG.gain.setValueAtTime(peak * 0.7, t);
+  bodyG.gain.setValueAtTime(0.0001, t);
+  bodyG.gain.linearRampToValueAtTime(peak * 0.7, t + ATTACK);
   bodyG.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   body.connect(bodyG);
   bodyG.connect(out);
@@ -325,7 +332,7 @@ function harmonicPulse(
 ) {
   if (audioSilenced || audioParked) return;
   if (ctx.state !== "running") void ctx.resume();
-  const t = ctx.currentTime;
+  const t = ctx.currentTime + STRIKE_AHEAD;
   const out = masterBus(ctx);
   const osc = ctx.createOscillator();
   const overtone = ctx.createOscillator();
@@ -427,7 +434,7 @@ export function playBeatMark(ctx: AudioContext) {
 export function playDayGate(ctx: AudioContext, gate: "sunrise" | "sunset") {
   if (audioSilenced) return;
   if (ctx.state !== "running") void ctx.resume();
-  const t0 = ctx.currentTime;
+  const t0 = ctx.currentTime + STRIKE_AHEAD;
   const rise = gate === "sunrise";
   const out = bellBus(ctx);
   const noise = noiseBuffer(ctx, 1.5);
@@ -610,9 +617,7 @@ export function stopSchumannAtmosphere(opts?: { fadeSec?: number }): void {
   const t = ctx.currentTime;
   const fadeSec = Math.max(0.05, opts?.fadeSec ?? 0.16);
   try {
-    master.gain.cancelScheduledValues(t);
-    master.gain.setValueAtTime(Math.max(0.0001, master.gain.value), t);
-    master.gain.exponentialRampToValueAtTime(0.0001, t + fadeSec);
+    glide(master.gain, 0.0001, fadeSec, t);
   } catch {
     try {
       master.gain.value = 0.0001;
@@ -666,9 +671,7 @@ export function parkClockAudio(opts?: { fadeMs?: number }): void {
   const t = ctx?.currentTime ?? 0;
   if (sharedMaster && ctx) {
     try {
-      sharedMaster.gain.cancelScheduledValues(t);
-      sharedMaster.gain.setValueAtTime(Math.max(0.0001, sharedMaster.gain.value), t);
-      sharedMaster.gain.exponentialRampToValueAtTime(0.0001, t + fadeSec);
+      glide(sharedMaster.gain, 0.0001, fadeSec, t);
     } catch {
       try {
         sharedMaster.gain.value = 0.0001;
@@ -679,9 +682,7 @@ export function parkClockAudio(opts?: { fadeMs?: number }): void {
   }
   if (sharedBedOut && ctx) {
     try {
-      sharedBedOut.gain.cancelScheduledValues(t);
-      sharedBedOut.gain.setValueAtTime(Math.max(0.0001, sharedBedOut.gain.value), t);
-      sharedBedOut.gain.exponentialRampToValueAtTime(0.0001, t + fadeSec);
+      glide(sharedBedOut.gain, 0.0001, fadeSec, t);
     } catch {
       try {
         sharedBedOut.gain.value = 0.0001;
@@ -693,9 +694,7 @@ export function parkClockAudio(opts?: { fadeMs?: number }): void {
   if (schumannBed) {
     try {
       const m = schumannBed.master;
-      m.gain.cancelScheduledValues(t);
-      m.gain.setValueAtTime(Math.max(0.0001, m.gain.value), t);
-      m.gain.exponentialRampToValueAtTime(0.0001, t + fadeSec);
+      glide(m.gain, 0.0001, fadeSec, t);
     } catch {
       /* ignore */
     }
@@ -727,9 +726,7 @@ export function unparkClockAudio(): void {
   const t = ctx?.currentTime ?? 0;
   if (sharedMaster) {
     try {
-      sharedMaster.gain.cancelScheduledValues(t);
-      sharedMaster.gain.setValueAtTime(Math.max(0.0001, sharedMaster.gain.value), t);
-      sharedMaster.gain.exponentialRampToValueAtTime(MASTER_CEILING, t + 0.28);
+      glide(sharedMaster.gain, MASTER_CEILING, 0.28, t);
     } catch {
       try {
         sharedMaster.gain.value = MASTER_CEILING;
@@ -740,9 +737,7 @@ export function unparkClockAudio(): void {
   }
   if (sharedBedOut) {
     try {
-      sharedBedOut.gain.cancelScheduledValues(t);
-      sharedBedOut.gain.setValueAtTime(Math.max(0.0001, sharedBedOut.gain.value), t);
-      sharedBedOut.gain.exponentialRampToValueAtTime(BED_CEILING, t + 0.28);
+      glide(sharedBedOut.gain, BED_CEILING, 0.28, t);
     } catch {
       try {
         sharedBedOut.gain.value = BED_CEILING;
@@ -754,9 +749,7 @@ export function unparkClockAudio(): void {
   if (schumannBed) {
     try {
       const m = schumannBed.master;
-      m.gain.cancelScheduledValues(t);
-      m.gain.setValueAtTime(Math.max(0.0001, m.gain.value), t);
-      m.gain.exponentialRampToValueAtTime(0.055, t + 0.35);
+      glide(m.gain, 0.055, 0.35, t);
     } catch {
       /* ignore */
     }
@@ -791,9 +784,7 @@ export function muteClockAudio(opts?: { fadeMs?: number }): void {
   const t = ctx?.currentTime ?? 0;
   if (sharedMaster && ctx) {
     try {
-      sharedMaster.gain.cancelScheduledValues(t);
-      sharedMaster.gain.setValueAtTime(Math.max(0.0001, sharedMaster.gain.value), t);
-      sharedMaster.gain.exponentialRampToValueAtTime(0.0001, t + fadeSec);
+      glide(sharedMaster.gain, 0.0001, fadeSec, t);
     } catch {
       try {
         sharedMaster.gain.value = 0.0001;
@@ -804,9 +795,7 @@ export function muteClockAudio(opts?: { fadeMs?: number }): void {
   }
   if (sharedBedOut && ctx) {
     try {
-      sharedBedOut.gain.cancelScheduledValues(t);
-      sharedBedOut.gain.setValueAtTime(Math.max(0.0001, sharedBedOut.gain.value), t);
-      sharedBedOut.gain.exponentialRampToValueAtTime(0.0001, t + fadeSec);
+      glide(sharedBedOut.gain, 0.0001, fadeSec, t);
     } catch {
       try {
         sharedBedOut.gain.value = 0.0001;
@@ -851,48 +840,9 @@ export function unmuteClockAudio(): void {
     ensureAudioBus(ctx);
     restoreAfterLeave(wasSilenced ? 320 : 80);
   }
-  if (sharedBedOut) {
-    try {
-      const t = sharedBedOut.context.currentTime;
-      sharedBedOut.gain.cancelScheduledValues(t);
-      sharedBedOut.gain.setValueAtTime(
-        wasSilenced ? 0.0001 : Math.max(0.0001, sharedBedOut.gain.value),
-        t,
-      );
-      sharedBedOut.gain.exponentialRampToValueAtTime(BED_CEILING, t + (wasSilenced ? 0.3 : 0.05));
-    } catch {
-      try {
-        sharedBedOut.gain.value = BED_CEILING;
-      } catch {
-        /* ignore */
-      }
-    }
-  }
-  if (sharedMaster) {
-    // Already open — do not re-slam gain to ~0.
-    if (!wasSilenced && sharedMaster.gain.value > MASTER_CEILING * 0.45) {
-      try {
-        const t = sharedMaster.context.currentTime;
-        sharedMaster.gain.cancelScheduledValues(t);
-        sharedMaster.gain.setValueAtTime(MASTER_CEILING, t);
-      } catch {
-        /* ignore */
-      }
-    } else {
-      try {
-        const t = sharedMaster.context.currentTime;
-        sharedMaster.gain.cancelScheduledValues(t);
-        sharedMaster.gain.setValueAtTime(0.0001, t);
-        sharedMaster.gain.exponentialRampToValueAtTime(MASTER_CEILING, t + 0.25);
-      } catch {
-        try {
-          sharedMaster.gain.value = MASTER_CEILING;
-        } catch {
-          /* ignore */
-        }
-      }
-    }
-  }
+  // Rise from wherever the level is now: starting again from silence mid-fade was heard as a click.
+  if (sharedBedOut) glide(sharedBedOut.gain, BED_CEILING, wasSilenced ? 0.3 : 0.08, sharedBedOut.context.currentTime);
+  if (sharedMaster) glide(sharedMaster.gain, MASTER_CEILING, wasSilenced ? 0.25 : 0.08, sharedMaster.context.currentTime);
   for (const fn of unmuteHooks) {
     try {
       fn();
@@ -915,15 +865,15 @@ let crystalVoice: { gain: GainNode; stopAt: number } | null = null;
 export function playCrystalTap(ctx: AudioContext, degree: number) {
   if (audioSilenced || audioParked) return;
   if (ctx.state !== "running") void ctx.resume();
-  const t = ctx.currentTime;
+  const now = ctx.currentTime;
+  const t = now + STRIKE_AHEAD;
   if (crystalVoice && crystalVoice.stopAt > t) {
-    crystalVoice.gain.gain.cancelScheduledValues(t);
-    crystalVoice.gain.gain.setTargetAtTime(0.0001, t, 0.02);
+    glide(crystalVoice.gain.gain, 0.0001, 0.04, now);
   }
   const f0 = pitchHz(14 + (((degree % 7) + 7) % 7));
   const out = ctx.createGain();
   out.gain.setValueAtTime(0.0001, t);
-  out.gain.exponentialRampToValueAtTime(0.05, t + 0.006);
+  out.gain.exponentialRampToValueAtTime(0.05, t + 0.008);
   out.gain.exponentialRampToValueAtTime(0.0001, t + 1.3);
   out.connect(masterBus(ctx));
   // Bowl-like partials: the fundamental, its octave and a soft twelfth (all chord tones), slight beating.

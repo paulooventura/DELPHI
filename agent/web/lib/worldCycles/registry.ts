@@ -40,6 +40,7 @@ export function listPlugins(): CyclePlugin[] {
   return [...WORLD_CYCLE_PLUGINS];
 }
 
+/** Every calendar is on until someone turns one off (Paulo, Dec 24 2026). */
 export function defaultEnabledIds(): string[] {
-  return WORLD_CYCLE_PLUGINS.filter((p) => p.defaultEnabled).map((p) => p.id);
+  return WORLD_CYCLE_PLUGINS.map((p) => p.id);
 }

@@ -6,6 +6,7 @@
  *        └─► channelGain ─► masterGain ─► limiter ─► destination
  */
 
+import { glide } from "./cleanAudio";
 import {
   AUDIO_BUS,
   type AudioBusChannel,
@@ -37,16 +38,11 @@ function dbToMul(db: number): number {
 }
 
 function rampGain(g: AudioParam, to: number, ms: number, ctx: AudioContext): void {
-  const t = ctx.currentTime;
-  const target = Math.max(AUDIO_BUS.SILENCE, to);
-  const sec = Math.max(0.02, ms / 1000);
   try {
-    g.cancelScheduledValues(t);
-    g.setValueAtTime(Math.max(AUDIO_BUS.SILENCE, g.value), t);
-    g.exponentialRampToValueAtTime(target, t + sec);
+    glide(g, Math.max(AUDIO_BUS.SILENCE, to), Math.max(0.02, ms / 1000), ctx.currentTime);
   } catch {
     try {
-      g.value = target;
+      g.value = Math.max(AUDIO_BUS.SILENCE, to);
     } catch {
       /* ignore */
     }
@@ -69,8 +65,23 @@ function buildBus(ctx: AudioContext): BusRuntime {
   limiter.attack.value = AUDIO_BUS.LIMITER_ATTACK;
   limiter.release.value = AUDIO_BUS.LIMITER_RELEASE;
 
-  master.connect(limiter);
-  limiter.connect(ctx.destination);
+  // The Schumann partials below 28 Hz are never heard from a phone, but they push its small speaker until it rattles.
+  // The 7.83 Hz pulse itself stays: it is carried by the rise and fall of the tones above.
+  const rumble = ctx.createBiquadFilter();
+  rumble.type = "highpass";
+  rumble.frequency.value = 28;
+  rumble.Q.value = 0.7;
+  // Last, a gentle ceiling, so bells, chord and voice together never run past full scale.
+  const ceiling = ctx.createDynamicsCompressor();
+  ceiling.threshold.value = -3;
+  ceiling.knee.value = 3;
+  ceiling.ratio.value = 20;
+  ceiling.attack.value = 0.002;
+  ceiling.release.value = 0.12;
+  master.connect(rumble);
+  rumble.connect(limiter);
+  limiter.connect(ceiling);
+  ceiling.connect(ctx.destination);
 
   const ids: AudioBusChannel[] = ["ticks", "chord", "splash", "bed", "media"];
   const channels = {} as Record<AudioBusChannel, ChannelState>;
@@ -191,6 +202,14 @@ export function fadeAllForLeave(ms: number = AUDIO_BUS.LEAVE_MS): void {
   const channels: AudioBusChannel[] = ["ticks", "chord", "splash", "bed", "media"];
   for (const id of channels) fadeOut(id, ms);
   fadeMaster(0, ms);
+}
+
+/** Go to another page with the sound let down first: a page that closes mid-tone clicks. */
+export function leaveTo(url: string, replace = false): void {
+  const go = () => (replace ? window.location.replace(url) : window.location.assign(url));
+  if (!bus || bus.ctx.state !== "running") return go();
+  fadeAllForLeave(130);
+  window.setTimeout(go, 160);
 }
 
 /** Restore outer master + tick/bed channels after park (chord re-arms separately). */

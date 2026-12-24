@@ -13,7 +13,7 @@ const LIVE = "https://delphi.pauloventura.org/";
 
 export function destinationsFor(text: string): { id: ShareDest; label: string; href?: string }[] {
   const body = encodeURIComponent(text);
-  const subj = encodeURIComponent("DELPHI");
+  const subj = encodeURIComponent("Pneuma Mundi");
   const page = encodeURIComponent(LIVE);
   const tweet = encodeURIComponent(`${text}\n${LIVE}`);
   const rows: { id: ShareDest; label: string; href?: string }[] = [

@@ -251,7 +251,8 @@ export function stopGuideVoice(): void {
     activeClip = null;
     try {
       source.onended = null;
-      source.stop();
+      // the media channel fades below; the voice stops once it is silent
+      source.stop(source.context.currentTime + 0.26);
     } catch {
       /* already ended */
     }

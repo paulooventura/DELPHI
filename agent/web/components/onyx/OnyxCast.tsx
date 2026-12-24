@@ -1,5 +1,6 @@
 "use client";
 
+import { BLANK_POSTER } from "../../lib/blankPoster";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   castIChingMode,
@@ -239,7 +240,7 @@ export function OnyxCast({
                 ref={videoRef}
                 key={ritual.src}
                 src={ritual.src}
-                poster={ritual.poster}
+                poster={ritual.poster ?? BLANK_POSTER}
                 muted
                 playsInline
                 preload="auto"

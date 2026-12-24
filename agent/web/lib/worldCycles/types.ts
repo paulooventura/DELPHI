@@ -93,7 +93,8 @@ export type AtlasPresetId =
   | "abrahamic"
   | "asia"
   | "time_compendium"
-  | "planet";
+  | "planet"
+  | "all";
 
 export type AtlasPreset = {
   id: AtlasPresetId;

@@ -47,7 +47,7 @@ export function AtlasPanel({
   const applyPreset = (id: AtlasPresetId) => {
     const preset = ATLAS_PRESETS.find((p) => p.id === id);
     if (!preset) return;
-    onChange({ ...prefs, presetId: id, enabledIds: [...preset.systemIds] });
+    onChange({ ...prefs, presetId: id, enabledIds: id === "all" ? plugins.map((p) => p.id) : [...preset.systemIds] });
   };
 
   const toggleSystem = (id: string) => {

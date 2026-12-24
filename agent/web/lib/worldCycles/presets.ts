@@ -1,10 +1,11 @@
 import type { AtlasPreset } from "./types";
 
 export const ATLAS_PRESETS: AtlasPreset[] = [
+  { id: "all", label: "All calendars", blurb: "Every calendar and way of counting time we carry, all on.", systemIds: [] },
   {
     id: "delphi_classic",
-    label: "DELPHI Classic",
-    blurb: "Gregorian, tropical, lunar, Chinese year, Tzolk’in (GMT + DELPHI anchor), and 13:20.",
+    label: "Pneuma Classic",
+    blurb: "Gregorian, tropical, lunar, Chinese year, Tzolk’in (GMT and our own anchor), and 13:20.",
     systemIds: [
       "gregorian",
       "tropical_zodiac",
@@ -43,7 +44,7 @@ export const ATLAS_PRESETS: AtlasPreset[] = [
   {
     id: "planet",
     label: "Planet",
-    blurb: "Tier A living calendars across the globe — Atlas showcase.",
+    blurb: "Living calendars from across the globe.",
     systemIds: [
       "gregorian",
       "hijri",

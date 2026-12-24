@@ -241,7 +241,42 @@ const substanceScore: Score = (q, it) => {
   return best;
 };
 
+/** Everyday word → scale numbers, nearest first (public/mouseion-words.json, about 26,000 words). */
+let near = new Map<string, number[]>();
+export function readWordMap(j: { words: string }): void {
+  near = new Map(j.words.split(";").map(e => {
+    const at = e.indexOf(" ");
+    return [e.slice(0, at), e.slice(at + 1).split(",").map(Number)] as const;
+  }));
+}
+/** The scales a word leads to: itself, its plain form, or the closest spelling. */
+function wordScales(w: string): number[] {
+  const hit = near.get(w) ?? near.get(stem(w));
+  if (hit || !near.size || w.length < 4) return hit ?? [];
+  let best: number[] = [];
+  let far = typosAllowed(w) + 1;
+  for (const [k, v] of near) {
+    if (k[0] !== w[0]) continue;
+    const d = editDistance(w, k, far - 1);
+    if (d < far) {
+      far = d;
+      best = v;
+      if (d <= 1) break;
+    }
+  }
+  return best;
+}
+
 const kin = SCALE_KIN.map(k => fold(k).split(" "));
+const reached = new Map<string, number[]>();
+const reach = (w: string): number[] => {
+  let r = reached.get(w);
+  if (!r) {
+    r = wordScales(w);
+    if (near.size) reached.set(w, r);
+  }
+  return r;
+};
 const scaleScore: Score = (q, it) => {
   const name = fold(it.name);
   let best = nameScore(q, name);
@@ -250,6 +285,8 @@ const scaleScore: Score = (q, it) => {
   const words = name.split(" ");
   for (const w of q.split(" ")) {
     if (STOP.has(w) || w.length < 2) continue;
+    const at = reach(w).indexOf(Number(it.key));
+    if (at >= 0) best = Math.max(best, 66 - at * 3);
     for (const k of kin) {
       if (!k.some(x => x === w || stem(x) === stem(w))) continue;
       const shared = k.filter(x => x.length > 2 && words.some(y => y === x || stem(y) === stem(x))).length;
@@ -266,6 +303,7 @@ export function portalSearch<T extends Findable>(kind: string, query: string, it
   const score = kind === "scales" ? scaleScore : substanceScore;
   const hits = items.map((it, i) => ({ it, i, s: score(q, it) })).filter(h => h.s > 0);
   const top = Math.max(0, ...hits.map(h => h.s));
-  const floor = top >= 95 ? 60 : top >= 70 ? 44 : top >= 40 ? 24 : 0;
+  // a scale that carries the word itself still brings its relatives along, below it
+  const floor = kind === "scales" ? (top >= 40 ? 44 : 0) : top >= 95 ? 60 : top >= 70 ? 44 : top >= 40 ? 24 : 0;
   return hits.filter(h => h.s >= floor).sort((a, b) => b.s - a.s || a.i - b.i).map(h => h.it);
 }

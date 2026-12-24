@@ -4,6 +4,7 @@
  * the app-wide chord ticker reads it so audio matches the visible lanes.
  */
 
+import { isMoreLane } from "./lore/moreLanes";
 import type { OrreryLaneId, OrreryLaneState } from "./lore/orreryLanes";
 
 let hidden = new Set<OrreryLaneId>();
@@ -18,5 +19,5 @@ export function getHeliodromeHiddenLanes(): ReadonlySet<OrreryLaneId> {
 
 /** Lanes that should ring in the NOW-Chord (respects Heliodrome picker). */
 export function audibleHeliodromeLanes(lanes: OrreryLaneState[]): OrreryLaneState[] {
-  return lanes.filter(l => l.id !== "wuku-tzolkin" && !hidden.has(l.id));
+  return lanes.filter(l => l.id !== "wuku-tzolkin" && !isMoreLane(l.id) && !hidden.has(l.id));
 }

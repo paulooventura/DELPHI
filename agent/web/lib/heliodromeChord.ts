@@ -4,6 +4,8 @@
  * is on. Pauses only for stone mute / park, time freeze, or Aulos lead vocal.
  */
 
+import { MORE_LANE_PERIOD_S } from "./lore/moreLanes";
+import { STRIKE_AHEAD, glide, seamlessNoise } from "./cleanAudio";
 import {
   getClockAudio,
   isClockAudioSilenced,
@@ -77,10 +79,13 @@ export const LANE_TICK_PERIOD_S: Record<OrreryLaneId, number> = {
   sec: 1,
   rega: HELEK_MS / 1000 / REGA_PER_HELEK,
   ms: 0.001,
+  ...MORE_LANE_PERIOD_S,
 };
 
 type StruckVoice = {
   busyUntil: number;
+  /** What is sounding in it now, let go gently when the voice is needed again. */
+  sources: AudioScheduledSourceNode[];
   gain: GainNode;
   filter: BiquadFilterNode;
   pan: StereoPannerNode;
@@ -95,6 +100,9 @@ type WhirVoice = {
   tremolo: GainNode;
   noise: AudioBufferSourceNode;
   osc: OscillatorNode;
+  lfo: OscillatorNode;
+  /** When its levels were last steered: ten times a second is smooth, sixty only wears the phone out. */
+  steeredAt: number;
 };
 
 type ChordRuntime = {
@@ -113,6 +121,8 @@ type ChordRuntime = {
   schumannPhase: number;
   hapticCount: number;
   duckUntil: number;
+  /** The chord's own level, moved only when it changes. */
+  open: boolean;
   bedSources: Array<OscillatorNode | AudioBufferSourceNode>;
   noiseBuf: AudioBuffer;
   lastDayHour: number | null;
@@ -132,13 +142,14 @@ export function isHeliodromeChordActive(): boolean {
 function makeNoise(ctx: AudioContext): AudioBuffer {
   const len = ctx.sampleRate * 2;
   const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-  const data = buf.getChannelData(0);
   let last = 0;
-  for (let i = 0; i < len; i++) {
-    const white = Math.random() * 2 - 1;
-    last = (last + 0.02 * white) / 1.02;
-    data[i] = last * 3.2;
-  }
+  buf.copyToChannel(
+    seamlessNoise(len, () => {
+      last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+      return last * 3.2;
+    }) as Float32Array<ArrayBuffer>,
+    0,
+  );
   return buf;
 }
 
@@ -218,9 +229,18 @@ function excitePluck(
   const voice = acquireStruck(rt, (ticTacPitch ?? pitch) >= MIX_SPLIT_HZ ? "high" : "low");
   if (!voice) return;
   const ctx = rt.ctx;
-  const t = ctx.currentTime;
+  const now = ctx.currentTime;
+  // A voice still ringing is faded for a moment before it speaks again; snapping it to silence was a click.
+  const t = voice.busyUntil > now ? glide(voice.gain.gain, 0.0001, 0.03, now) + 0.002 : now + STRIKE_AHEAD;
+  for (const old of voice.sources) {
+    try {
+      old.stop(t);
+    } catch {
+      /* already ended */
+    }
+  }
   const hz = ticTacPitch ?? pitch;
-  const atk = Math.max(0.001, params.attackMs / 1000);
+  const atk = Math.max(0.004, params.attackMs / 1000);
   const dec = Math.max(0.05, params.decayS);
   const pan = Math.max(-1, Math.min(1, yinYang * params.stereoWidth));
   const bright = params.lowpassHz * (1 + 0.35 * yinYang);
@@ -229,7 +249,6 @@ function excitePluck(
   voice.filter.frequency.setValueAtTime(Math.max(200, bright), t);
   voice.filter.Q.setValueAtTime(8 + (1 - params.gain) * 4, t);
 
-  voice.gain.gain.cancelScheduledValues(t);
   voice.gain.gain.setValueAtTime(0.0001, t);
   voice.gain.gain.exponentialRampToValueAtTime(Math.max(0.001, params.gain * 0.45), t + atk);
   voice.gain.gain.exponentialRampToValueAtTime(0.0001, t + atk + dec);
@@ -258,6 +277,7 @@ function excitePluck(
   bp.connect(voice.filter);
   osc.connect(og);
   og.connect(voice.filter);
+  voice.sources = [burst, osc];
   burst.start(t);
   burst.stop(t + 0.02);
   osc.start(t);
@@ -267,7 +287,6 @@ function excitePluck(
 function ensureWhir(rt: ChordRuntime, id: OrreryLaneId, pitch: number): WhirVoice {
   const existing = rt.whir.get(id);
   if (existing) {
-    existing.osc.frequency.setTargetAtTime(pitch, rt.ctx.currentTime, 0.2);
     return existing;
   }
   const ctx = rt.ctx;
@@ -318,9 +337,8 @@ function ensureWhir(rt: ChordRuntime, id: OrreryLaneId, pitch: number): WhirVoic
   osc.start();
   lfo.start();
 
-  const voice: WhirVoice = { id, gain, filter, pan, tremolo, noise, osc };
+  const voice: WhirVoice = { id, gain, filter, pan, tremolo, noise, osc, lfo, steeredAt: -1 };
   rt.whir.set(id, voice);
-  rt.bedSources.push(noise, osc, lfo);
   return voice;
 }
 
@@ -334,6 +352,9 @@ function updateWhir(
 ): void {
   const v = ensureWhir(rt, id, pitch);
   const t = rt.ctx.currentTime;
+  if (t - v.steeredAt < 0.1) return;
+  v.steeredAt = t;
+  v.osc.frequency.setTargetAtTime(pitch, t, 0.2);
   const pan = Math.max(-1, Math.min(1, yinYang * params.stereoWidth));
   const level = Math.min(NOW_CHORD.WHIR_CEILING_GAIN, params.gain) * duck;
   v.pan.pan.setTargetAtTime(pan, t, 0.08);
@@ -349,13 +370,16 @@ function updateWhir(
 function pruneWhir(rt: ChordRuntime, keep: Set<OrreryLaneId>): void {
   for (const [id, v] of rt.whir) {
     if (keep.has(id)) continue;
-    try {
-      v.gain.gain.setTargetAtTime(0.0001, rt.ctx.currentTime, 0.05);
-      v.noise.stop();
-      v.osc.stop();
-    } catch {
-      /* ignore */
+    // Fade first, stop after: cutting a humming voice is a click.
+    const end = glide(v.gain.gain, 0.0001, 0.25, rt.ctx.currentTime) + 0.03;
+    for (const src of [v.noise, v.osc, v.lfo]) {
+      try {
+        src.stop(end);
+      } catch {
+        /* already ended */
+      }
     }
+    v.noise.onended = () => v.gain.disconnect();
     rt.whir.delete(id);
   }
 }
@@ -448,7 +472,7 @@ export async function startHeliodromeChord(): Promise<void> {
     filter.connect(pan);
     pan.connect(gain);
     gain.connect(part === "high" ? highFader : lowFader);
-    pool.push({ busyUntil: 0, gain, filter, pan, part });
+    pool.push({ busyUntil: 0, sources: [], gain, filter, pan, part });
   }
 
   runtime = {
@@ -466,6 +490,7 @@ export async function startHeliodromeChord(): Promise<void> {
     schumannPhase: 0,
     hapticCount: 0,
     duckUntil: 0,
+    open: true,
     bedSources: [],
     noiseBuf: makeNoise(ctx),
     lastDayHour: null,
@@ -487,7 +512,7 @@ function stopHeliodromeChordGraph(fade = true): void {
   } catch {
     /* ignore */
   }
-  const tearDelay = fade ? AUDIO_BUS.HELIODROME_DISARM_MS + 40 : 0;
+  const tearDelay = fade ? AUDIO_BUS.HELIODROME_DISARM_MS + 200 : 400;
   window.setTimeout(() => {
     for (const s of rt.bedSources) {
       try {
@@ -500,6 +525,7 @@ function stopHeliodromeChordGraph(fade = true): void {
       try {
         v.noise.stop();
         v.osc.stop();
+        v.lfo.stop();
       } catch {
         /* ignore */
       }
@@ -533,7 +559,8 @@ export function tickHeliodromeChord(lanes: OrreryLaneState[], hapticsOn: boolean
   if (!heliodromeChordWanted) return;
   // Aulos ducks via AudioBus — chord keeps synthesizing underneath.
   if (isClockAudioSilenced() || isClockTimeFrozen()) {
-    if (runtime) {
+    if (runtime?.open) {
+      runtime.open = false;
       const t = runtime.ctx.currentTime;
       // Fade internal voices — no hard cut; channel stays for fast unfreeze restore.
       runtime.whirBus.gain.setTargetAtTime(0.0001, t, 0.12);
@@ -548,8 +575,11 @@ export function tickHeliodromeChord(lanes: OrreryLaneState[], hapticsOn: boolean
 
   const rt = runtime;
   const t = rt.ctx.currentTime;
-  rt.master.gain.setTargetAtTime(NOW_CHORD.MASTER_GAIN * 0.22, t, 0.08);
-  rt.whirBus.gain.setTargetAtTime(1, t, 0.08);
+  if (!rt.open) {
+    rt.open = true;
+    rt.master.gain.setTargetAtTime(NOW_CHORD.MASTER_GAIN * 0.22, t, 0.08);
+    rt.whirBus.gain.setTargetAtTime(1, t, 0.08);
+  }
 
   const ordered = orderStrings(lanes);
   const whirKeep = new Set<OrreryLaneId>();

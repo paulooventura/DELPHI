@@ -6,6 +6,7 @@
  * Muted autoplay (same contract as orrery / boot splash).
  */
 
+import { BLANK_POSTER } from "../../lib/blankPoster";
 import { useEffect, useRef, useState } from "react";
 import { DELPHI_BUILD } from "../../lib/buildStamp";
 
@@ -69,6 +70,7 @@ export function OnyxAgonSplash({ onEnter }: { onEnter: () => void }) {
       <div className="onyx-device onyx-splash-only">
         <div className="onyx-film onyx-film-graded">
           <video
+            poster={BLANK_POSTER}
             ref={videoRef}
             autoPlay
             muted

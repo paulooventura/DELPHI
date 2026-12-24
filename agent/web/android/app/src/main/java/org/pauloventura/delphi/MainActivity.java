@@ -1,5 +1,6 @@
 package org.pauloventura.delphi;
 
+import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.WebResourceRequest;
@@ -7,6 +8,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.BridgeWebChromeClient;
 import com.getcapacitor.BridgeWebViewClient;
 import java.io.IOException;
 import java.util.Collections;
@@ -25,7 +27,10 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Bridge bridge = getBridge();
-        if (bridge != null) bridge.setWebViewClient(new PageClient(bridge, pages()));
+        if (bridge != null) {
+            bridge.setWebViewClient(new PageClient(bridge, pages()));
+            bridge.getWebView().setWebChromeClient(new FilmClient(bridge));
+        }
     }
 
     /** Names of the top-level pages in the bundle, without ".html". */
@@ -69,6 +74,19 @@ public class MainActivity extends BridgeActivity {
                 }
             }
             return super.shouldInterceptRequest(view, request);
+        }
+    }
+
+    /** Android paints a grey play picture over a film until its first frame; ours stays clear. */
+    private static class FilmClient extends BridgeWebChromeClient {
+
+        FilmClient(Bridge bridge) {
+            super(bridge);
+        }
+
+        @Override
+        public Bitmap getDefaultVideoPoster() {
+            return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
         }
     }
 

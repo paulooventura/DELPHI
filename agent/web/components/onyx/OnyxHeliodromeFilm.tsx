@@ -1,5 +1,6 @@
 "use client";
 
+import { BLANK_POSTER } from "../../lib/blankPoster";
 import { useEffect, useRef } from "react";
 import { DELPHI_BUILD } from "../../lib/buildStamp";
 
@@ -57,7 +58,7 @@ export function OnyxHeliodromeFilm() {
         loop
         playsInline
         preload="auto"
-        poster=""
+        poster={BLANK_POSTER}
       >
         <source src={`/pneuma-heliodrome-bg.mp4?v=${DELPHI_BUILD}`} type="video/mp4" />
       </video>

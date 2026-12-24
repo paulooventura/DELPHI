@@ -21,7 +21,7 @@ import { audibleHeliodromeLanes } from "./heliodromeLaneVoice";
 import { computeOrreryState } from "./lore/orreryLanes";
 import { HOME_LAT, HOME_LON } from "./observerHome";
 import { hasAccessThisSession } from "./deviceAccess";
-import { AUDIO_BUS } from "./audioBus";
+import { AUDIO_BUS, leaveTo } from "./audioBus";
 
 const SFX_KEY = "delphi-clock-sfx";
 
@@ -139,4 +139,15 @@ if (typeof window !== "undefined" && !window.pmClockChord) {
   };
   wake();
   requestAnimationFrame(frame);
+}
+
+if (typeof window !== "undefined") {
+  (window as unknown as { pmLeave?: (url: string) => void }).pmLeave = url => leaveTo(url);
+  // plain links to other pages of ours let the sound down first too
+  document.addEventListener("click", e => {
+    const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || a.target || a.origin !== location.origin || a.pathname === location.pathname) return;
+    e.preventDefault();
+    leaveTo(a.href);
+  });
 }

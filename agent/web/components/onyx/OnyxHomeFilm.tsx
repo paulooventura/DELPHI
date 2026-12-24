@@ -1,5 +1,6 @@
 "use client";
 
+import { BLANK_POSTER } from "../../lib/blankPoster";
 import { useEffect, useRef } from "react";
 import { DELPHI_BUILD } from "../../lib/buildStamp";
 import { omphalosBedPhase } from "../../lib/omphalosBed";
@@ -84,7 +85,7 @@ export function OnyxHomeFilm() {
 
   return (
     <div className="onyx-home-film" aria-hidden>
-      <video ref={ref} autoPlay muted loop playsInline preload="auto" poster="">
+      <video ref={ref} autoPlay muted loop playsInline preload="auto" poster={BLANK_POSTER}>
         <source src={VIDEO_SRC} type="video/mp4" />
       </video>
     </div>

@@ -32,7 +32,7 @@ var p=location.pathname.replace(/\/+$/,'');if(window.pmTempleShut&&(p.endsWith('
 </script>
 <script>
 /* Agon direct link (/agon): film, short title card, then the lobby. No pilgrimage, no gate, no way into the rest of the app. */
-try{if(/\/agon$/.test(location.pathname.replace(/\/+$/,''))||new URLSearchParams(location.search).get('screen')==='agon')document.documentElement.classList.add('agon-solo','agon-splashing');setTimeout(function(){document.documentElement.classList.remove('agon-splashing');},20000);}catch(e){}
+try{if(!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())&&(/\/agon$/.test(location.pathname.replace(/\/+$/,''))||new URLSearchParams(location.search).get('screen')==='agon'))document.documentElement.classList.add('agon-solo','agon-splashing');setTimeout(function(){document.documentElement.classList.remove('agon-splashing');},20000);}catch(e){}
 </script>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Pneuma Mundi</title>
@@ -1303,6 +1303,7 @@ try{if(/\/agon$/.test(location.pathname.replace(/\/+$/,''))||new URLSearchParams
 .ady-axis .track .z:only-child{grid-area:1/1/2/4;text-align:center}
 #screen-studies .laxis .bar:nth-child(2),.ledge .laxis .bar:nth-child(2),.ady-axis .track .bar:nth-child(2){background:linear-gradient(90deg,rgba(90,169,255,.95),rgba(124,240,208,1))!important}
 #screen-studies .laxis .bar:nth-child(4),.ledge .laxis .bar:nth-child(4),.ady-axis .track .bar:nth-child(4){background:linear-gradient(90deg,rgba(124,240,208,1),rgba(255,91,91,.95))!important}
+.p-also{margin:26px 0 8px}.p-also h3{font:600 18px/1.3 var(--font-text);text-align:center;margin:0 0 12px}.p-also>div{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.p-also .pill .em{margin-right:6px}
 /* The four divination doors carry the opal: it marks what is sacred; everything else stays emerald. */
 .screen button.ady-cast-door{background:linear-gradient(180deg,rgba(6,8,26,.42),rgba(3,6,16,.78)),url(/agon-opal-a.webp) calc(50% + var(--tx,0)*40%) calc(50% + var(--ty,0)*40%)/260% auto!important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(214,206,255,.6),inset 0 0 24px rgba(150,170,255,.25)}
@@ -1539,6 +1540,7 @@ try{if(/\/agon$/.test(location.pathname.replace(/\/+$/,''))||new URLSearchParams
     muted
     playsinline
     webkit-playsinline
+    poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="
     onended="dismissStudiesIntro()"
     onerror="dismissStudiesIntro()"
   ></video>
@@ -1548,11 +1550,11 @@ try{if(/\/agon$/.test(location.pathname.replace(/\/+$/,''))||new URLSearchParams
 
 <div class="backdrop" id="backdrop"><div id="modalHost"></div></div>
 
-<script src="/adyton-hr-panels.js?v=2026-12-24a"></script>
-<script src="/adyton-more.js?v=2026-12-24a"></script>
+<script src="/adyton-hr-panels.js?v=2026-12-24b"></script>
+<script src="/adyton-more.js?v=2026-12-24b"></script>
 <script src="/agon-enroll.js?v=2026-12-22a" defer></script>
 <script src="/agon-guide.js?v=2026-12-22a" defer></script>
-<script src="/agon-solo.js?v=2026-12-05h" defer></script>
+<script src="/agon-solo.js?v=2026-12-24b" defer></script>
 <script src="/pm-telemetry.js?v=2026-10-29h" defer></script>
 
 <!-- outbound gate -->
@@ -1562,6 +1564,8 @@ try{if(/\/agon$/.test(location.pathname.replace(/\/+$/,''))||new URLSearchParams
 </div>
 
 <script>
+/* Leave with the sound let down first (lib/audioBus.ts); a plain jump until that has loaded. */
+function pmGo(u){if(window.pmLeave)window.pmLeave(u);else location.href=u;}
 /* starfield */
 (function(){const c=document.getElementById('stars');if(!c)return;const x=c.getContext('2d');let w,h,stars;
  function size(){w=c.width=innerWidth;h=c.height=innerHeight;stars=Array.from({length:Math.min(160,Math.floor(w*h/9000))},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.3+.2,a:Math.random(),s:Math.random()*.02+.004}));}
@@ -1603,7 +1607,7 @@ function pmPush(extra){const s=pmState()||{pm:1,d:0,screen:'portal',path:null,mo
 function go(name,dir,fromHistory){if(name==='studies'&&window.pmTempleShut){location.href='/?locked=studies';return;}clearOverlays();if(!fromHistory)pmPush({screen:name,path:null});portal.style.opacity='0';portal.style.pointerEvents='none';
   const s=document.getElementById('screen-'+name);document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active','from-left','from-right','from-up','from-down','from-center'));
   s.classList.add('active','from-'+dir);if(name==='studies'){if(typeof ensureStudies==='function')ensureStudies();if(typeof pinStudiesDeck==='function')requestAnimationFrame(pinStudiesDeck);maybePlayStudiesIntro();}if(name==='tonal'&&typeof ensureTonal==='function')ensureTonal();window.scrollTo(0,0);}
-function home(fromHistory){const s=pmState();if(location.protocol!=='file:'&&hostedDeepLink()){let fromApp=false;try{fromApp=!!document.referrer&&new URL(document.referrer).origin===location.origin;}catch(e){}if(fromApp&&s){history.go(-(s.d+1));return;}location.href='/';return;}if(!fromHistory&&s&&s.d>0){history.go(-s.d);return;}clearOverlays();document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));portal.style.opacity='1';portal.style.pointerEvents='auto';portal.className='';}
+function home(fromHistory){const s=pmState();if(location.protocol!=='file:'&&hostedDeepLink()){let fromApp=false;try{fromApp=!!document.referrer&&new URL(document.referrer).origin===location.origin;}catch(e){}pmGo('/');return;}if(!fromHistory&&s&&s.d>0){history.go(-s.d);return;}clearOverlays();document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));portal.style.opacity='1';portal.style.pointerEvents='auto';portal.className='';}
 /* chamber header (mirrors the app's ChamberHeader): mini compass — tap jumps, hold goes to the Omphalos — and the stone switch */
 const PM_LIT={'screen-sky':'up','screen-clock':'right','screen-tonal':'down','screen-studies':'left','screen-me':'centre'};
 const PM_DOORS=[['home','Omphalos','Home · the centre'],['sky','Aether','The sky above you, live'],['rings','Heliodrome','Every cycle, running now'],['tonal','Agon','Show Thyself · events and crews'],['studies','Mouseion','Studies and scales'],['you','Psyche','Your chord and casts'],['tools','Treasury ✦','Atlas, Senses, About and more']];
@@ -1614,7 +1618,7 @@ function pmCompassSvg(lit){const c=w=>lit===w?'#fff':'rgba(255,255,255,.38)',s=w
 function pmSoundOn(){if(window.pmClockSoundOn)return window.pmClockSoundOn();try{return localStorage.getItem('delphi-clock-sfx')!=='0';}catch(e){return true;}}
 function pmStoneSync(){const on=pmSoundOn();document.querySelectorAll('.pmstone').forEach(b=>{b.setAttribute('aria-checked',String(on));b.classList.toggle('quiet',!on);});}
 function pmCompassSheet(){modal('<div class="pmwrap"><p class="pmkick">Jump to a chamber</p><div class="pmlinks">'+PM_DOORS.map(([id,n,d])=>'<button class="pmlink" onclick="pmJump(\''+id+'\')"><span class="pmln">'+n+'</span><span class="pmld">'+d+'</span></button>').join('')+'</div><button class="pmclose" onclick="closeModal()">Close</button></div>');}
-window.pmJump=(id)=>{if(id==='home'){hideModal();home();return;}const a=document.querySelector('.screen.active');const cur=a?a.id.replace('screen-',''):'portal';if(id===cur){closeModal();return;}location.href=id==='tonal'?'/tonal':id==='studies'?'/studies':'/?mode='+id;};
+window.pmJump=(id)=>{if(id==='home'){hideModal();home();return;}const a=document.querySelector('.screen.active');const cur=a?a.id.replace('screen-',''):'portal';if(id===cur){closeModal();return;}pmGo(id==='tonal'?'/tonal':id==='studies'?'/studies':'/?mode='+id);};
 function pmHeadInit(){
   document.querySelectorAll('.screen').forEach(sc=>{const ch=sc.querySelector('.screen-chrome');if(!ch||ch.querySelector('.pmhead-right'))return;
     ch.insertAdjacentHTML('beforeend','<div class="pmhead-right"><button class="pmcompass" aria-label="Compass — tap to jump to any chamber, hold for the Omphalos">'+pmCompassSvg(PM_LIT[sc.id]||null)+'</button><button class="pmstone" role="switch" aria-checked="true" aria-label="Sound and pulse"><span></span></button></div>');});
@@ -1634,8 +1638,8 @@ const _dirMap={up:['sky','up'],down:['tonal','down'],left:['studies','left'],rig
 let _navBusy=false;
 function hostedDeepLink(){try{const path=location.pathname.replace(/\/+$/,'')||'/';const q=new URLSearchParams(location.search).get('screen');return q==='studies'||q==='tonal'||q==='agon'||path.endsWith('/studies')||path.endsWith('/tonal')||path.endsWith('/agon');}catch(e){return false;}}
 function liveAppHref(name){const mode=name==='clock'?'rings':name==='me'?'you':name;return '/?mode='+encodeURIComponent(mode);}
-function goLiveOr(name,dir){if(location.protocol!=='file:'&&(name==='sky'||name==='clock'||name==='me')){location.href=liveAppHref(name);return;}go(name,dir);}
-function fireNav(dir){if(_navBusy||!dir||!_dirMap[dir])return;if(!_portalActive())return;_navBusy=true;const[name,d]=_dirMap[dir];if(location.protocol!=='file:'&&(name==='sky'||name==='clock'||name==='me')){location.href=liveAppHref(name);_navBusy=false;return;}portal.classList.add('charge-'+dir);setTimeout(()=>{go(name,d);portal.className='';_navBusy=false;},620);}
+function goLiveOr(name,dir){if(location.protocol!=='file:'&&(name==='sky'||name==='clock'||name==='me')){pmGo(liveAppHref(name));return;}go(name,dir);}
+function fireNav(dir){if(_navBusy||!dir||!_dirMap[dir])return;if(!_portalActive())return;_navBusy=true;const[name,d]=_dirMap[dir];if(location.protocol!=='file:'&&(name==='sky'||name==='clock'||name==='me')){pmGo(liveAppHref(name));_navBusy=false;return;}portal.classList.add('charge-'+dir);setTimeout(()=>{go(name,d);portal.className='';_navBusy=false;},620);}
 function _portalActive(){return portal.style.opacity!=='0'&&getComputedStyle(portal).pointerEvents!=='none';}
 function _dirFromDelta(dx,dy){const adx=Math.abs(dx),ady=Math.abs(dy);if(Math.max(adx,ady)<50)return null;return ady>adx?(dy>0?'down':'up'):(dx>0?'right':'left');}
 
@@ -2230,6 +2234,9 @@ troot.innerHTML=`
   let rot=0,focus=-1,raf=0,aim=-1;
   const mod=(a,n)=>((a%n)+n)%n;
   function tick(){try{if(!pmSoundOn())return;const c=window.Capacitor;if(c&&c.isNativePlatform&&c.isNativePlatform()&&c.nativePromise){c.nativePromise("Haptics","impact",{style:"LIGHT"}).catch(()=>{});return;}if(navigator.vibrate)navigator.vibrate(7);}catch(e){}}
+  /* Pegs every 12 degrees, a knock as a petal takes the top, a chime at rest (lib/agonWheelSound.ts). */
+  let peg=null,pegT=0;
+  function pegs(){const now=performance.now(),i=Math.floor(rot/12);if(peg===null){peg=i;pegT=now;return;}if(i===peg)return;const v=Math.abs(i-peg)*12/Math.max(8,now-pegT);peg=i;pegT=now;if(window.pmWheel&&pmSoundOn())window.pmWheel.peg(v/.9);}
   const stones=[...el.querySelectorAll(".agw-opal,.agw-hub")].map(b=>[...b.querySelectorAll("img")]);
   let tilt=0,shown=-9;
   function light(){let u=rot/300+tilt;u=(u-Math.floor(u))*3;if(Math.abs(u-shown)<.012)return;shown=u;stones.forEach(im=>{for(let i=1;i<4;i++)im[i].style.opacity=Math.max(0,Math.min(1,u-i+1)).toFixed(3);});}
@@ -2239,14 +2246,14 @@ troot.innerHTML=`
   window.addEventListener("deviceorientation",e=>{if(still||e.beta==null||e.gamma==null)return;if(!base)base=[e.beta,e.gamma];const g=Math.max(-40,Math.min(40,e.gamma-base[1])),b=Math.max(-40,Math.min(40,e.beta-base[0]));tiltTo=g*.022+b*.016;if(!tiltRaf)tiltRaf=requestAnimationFrame(tiltStep);});
   el.addEventListener("pointerdown",()=>{try{const D=window.DeviceOrientationEvent;if(D&&D.requestPermission&&sessionStorage.getItem("delphi-access-session-v1")==="1")D.requestPermission().catch(()=>{});}catch(e){}},{once:true});
   function paint(){
-    light();
+    light();pegs();
     rotor.style.transform="rotate("+rot+"deg)";
     seats.forEach(b=>{b.style.transform="rotate("+(-rot)+"deg)";});
     const f=mod(Math.round(-rot/STEP),N);
-    if(f!==focus){const first=focus<0;focus=f;paths.forEach((x,i)=>x.classList.toggle("on",i===f));aim=-1;text.textContent=SEATS[f].d;go.textContent=(f===4?"Join the ":"Enroll as a ")+SEATS[f].name;if(!first)tick();}
+    if(f!==focus){const first=focus<0;focus=f;paths.forEach((x,i)=>x.classList.toggle("on",i===f));aim=-1;text.textContent=SEATS[f].d;go.textContent=(f===4?"Join the ":"Enroll as a ")+SEATS[f].name;if(!first){tick();if(window.pmWheel&&pmSoundOn())window.pmWheel.petal();}}
   }
   function glide(to,ms){cancelAnimationFrame(raf);if(still||!ms){rot=to;paint();return;}
-    const from=rot,t0=performance.now();const step=t=>{const k=Math.min(1,Math.max(0,(t-t0)/ms));rot=from+(to-from)*(1-Math.pow(1-k,3));paint();if(k<1)raf=requestAnimationFrame(step);};raf=requestAnimationFrame(step);}
+    const from=rot,t0=performance.now();const step=t=>{const k=Math.min(1,Math.max(0,(t-t0)/ms));rot=from+(to-from)*(1-Math.pow(1-k,3));paint();if(k<1)raf=requestAnimationFrame(step);else if(Math.abs(to-from)>4&&window.pmWheel&&pmSoundOn())window.pmWheel.rest(focus);};raf=requestAnimationFrame(step);}
   const enter=i=>agonEnroll(SEATS[i].box,{source:"agon-open"});
   const at=e=>{const q=el.getBoundingClientRect(),x=e.clientX-q.left-q.width/2,y=e.clientY-q.top-q.height/2;return {d:Math.atan2(y,x)*180/Math.PI,r:Math.hypot(x,y)/q.width*200};};
   let p=null;
@@ -2688,10 +2695,14 @@ window.toggleDomainsPanel=open=>{
 const CELLCLASS=["y3","y2","y1","node","g1","g2","g3"];const LVN=["−3","−2","−1","0","+1","+2","+3"];
 function scaleRow(s){const cells=s.levels.map((t,i)=>`<div class="cell ${CELLCLASS[i]}" data-lv="${LVN[i]}">${esc(t)}</div>`).join("");
   return `<div class="scalerow" onclick='openPolarity(${s.n})'>${cells}</div>`;}
+function adyText(d){return {name:d.name,latin:d.latin,group:d.lineage,more:[d.formula,d.snapshot,d.measured,d.mechanism,d.celebrated,d.caution,d.overshoot].filter(Boolean).join(" ")};}
 function pRender(){const host=document.getElementById("p-list");
   let f=polarity.filter(s=>{if(pState.doms.size&&!pState.doms.has(s.domain))return false;return true;});
   if(pState.q)f=pmFind("scales",pState.q,f,s=>s.n,s=>({name:s.levels.join(" "),more:s.domain}));
-  host.innerHTML=f.map(scaleRow).join("")||`<p style="color:var(--fog);text-align:center;padding:40px">Nothing close to that yet. Try a plainer word, or open Domains.</p>`;
+  /* A word can live in both rooms: what the Adyton holds under it is offered below the scales. */
+  const kept=pState.q&&typeof substances!=="undefined"?pmFind("substances",pState.q,substances,d=>d.name,adyText).slice(0,8):[];
+  const also=kept.length?`<div class="p-also"><h3>In the Adyton</h3><div>${kept.map(d=>`<button type="button" class="pill" onclick="openSubstance(${substances.indexOf(d)})"><span class="em">${d.emoji||"•"}</span>${esc(d.name)}</button>`).join("")}</div></div>`:"";
+  host.innerHTML=f.map(scaleRow).join("")+also||`<p style="color:var(--fog);text-align:center;padding:40px">Nothing close to that yet. Try another word, or open Domains.</p>`;
   const pc=document.getElementById("p-count");if(pc)pc.textContent=`${f.length} of ${polarity.length} scales`;
   syncDomainsBtn();}
 function scaleComment(s){
@@ -2712,7 +2723,8 @@ window.openPolarity=n=>{const s=polarity.find(x=>x.n===n);
 document.querySelectorAll("#p-domain-grid .pill").forEach(b=>b.addEventListener("click",()=>{const v=b.dataset.dom;pState.doms.has(v)?(pState.doms.delete(v),b.setAttribute("aria-pressed","false")):(pState.doms.add(v),b.setAttribute("aria-pressed","true"));pRender();}));
 document.getElementById("p-domains-btn")?.addEventListener("click",()=>window.toggleDomainsPanel());
 document.getElementById("p-domains-done")?.addEventListener("click",()=>window.toggleDomainsPanel(false));
-document.getElementById("p-search").oninput=e=>{pState.q=e.target.value.toLowerCase().trim();pRender();};
+document.getElementById("p-search").oninput=e=>{pState.q=e.target.value.toLowerCase().trim();pRender();if(window.pmSearchWords)window.pmSearchWords().then(()=>{if(pState.q)pRender();});};
+document.getElementById("p-search").addEventListener("focus",()=>{if(window.pmSearchWords)window.pmSearchWords();});
 syncDomainsBtn();
 (()=>{let px=0,py=0,live=false,raf=0;const tick=()=>{raf=0;if(!live)return;document.querySelectorAll(".cell,.fullaxis .lvl").forEach(el=>{const r=el.getBoundingClientRect();if(r.bottom<-40||r.top>innerHeight+40||r.right<0||r.left>innerWidth)return;el.style.setProperty("--lx",((px-r.left)/Math.max(1,r.width)*100)+"%");el.style.setProperty("--ly",((py-r.top)/Math.max(1,r.height)*100)+"%");});};const move=e=>{px=e.clientX;py=e.clientY;live=true;if(!raf)raf=requestAnimationFrame(tick);};document.addEventListener("pointermove",move,{passive:true});})();
 
@@ -2804,7 +2816,7 @@ window.openSubstance=i=>{
   backdrop.classList.add("ady-full");backdrop.scrollTop=0;
   if(window.pmResonance)window.pmResonance(d.name);
 };
-function mRender(){const g=document.getElementById("m-grid");const match=d=>{if(mState.bands.size&&!mState.bands.has(d.band))return false;if(mState.lins.size&&!mState.lins.has(d.lineage))return false;return true;};let items=substances.filter(match);if(mState.q)items=pmFind("substances",mState.q,items,d=>d.name,d=>({name:d.name,latin:d.latin,group:d.lineage,more:[d.formula,d.snapshot,d.measured,d.mechanism,d.celebrated,d.caution,d.overshoot].filter(Boolean).join(" ")}));const html=items.map((d,i)=>mMini(d,substances.indexOf(d))).join("");g.innerHTML=html||empty();const mc=document.getElementById("m-count");if(mc)mc.textContent=`${items.length} of ${substances.length} shown`;syncCatsBtn();}
+function mRender(){const g=document.getElementById("m-grid");const match=d=>{if(mState.bands.size&&!mState.bands.has(d.band))return false;if(mState.lins.size&&!mState.lins.has(d.lineage))return false;return true;};let items=substances.filter(match);if(mState.q)items=pmFind("substances",mState.q,items,d=>d.name,adyText);const html=items.map((d,i)=>mMini(d,substances.indexOf(d))).join("");g.innerHTML=html||empty();const mc=document.getElementById("m-count");if(mc)mc.textContent=`${items.length} of ${substances.length} shown`;syncCatsBtn();}
 function syncCatsBtn(){
   const btn=document.getElementById("m-cats-btn");
   if(!btn)return;
@@ -2864,7 +2876,7 @@ window.showStudiesPage=page=>{
   syncStudiesSticky();
 };
 /* The divinations are their own room in the app; Back returns to this side of the page. */
-window.openCast=door=>{try{sessionStorage.setItem("pm-studies-room","adyton");}catch(e){}location.href="/?mode=cast&door="+encodeURIComponent(door);};
+window.openCast=door=>{try{sessionStorage.setItem("pm-studies-room","adyton");}catch(e){}pmGo("/?mode=cast&door="+encodeURIComponent(door));};
 window.addEventListener("pageshow",e=>{if(e.persisted){try{sessionStorage.removeItem("pm-studies-room");}catch(x){}}});
 /* Which side this visit opens on; choosing a tab ends its say. */
 let studiesRoom=new URLSearchParams(location.search).get("room");
@@ -2886,7 +2898,7 @@ pRender();mRender();if(document.getElementById("d-grid"))dRender();
 </script>
 
 <!-- The app's own clock sound (ticks, bells, NOW-Chord); the older bed only if that bundle can't load. -->
-<script src="/pm-portal.js?v=2026-12-24a" defer onerror="var s=document.createElement('script');s.src='/pm-clock-bed.js?v=2026-10-29b';document.body.appendChild(s)"></script>
+<script src="/pm-portal.js?v=2026-12-24b" defer onerror="var s=document.createElement('script');s.src='/pm-clock-bed.js?v=2026-10-29b';document.body.appendChild(s)"></script>
 <script>
 /* Paulo 11-11: the Mouseion bar shrinks on the way down; the Adyton's floor bar; the way down to the tripod. */
 (function studiesScrollChrome(){
