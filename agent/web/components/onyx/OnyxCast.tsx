@@ -264,8 +264,9 @@ export function OnyxCast({
         <ChamberHeader title="Divinations" guide="cast" onBack={onBack} />
         <div className="onyx-overlay" ref={rootRef}>
           <p className="onyx-layer-lead">
-            Choose a tradition. Each one draws in its own way, by true chance, not from the sky.
-            Nothing is cast until you ask.
+            Enter with respect. These traditions belong to living peoples and have been cared for over
+            centuries. Take a breath, hold one honest question, and choose the one that calls you. Every
+            draw falls by true chance, and nothing is cast until you ask.
           </p>
 
           {held.length > 0 && !result && !picker && !gesture && (

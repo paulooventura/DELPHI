@@ -40,17 +40,21 @@ export function OnyxAbout() {
               future — it is offered as a mirror for reflection.
             </p>
             <p style={{ marginTop: 12 }}>
-              The chord of the moment is what all the voices make together — one shared character —
-              not Leo, Horse, or any single source. Treasury → Why this chord shows where each voice
-              comes from.
+              The phrase of this moment lives in Psyche. It is what the sky and the world&apos;s calendars say
+              together right now, in one line, and it deepens with your birth chart and the readings you
+              keep. Treasury → Why this chord shows where each voice comes from.
+            </p>
+            <p style={{ marginTop: 12 }}>
+              The divinations are sacred to the peoples who keep them. We offer them with respect, for
+              reflection, never as a game.
             </p>
           </div>
 
           <p className="onyx-eyebrow">LEGITIMACY — MEASURED VS CELEBRATED</p>
           <ul className="onyx-about-list">
             <li>
-              <b>Measured</b> — real astronomy and math Delphi stakes precision on (moon phase,
-              nakshatra position, and kin). Shown at the point of reading.
+              <b>Measured</b> — real astronomy and math: the Moon&apos;s phase, planet and star
+              positions, and where satellites, planes and galaxies are, from public data.
             </li>
             <li>
               <b>Celebrated</b> — how cultures have read the sky, offered with respect — not official
@@ -61,15 +65,14 @@ export function OnyxAbout() {
           <p className="onyx-eyebrow">HONESTY TIERS</p>
           <ul className="onyx-about-list">
             <li>
-              <b>Computed</b> — sky and calendar math on Layer 0 (“The moment”). Locked when you
-              arrive home; same for anyone at that place and instant.
+              <b>Computed</b> — sky and calendar math, the same for anyone at that place and instant.
             </li>
             <li>
-              <b>Through you</b> — birth data you save folds into a labeled layer. One tap returns
-              to the pure moment.
+              <b>Through you</b> — birth data you save folds into a labeled layer. It is yours
+              alone.
             </li>
             <li>
-              <b>Drawn</b> — casts you embrace colour a labeled layer. Never automatic onto Layer 0.
+              <b>Drawn</b> — casts you embrace colour a labeled layer. Never without your yes.
             </li>
             <li>
               <b>Acknowledged</b> — land heritage and sacred calendars shown with respect; they do
@@ -94,6 +97,18 @@ export function OnyxAbout() {
               Credits &amp; data
             </a>{" "}
             · the open data, software and type the app is built on.
+          </p>
+          <p className="onyx-layer-meta">
+            <a href="/terms" style={{ textDecoration: "underline" }}>
+              Terms
+            </a>{" "}
+            · what you can expect from us, and what we ask of you.
+          </p>
+          <p className="onyx-layer-meta">
+            Pneuma Mundi is made by Paulo Ventura.{" "}
+            <a href="mailto:contact@pauloventura.org" style={{ textDecoration: "underline" }}>
+              contact@pauloventura.org
+            </a>
           </p>
           <UsageOptIn />
         </div>

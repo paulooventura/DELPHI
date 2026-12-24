@@ -225,7 +225,7 @@ const LANE_LORE: Partial<Record<OrreryLaneId, LaneLore>> = {
   },
   "dreamspell-kin": {
     origin: "Dreamspell kin is José Argüelles' 13:20 count (1987): 260 named days on its own leap-skipping anchor, not the Maya GMT Tzolk'in.",
-    usedSince: "Published in 1987 as the Dreamspell / 13 Moon calendar; Delphi uses the well-known 26 July 2013 = Kin 164 Galactic Seed year.",
+    usedSince: "Published in 1987 as the Dreamspell / 13 Moon calendar; Pneuma Mundi uses the well-known 26 July 2013 = Kin 164 Galactic Seed year.",
     curious: "February 29 is a Day Out of Time and carries no kin, so the count does not advance across a leap day the way the GMT Tzolk'in does.",
   },
   "dreamspell-tone": {
@@ -240,7 +240,7 @@ const LANE_LORE: Partial<Record<OrreryLaneId, LaneLore>> = {
   },
   "wuku-tzolkin": {
     origin: "Legacy combined row: Javanese-Balinese Pawukon beside the Maya 260-day Tzolk'in. Kept so older marks still resolve.",
-    usedSince: "Both counts are ancient; this combined row is a Delphi display convenience, not a historical pairing.",
+    usedSince: "Both counts are ancient; this combined row is a display convenience of Pneuma Mundi, not a historical pairing.",
     curious: "The two calendars do not share an origin. They only looked similar in speed, which is why they were once stacked together.",
   },
   nakshatra: {
@@ -260,18 +260,18 @@ const LANE_LORE: Partial<Record<OrreryLaneId, LaneLore>> = {
   },
   numerology: {
     origin: "Digital-root number-quality is a cross-cultural habit: reduce a civil date until one digit remains, then read its quality.",
-    usedSince: "Pythagorean, Vedic, and Chinese number-lore all reduce dates; Delphi uses the civil YMD digits of the site timezone.",
+    usedSince: "Pythagorean, Vedic, and Chinese number-lore all reduce dates; Pneuma Mundi uses the civil YMD digits of the site timezone.",
     curious: "The digit changes at local midnight, so this lane is a cultural overlay on the civil day, not a sky measurement.",
   },
   century: {
     origin: "A century is one hundred Gregorian years — a civil grouping that lets a life sit inside a numbered hundred.",
     usedSince: "Century-numbering follows the Dionysian Anno Domini count; historians still argue whether a century starts at 00 or 01.",
-    curious: "Delphi treats 2000–2099 as the 21st hundred on the lane, matching how people say 'the twenty-first century' in casual speech.",
+    curious: "Pneuma Mundi treats 2000–2099 as the 21st hundred on the lane, matching how people say 'the twenty-first century' in casual speech.",
   },
   age: {
     origin: "Astrological ages divide Earth's axial precession into twelve roughly 2,148-year chapters, one per zodiacal sign.",
     usedSince: "The idea is modern Theosophical and astrological teaching built on Hipparchus' discovery of precession (~2nd century BCE).",
-    curious: "There is no agreed start-year for the Age of Aquarius; Delphi uses a cautious conventional hinge near 2150 CE.",
+    curious: "There is no agreed start-year for the Age of Aquarius; Pneuma Mundi uses a cautious conventional hinge near 2150 CE.",
   },
   precession: {
     origin: "Axial precession — the Great Year — is the slow wobble that walks the vernal point backward around the ecliptic.",
@@ -281,7 +281,7 @@ const LANE_LORE: Partial<Record<OrreryLaneId, LaneLore>> = {
   ke: {
     origin: "The Chinese kè originally marked a water-clock notch; later civil practice used one hundred kè in a day (14.4 minutes).",
     usedSince: "Ke timekeeping is attested in imperial China; the 100-kè day became standard in the Qing civil clock.",
-    curious: "Older systems used 96 or 108 kè; Delphi follows the later 100-kè day so each mark is a clean 14.4 modern minutes.",
+    curious: "Older systems used 96 or 108 kè; Pneuma Mundi follows the later 100-kè day so each mark is a clean 14.4 modern minutes.",
   },
   beat: {
     origin: "Swatch .beat Internet Time splits the day into a thousand beats of 86.4 seconds, counted from UTC+1 with no time zones.",
@@ -340,7 +340,7 @@ const LANE_LORE: Partial<Record<OrreryLaneId, LaneLore>> = {
   },
   prana: {
     origin: "Prāṇa means breath or vital breath; some Indic time systems used one respiration as a small unit, conventionally six prāṇa to a pala.",
-    usedSince: "Breath-based measures occur in classical Indian astronomical and yogic traditions; Delphi uses the common approximate four-second convention.",
+    usedSince: "Breath-based measures occur in classical Indian astronomical and yogic traditions; Pneuma Mundi uses the common approximate four-second convention.",
     curious: "It joins body and clock directly: six measured breaths form a pala, so physiology becomes the metaphor and instrument of subdivision.",
   },
   helek: {

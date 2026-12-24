@@ -457,6 +457,14 @@
       riskFocus: ["mind", "set", "meds", "conditions"],
       riskNote: "Duration outlasts plans. Stimulant adulterants in “LSD” change the medical picture.",
     },
+    Bufotenin: { effect: { onset: "Minutes", peak: "Under ≈1 h", duration: "≈1–2 h", after: "Nausea, tiredness" }, detection: { blood: "Hours", urine: "Specialized if ordered", saliva: "Not routine", hair: "Specialized" }, riskFocus: ["conditions", "meds", "route"] },
+    "5-MeO-DMT (Sonoran Desert toad)": { effect: { onset: "Seconds–minutes", peak: "Minutes", duration: "≈15–40 min smoked", after: "Unsettled hours; flashbacks can last days" }, detection: { blood: "Hours", urine: "Specialized if ordered", saliva: "Not routine", hair: "Specialized" }, riskFocus: ["meds", "set", "mind", "conditions"] },
+    Iboga: { effect: { onset: "≈1–3 h", peak: "≈4–8 h", duration: "≈18–36 h or more", after: "Heart risk can last for days" }, detection: { blood: "Days", urine: "Days if tested", saliva: "Not routine", hair: "Specialized" }, riskFocus: ["conditions", "meds", "metabolism"] },
+    Kambo: { effect: { onset: "Minutes", peak: "≈5–30 min", duration: "Under ≈1–2 h", after: "Sodium crash can come hours later" }, detection: { blood: "Clinical sodium test, not a drug test", urine: "Not targeted", saliva: "Not targeted", hair: "Not targeted" }, riskFocus: ["hydration", "conditions", "meds"] },
+    Phenibut: { effect: { onset: "≈2–4 h", peak: "≈4–6 h", duration: "≈12–24 h", after: "Grogginess; rebound anxiety" }, detection: { blood: "Specialized", urine: "Specialized", saliva: "Not routine", hair: "Not routine" }, riskFocus: ["tolerance", "meds", "metabolism"] },
+    "DOx (DOM, DOI, DOB)": { effect: { onset: "≈1–3 h", peak: "≈4–8 h", duration: "≈12–24 h or more", after: "Exhaustion" }, detection: { blood: "Hours–days", urine: "May read as amphetamine", saliva: "Specialized", hair: "Specialized" }, riskFocus: ["conditions", "meds", "mind"] },
+    "Mad honey": { effect: { onset: "≈20 min–3 h", peak: "Hours", duration: "Most recover within ≈24 h", after: "Tiredness" }, detection: { blood: "Specialized", urine: "Specialized", saliva: "N/A", hair: "N/A" }, riskFocus: ["conditions", "meds"] },
+    "Solvents and aerosols": { effect: { onset: "Seconds", peak: "Seconds–minutes", duration: "Minutes–≈1 h", after: "Headache, nausea, confusion" }, detection: { blood: "Hours", urine: "Specialized", saliva: "Not targeted", hair: "Not targeted" }, riskFocus: ["conditions", "route", "set"] },
     Ayahuasca: {
       effect: {
         onset: "≈30–60 min",

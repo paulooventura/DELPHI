@@ -1107,7 +1107,7 @@ function ageDaysOf(src: SourceResult): number | null {
 // §2A Free evidence stack — search adapters (SourceResult shape, no keys)
 // ──────────────────────────────────────────────────────────────────────────
 
-const POLITE_MAILTO = process.env.RESEARCH_CONTACT_EMAIL ?? "research@delphi.app";
+const POLITE_MAILTO = process.env.RESEARCH_CONTACT_EMAIL ?? "contact@pauloventura.org";
 
 function clip<T>(arr: T[], n: number): T[] {
   return arr.slice(0, n);

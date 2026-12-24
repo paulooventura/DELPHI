@@ -3,6 +3,11 @@
 import { armRoomGuide, playRoomGuide } from "../../lib/roomGuide";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import { identifyOrbit, orbitRows, satcatFor } from "../../lib/skyIdentity";
+import { loadSkyFigures } from "../../lib/constellationSky";
+import { DEEP_SKY_OBJECTS } from "../../lib/deepSkyCatalog";
+import { INNER_SKY_LY, discStars, lyLabel, readGalaxies, spaceScale, type GalaxiesJson } from "../../lib/universe";
+import { drawFarScene, farCentre, farObject } from "./orreryFar";
 import { BRIGHT_STARS } from "../../lib/brightStars";
 import { CONSTELLATION_FIGURES } from "../../lib/constellationLines";
 import {
@@ -38,7 +43,6 @@ import {
   andromedaDirection,
   andromedaDistanceLy,
   eqjToEcliptic,
-  galaxyStarField,
   orreryFrame,
   osculatingOrbit,
   sampleHelioOrbit,
@@ -88,7 +92,9 @@ const EarthMap = dynamic(() => import("./EarthMap"), { ssr: false });
 /** Closest the globe camera comes (Earth radii); pinching past it opens the world map. */
 const EARTH_MIN_DIST = 1.55;
 
-type LevelId = "globe" | "earth" | "inner" | "system" | "galaxy";
+type LevelId = "globe" | "earth" | "inner" | "system" | "galaxy" | "group" | "laniakea";
+/** The three far levels are one scene, in light-years, so zooming from the Milky Way to Laniakea never cuts. */
+const isFar = (l: LevelId) => l === "galaxy" || l === "group" || l === "laniakea";
 type ScaleMode = "log" | "true";
 /** "earth" is the close-up globe level, in Earth radii with Earth at the origin. */
 type SceneKind = "solar" | "galaxy" | "earth";
@@ -104,13 +110,16 @@ const LEVELS: Array<{
   { id: "earth", label: "Earth · Moon", focus: "earth", frame: { log: 0.16, true: 0.0034 }, pitchDeg: 34 },
   { id: "inner", label: "Inner planets", focus: "sun", frame: { log: 1.32, true: 1.75 }, pitchDeg: 30 },
   { id: "system", label: "Solar system", focus: "sun", frame: { log: 2.8, true: 42 }, pitchDeg: 26 },
-  { id: "galaxy", label: "Galaxy", focus: null, frame: { log: 72_000, true: 1_500_000 }, pitchDeg: 40 },
+  { id: "galaxy", label: "Galaxy", focus: null, frame: { log: 62_000, true: 62_000 }, pitchDeg: 48 },
+  { id: "group", label: "Local Group", focus: null, frame: { log: 1_900_000, true: 1_900_000 }, pitchDeg: 30 },
+  { id: "laniakea", label: "Laniakea", focus: null, frame: { log: 330e6, true: 330e6 }, pitchDeg: 24 },
 ];
 const LEVEL_BY_ID = Object.fromEntries(LEVELS.map(l => [l.id, l])) as Record<LevelId, (typeof LEVELS)[number]>;
 
 const DEEP_SPEEDS = [
   { id: "myr", label: "1 Myr/s", yearsPerSec: 1e6 },
   { id: "tenmyr", label: "10 Myr/s", yearsPerSec: 1e7 },
+  { id: "hundredmyr", label: "100 Myr/s", yearsPerSec: 1e8 },
 ] as const;
 type DeepSpeedId = (typeof DEEP_SPEEDS)[number]["id"];
 
@@ -164,7 +173,8 @@ const LAYERS: Array<{ id: LayerId; label: string }> = [
 ];
 const ALL_LAYERS = Object.fromEntries(LAYERS.map(l => [l.id, true])) as Record<LayerId, boolean>;
 
-type Sel = { type: "body"; id: string } | { type: "star"; i: number } | { type: "sat"; i: number };
+/** gal ids: sun, core, g:<galaxy>, c:<cluster>, d:<nebula or cluster of the Milky Way>, s:<star>. */
+type Sel = { type: "gal"; id: string } | { type: "body"; id: string } | { type: "star"; i: number } | { type: "sat"; i: number };
 type SatData = {
   rows: GpRow[];
   /** 1 = debris group. */
@@ -193,7 +203,7 @@ const FOV_HALF = (20 * Math.PI) / 180;
 const DIST_PER_FRAME = 1.08 / Math.tan(FOV_HALF);
 const YEAR_MS = 365.2422 * 86_400_000;
 const SCRUB_YEARS = 200;
-const DEEP_SCRUB_MYR = 1000;
+const DEEP_SCRUB_MYR = 4500;
 const ORBIT_STALE_MS = 30 * YEAR_MS;
 const ZERO: Vec3 = { x: 0, y: 0, z: 0 };
 /** True-scale framing around planets that carry moons (AU). */
@@ -276,9 +286,18 @@ const raDecDir = (raH: number, decDeg: number): Vec3 => {
   return eqjToEcliptic({ x: Math.cos(dec) * Math.cos(ra), y: Math.cos(dec) * Math.sin(ra), z: Math.sin(dec) });
 };
 const STAR_DIRS: Array<{ d: Vec3; mag: number }> = BRIGHT_STARS.map(s => ({ d: raDecDir(s.ra, s.dec), mag: s.mag }));
-const CONSTELLATION_SEGMENTS: Array<[Vec3, Vec3]> = CONSTELLATION_FIGURES.flatMap(c =>
+let CONSTELLATION_SEGMENTS: Array<[Vec3, Vec3]> = CONSTELLATION_FIGURES.flatMap(c =>
   c.lines.map(([a, b]) => [raDecDir(a[0], a[1]), raDecDir(b[0], b[1])] as [Vec3, Vec3]),
 );
+
+if (typeof window !== "undefined")
+  loadSkyFigures()
+    .then(figs => {
+      CONSTELLATION_SEGMENTS = figs.flatMap(f =>
+        f.lines.flatMap(run => run.slice(1).map((b, i) => [raDecDir(run[i]![0], run[i]![1]), raDecDir(b[0], b[1])] as [Vec3, Vec3])),
+      );
+    })
+    .catch(() => {});
 
 /* ── world: every body's position this frame ── */
 
@@ -368,7 +387,7 @@ function importance(b: AnyBody): number {
 
 function presetDist(level: LevelId, focus: string | null, mode: ScaleMode, kind?: string): number {
   const lv = LEVEL_BY_ID[level];
-  if (lv.id === "galaxy" || !focus || focus === lv.focus || focus === "sun") {
+  if (isFar(lv.id) || !focus || focus === lv.focus || focus === "sun") {
     return lv.frame[mode] * DIST_PER_FRAME;
   }
   if (focus === "earth") return LEVEL_BY_ID.earth.frame[mode] * DIST_PER_FRAME;
@@ -381,8 +400,7 @@ function presetDist(level: LevelId, focus: string | null, mode: ScaleMode, kind?
 
 function formatScale(units: number, mode: ScaleMode, scene: SceneKind): string {
   if (scene === "galaxy") {
-    if (units >= 1e6) return `${(units / 1e6).toLocaleString(undefined, { maximumFractionDigits: 1 })} million ly`;
-    return `${Math.round(units).toLocaleString()} ly`;
+    return lyLabel(units);
   }
   if (mode === "log") return "";
   if (units < 0.05) return `${Math.round((units * AU_KM) / 1000).toLocaleString()} thousand km`;
@@ -599,6 +617,11 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
   // paused at that moment, so the planets show it.
   const [playing, setPlaying] = useState(() => isClockLive());
   const [following, setFollowing] = useState<string | null>(null);
+  const [farNames, setFarNames] = useState<Array<{ name: string; id: string }>>([]);
+  const farRef = useRef<ReturnType<typeof readGalaxies> | null>(null);
+  /** The globe keeps turning to hold the chosen satellite in the middle until you drag. */
+  const trackSatRef = useRef(false);
+  const focusFarRef = useRef<(id: string) => void>(() => {});
   const [readout, setReadout] = useState({ date: "", offset: 0, deep: "", deepMyr: 0 });
   const [index, setIndex] = useState(() => new OrreryIndex());
   const [starNames, setStarNames] = useState<Array<{ name: string; i: number }>>([]);
@@ -685,7 +708,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
     (next: LevelId, scaleMode: ScaleMode) => {
       const cam = camRef.current;
       const lv = LEVEL_BY_ID[next];
-      const scene: SceneKind = next === "galaxy" ? "galaxy" : next === "globe" ? "earth" : "solar";
+      const scene: SceneKind = isFar(next) ? "galaxy" : next === "globe" ? "earth" : "solar";
       cam.goalPitch = (lv.pitchDeg * Math.PI) / 180;
       cam.focus = lv.focus;
       cam.goalDist = presetDist(next, lv.focus, scaleMode);
@@ -709,6 +732,11 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
   );
 
   const chooseLevel = (next: LevelId) => {
+    if (selectedRef.current?.type === "gal") {
+      selectedRef.current = null;
+      setSelected(null);
+      setCard(null);
+    }
     levelRef.current = next;
     setLevel(next);
     applyLevel(next, modeRef.current);
@@ -726,7 +754,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
 
   const focusBody = (id: string) => {
     const cam = camRef.current;
-    if (cam.scene !== "solar" || levelRef.current === "galaxy") {
+    if (cam.scene !== "solar" || isFar(levelRef.current)) {
       levelRef.current = "system";
       setLevel("system");
       applyLevel("system", modeRef.current);
@@ -741,7 +769,29 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
     setFollowing(id === "sun" ? null : id);
   };
 
+  /** Centre the far view on anything out there, and come close enough to see it. */
+  const focusFar = (id: string) => {
+    const cam = camRef.current;
+    const o = farObject(id, farRef.current, starsRef.current, deepYearsRef.current);
+    if (!o) return;
+    if (cam.scene !== "galaxy") {
+      const next: LevelId = o.near ? "galaxy" : o.group ? "group" : "laniakea";
+      levelRef.current = next;
+      setLevel(next);
+      applyLevel(next, modeRef.current);
+    }
+    cam.from = cam.target;
+    cam.blend = reduceMotion ? 1 : 0;
+    cam.focus = id;
+    cam.goalDist = o.frame * DIST_PER_FRAME;
+    if (reduceMotion) cam.dist = cam.goalDist;
+  };
+  useEffect(() => {
+    focusFarRef.current = focusFar;
+  });
+
   const enableLayerFor = (sel: Sel) => {
+    if (sel.type === "gal") return;
     const layer =
       sel.type === "star"
         ? "stars"
@@ -769,11 +819,17 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
     }
     selectedRef.current = sel;
     setSelected(sel);
-    if (sel.type === "body") {
+    trackSatRef.current = false;
+    if (sel.type === "gal") {
+      focusFar(sel.id);
+    } else if (sel.type === "star" && camRef.current.scene === "galaxy") {
+      focusFar(`s:${sel.i}`);
+    } else if (sel.type === "body") {
       if (fly || camRef.current.scene === "solar") focusBody(sel.id);
     } else if (sel.type === "sat") {
       if (camRef.current.scene !== "earth") chooseLevel("globe");
-    } else if (fly) {
+      trackSatRef.current = true;
+    } else {
       const s = starsRef.current[sel.i];
       if (!s) return;
       const cam = camRef.current;
@@ -869,8 +925,9 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
     for (const b of index.bodies) out.set(b.name, { type: "body", id: b.id });
     for (const s of starNames) if (!out.has(s.name)) out.set(s.name, { type: "star", i: s.i });
     for (const s of satNamed) out.set(s.name, { type: "sat", i: s.i });
+    for (const f of farNames) if (!out.has(f.name)) out.set(f.name, { type: "gal", id: f.id });
     return out;
-  }, [index, starNames, satNamed]);
+  }, [index, starNames, satNamed, farNames]);
 
   /** Any tracked object by NORAD number or name prefix (too many for the list). */
   const findSat = (q: string): Sel | null => {
@@ -1124,7 +1181,31 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
 
     if (!simMsRef.current) simMsRef.current = Date.now();
     const fontFamily = getComputedStyle(canvas).fontFamily || "system-ui, sans-serif";
-    const galaxyStars = galaxyStarField(1400);
+    const milkyStars = discStars(3200);
+    const otherStars = discStars(2600, 21, 0.5);
+    let farAsked = false;
+    const askFar = () => {
+      if (farAsked) return;
+      farAsked = true;
+      loadOrreryLayer<GalaxiesJson>("galaxies")
+        .then(j => {
+          if (!alive) return;
+          const far = readGalaxies(j);
+          farRef.current = far;
+          root.dataset.galaxies = String(far.list.length);
+          const names = [{ name: "Milky Way", id: "core" }, { name: "Sagittarius A*", id: "core" }];
+          far.list.forEach((g, i) => {
+            if (g.common) names.push({ name: g.common.replace(/ Galaxy$/, g.common.split(" ").length > 2 ? "" : " Galaxy"), id: `g:${i}` });
+            if (g.common || g.cat[0] === "M" || g.home === 1) names.push({ name: g.cat, id: `g:${i}` });
+          });
+          far.clusters.forEach((c, i) => names.push({ name: c.name, id: `c:${i}` }));
+          DEEP_SKY_OBJECTS.forEach((d, i) => INNER_SKY_LY[d.id] && names.push({ name: d.name, id: `d:${i}` }));
+          setFarNames(names);
+          kick();
+        })
+        .catch(() => (farAsked = false));
+    };
+    const farTimer = window.setTimeout(askFar, 4000);
     const orbitCache = new Map<string, { center: number; true: Vec3[]; log: Vec3[] }>();
     const catalogOrbitLog = new Map<string, Vec3[]>();
     const helioBodies = ORRERY_BODIES.filter(b => b.parent === "sun");
@@ -1174,8 +1255,10 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
         return clamp(d, min, sys * 5);
       }
       const g = LEVEL_BY_ID.galaxy.frame[m] * DIST_PER_FRAME;
-      if (fromUser && d < g * 0.12) return switchTo("system");
-      return clamp(d, g * 0.08, g * 4);
+      const o = cam.focus ? farObject(cam.focus, farRef.current, starsRef.current, deepYearsRef.current) : null;
+      const home = !o || cam.focus === "sun";
+      if (fromUser && home && d < g * 0.12) return switchTo("system");
+      return clamp(d, home ? g * 0.08 : o.frame * 0.22 * DIST_PER_FRAME, 1.1e9 * DIST_PER_FRAME);
     };
 
     /* ── input: drag to orbit, pinch / wheel to zoom, tap to pick ── */
@@ -1213,6 +1296,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
         cam.pitch = clamp(cam.pitch + dy * 0.006, -1.45, 1.52);
         cam.goalPitch = null;
         cam.goalYaw = null;
+        if (moved > 8) trackSatRef.current = false;
         moved += Math.abs(dx) + Math.abs(dy);
       } else if (pointers.size === 2 && pinch && pinch.d > 0) {
         const d = pairDistance();
@@ -1278,6 +1362,10 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
       }
       if (best) {
         const sat = best.id.startsWith("sat:") ? Number(best.id.slice(4)) : -1;
+        if (best.id.startsWith("gal:")) {
+          pickRef.current({ type: "gal", id: best.id.slice(4) }, false);
+          return;
+        }
         pickRef.current(sat >= 0 ? { type: "sat", i: sat } : { type: "body", id: best.id }, false);
         return;
       }
@@ -1299,6 +1387,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
           return;
         }
       }
+      if (camRef.current.scene === "galaxy") return;
       const star = pickStarAt(px, py, dpr);
       if (star !== null) pickRef.current({ type: "star", i: star }, false);
     };
@@ -1662,124 +1751,32 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
     };
 
     const drawGalaxy = (cam: Cam, w: number, h: number, dpr: number, alpha: number) => {
-      const m = modeRef.current;
-      const { project, projectDir, F } = makeProjector(cam, w, h);
-      ctx.globalAlpha = alpha;
-      drawStars(projectDir, 0.6, dpr);
-      for (const s of galaxyStars) {
-        const p = project(s);
-        if (!p) continue;
-        ctx.fillStyle = `rgba(214, 206, 255, ${s.a.toFixed(3)})`;
-        const size = clamp((F / p.depth) * 320, 0.7, 2.4) * dpr;
-        ctx.fillRect(p.x, p.y, size, size);
-      }
-      const core = project(ZERO);
-      if (core) {
-        const rr = (F / core.depth) * 9000;
-        const g = ctx.createRadialGradient(core.x, core.y, 0, core.x, core.y, Math.max(2, rr));
-        g.addColorStop(0, "rgba(255, 236, 210, 0.55)");
-        g.addColorStop(1, "rgba(160, 140, 255, 0)");
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(core.x, core.y, Math.max(2, rr), 0, Math.PI * 2);
-        ctx.fill();
-      }
-      const ring: Vec3[] = [];
-      for (let i = 0; i <= 96; i++) {
-        const a = (i / 96) * Math.PI * 2;
-        ring.push({ x: GALAXY.sunRadiusLy * Math.cos(a), y: GALAXY.sunRadiusLy * Math.sin(a), z: 0 });
-      }
-      strokePath(ring, project, "rgba(255, 214, 140, 0.35)", 0.9 * dpr, [3 * dpr, 5 * dpr]);
-
-      const years = deepYearsRef.current;
-      const sunAngle = sunGalacticAngle(years);
-      const behind: Array<Projected | null> = [];
-      for (let i = 24; i >= 0; i--) {
-        const a = sunAngle + (i / 24) * (Math.PI / 4);
-        behind.push(project({ x: GALAXY.sunRadiusLy * Math.cos(a), y: GALAXY.sunRadiusLy * Math.sin(a), z: 0 }));
-      }
-      ctx.strokeStyle = "#ffd98a";
-      ctx.lineWidth = 2 * dpr;
-      ctx.lineCap = "round";
-      for (let i = 1; i < behind.length; i++) {
-        const p0 = behind[i - 1];
-        const p1 = behind[i];
-        if (!p0 || !p1) continue;
-        ctx.globalAlpha = alpha * (i / behind.length) * 0.8;
-        ctx.beginPath();
-        ctx.moveTo(p0.x, p0.y);
-        ctx.lineTo(p1.x, p1.y);
-        ctx.stroke();
-      }
-      ctx.globalAlpha = alpha;
-      const sunPos = sunGalacticPosition(years);
-      const sun = project(sunPos);
-      const dLy = andromedaDistanceLy(years);
-      const and = project(andromedaShown(m, years));
-
-      ctx.font = `${10 * dpr}px ${fontFamily}`;
-      ctx.textAlign = "center";
-      const placed: Array<[number, number, number, number]> = [];
-      const line = 13 * dpr;
-      if (core) {
-        ctx.fillStyle = "#ffffff";
-        ctx.beginPath();
-        ctx.arc(core.x, core.y, 2 * dpr, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      // Labels sit on the side away from their neighbour so the three groups never stack.
-      const sunAboveCore = Boolean(sun && core && sun.y < core.y);
-      if (sun) {
-        ctx.fillStyle = "#ffd98a";
-        ctx.beginPath();
-        ctx.arc(sun.x, sun.y, 3.2 * dpr, 0, Math.PI * 2);
-        ctx.fill();
-        const y0 = sunAboveCore ? sun.y - 9 * dpr - line : sun.y + 16 * dpr;
-        if (drawLabel(ctx, placed, "Sun + every planet · 26,000 ly out", sun.x, y0, 0.9, dpr)) {
-          drawLabel(ctx, placed, "one lap ≈ 230 million years", sun.x, y0 + line, 0.6, dpr);
-        }
-      }
-      if (core) {
-        const y = sunAboveCore ? core.y + 18 * dpr : core.y - 10 * dpr;
-        drawLabel(ctx, placed, "Sgr A* · the black hole at the centre", core.x, y, 0.85, dpr);
-      }
-      if (and) {
-        const radiusLy = m === "log" ? 12_000 : GALAXY.andromedaRadiusLy;
-        const rx = Math.max(3 * dpr, (F / and.depth) * radiusLy);
-        const g = ctx.createRadialGradient(and.x, and.y, 0, and.x, and.y, rx);
-        g.addColorStop(0, "rgba(255, 240, 220, 0.75)");
-        g.addColorStop(0.3, "rgba(200, 180, 255, 0.3)");
-        g.addColorStop(1, "rgba(160, 140, 255, 0)");
-        ctx.save();
-        ctx.translate(and.x, and.y);
-        ctx.scale(1, 0.38);
-        ctx.rotate(0.6);
-        ctx.translate(-and.x, -and.y);
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(and.x, and.y, rx, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-        const mly = (dLy / 1e6).toFixed(2);
-        const below = !sun || and.y >= sun.y;
-        const y0 = below ? and.y + 18 * dpr : and.y - 12 * dpr - 2 * line;
-        if (drawLabel(ctx, placed, `Andromeda · ${mly} million ly`, and.x, y0, 0.9, dpr)) {
-          drawLabel(
-            ctx,
-            placed,
-            m === "log" ? "closing at 110 km/s · pulled in to fit" : "closing at 110 km/s · true distance",
-            and.x,
-            y0 + line,
-            0.6,
-            dpr,
-          );
-          drawLabel(ctx, placed, "merger in ~4.5 billion years", and.x, y0 + 2 * line, 0.5, dpr);
-        }
-        root.dataset.andromedaPx = `${(and.x / dpr).toFixed(1)},${(and.y / dpr).toFixed(1)}`;
-      }
+      askFar();
       hits = [];
+      const years = deepYearsRef.current;
+      const { project: straight, F } = makeProjector(cam, w, h);
+      // With a card open the centre sits lower, so what you chose is never behind it.
+      farShift += ((selectedRef.current ? h * 0.13 : 0) - farShift) * 0.12;
+      const project = (p: Vec3) => {
+        const s = straight(p);
+        if (s) s.y += farShift;
+        return s;
+      };
+      drawFarScene({
+        ctx, w, h, dpr, alpha, years, project, F, target: cam.target, frame: cam.dist / DIST_PER_FRAME, focus: cam.focus,
+        far: farRef.current, stars: starsRef.current, milkyStars, otherStars, clockMs: playingRef.current ? performance.now() : 0,
+        font: `${10 * dpr}px ${fontFamily}`,
+        label: (text, x, y, a, color) => drawLabel(ctx, farPlaced, text, x, y, a, dpr, color),
+        begin: () => (farPlaced = []),
+        hit: (id, x, y, r) => hits.push({ id: `gal:${id}`, x, y, r }),
+        probe: (id, x, y) => {
+          if (id === "g:M31") root.dataset.andromedaPx = `${(x / dpr).toFixed(1)},${(y / dpr).toFixed(1)}`;
+        },
+      });
       ctx.globalAlpha = 1;
     };
+    let farShift = 0;
+    let farPlaced: Array<[number, number, number, number]> = [];
 
     const moonBody = ORRERY_BODIES.find(b => b.id === "moon");
     let moonRing: { center: number; pts: Vec3[] } | null = null;
@@ -2030,6 +2027,8 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
     };
 
     const drawScaleBar = (cam: Cam, w: number, h: number, dpr: number, alpha: number) => {
+      // Bottom left, clear of the header and the phone's notch.
+      const scaleY = h - 44 * dpr;
       const m = modeRef.current;
       if (cam.scene !== "galaxy" && m === "log") {
         ctx.globalAlpha = alpha * 0.7;
@@ -2037,7 +2036,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
         ctx.font = `${9 * dpr}px ${fontFamily}`;
         ctx.textAlign = "left";
         const text = cam.scene === "earth" ? "Earth to scale · heights above it log-compressed" : "log distances · sizes not to scale";
-        ctx.fillText(text, 16 * dpr, 76 * dpr);
+        ctx.fillText(text, 16 * dpr, scaleY - 6 * dpr);
         ctx.globalAlpha = 1;
         return "log";
       }
@@ -2050,19 +2049,24 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
       ctx.strokeStyle = "rgba(236, 232, 255, 0.6)";
       ctx.lineWidth = dpr;
       ctx.beginPath();
-      ctx.moveTo(16 * dpr, 82 * dpr);
-      ctx.lineTo(16 * dpr + px, 82 * dpr);
+      ctx.moveTo(16 * dpr, scaleY);
+      ctx.lineTo(16 * dpr + px, scaleY);
       ctx.stroke();
       ctx.fillStyle = "rgba(236, 232, 255, 0.7)";
       ctx.font = `${9 * dpr}px ${fontFamily}`;
       ctx.textAlign = "left";
       const label = earthKm ? `${len.toLocaleString()} km` : formatScale(len, m, cam.scene);
-      ctx.fillText(label, 16 * dpr, 76 * dpr);
+      ctx.fillText(label, 16 * dpr, scaleY - 6 * dpr);
       ctx.globalAlpha = 1;
       return label;
     };
 
     const selPosition = (sel: Sel, jd: number, date: Date): Vec3 | null => {
+      if (sel.type === "gal") {
+        const o = farObject(sel.id, farRef.current, starsRef.current, 0);
+        const sun = sunGalacticPosition(0);
+        return o ? scaleV({ x: o.pos.x - sun.x, y: o.pos.y - sun.y, z: o.pos.z - sun.z }, 63_241.077) : null;
+      }
       if (sel.type === "body") return indexRef.current.helioAt(sel.id, jd);
       if (sel.type === "sat") {
         const p = satPosKm(sel.i, date.getTime());
@@ -2073,7 +2077,9 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
       return s ? starHelioAu(s, s.d) : null;
     };
     const selName = (sel: Sel) =>
-      sel.type === "body"
+      sel.type === "gal"
+        ? (farObject(sel.id, farRef.current, starsRef.current, 0)?.name ?? "galaxy")
+        : sel.type === "body"
         ? (indexRef.current.byId.get(sel.id)?.name ?? sel.id)
         : sel.type === "sat"
           ? (satRef.current?.rows[sel.i]?.[1] ?? "satellite")
@@ -2086,18 +2092,21 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
       const row = data?.rows[i];
       if (!data || !row) return null;
       const debris = data.layer[i] === 1;
+      const cat = satcatFor(row[0], API_BASE, () => kick());
+      const id = identifyOrbit(row[1], cat, debris);
       const p = satPosKm(i, date.getTime());
       const sub = debris
         ? (DEBRIS_LABEL[data.group[i] ?? ""] ?? "Debris")
         : `${ORBIT_CLASS_LABEL[orbitShape(row[4], row[5], row[6]).cls]}${/^STARLINK/.test(row[1]) ? " · Starlink" : ""}`;
       const age: CardRow = ["Orbit data", data.fetchedAt ? `from ${dateTimeLabel(new Date(data.fetchedAt))}` : "—"];
-      if (!p) return { key: `sat-${i}`, title: row[1], sub, rows: [["Status", "no position at this time"], ["NORAD id", String(row[0])], age] };
+      if (!p) return { key: `sat-${i}`, title: row[1], sub, rows: [...orbitRows(id, cat === undefined), ["Status", "no position at this time"], ["NORAD id", String(row[0])], age] };
       const m = measureSat(row, p, satVelKm(i), date);
       return {
         key: `sat-${i}`,
         title: row[1],
         sub,
         rows: [
+          ...orbitRows(id, cat === undefined),
           ["Altitude", `${Math.round(m.altKm).toLocaleString()} km`],
           ["Speed", kmS(m.speedKmS)],
           ["Orbit", minutesLabel(m.periodMin)],
@@ -2117,6 +2126,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
       const sel = selectedRef.current;
       let c: Card | null = null;
       if (sel?.type === "body") c = bodyCard(indexRef.current, sel.id, date);
+      else if (sel?.type === "gal") c = farObject(sel.id, farRef.current, starsRef.current, deepYearsRef.current)?.card() ?? null;
       else if (sel?.type === "sat") c = satCard(sel.i, date);
       else if (sel?.type === "star" && starsRef.current[sel.i]) c = starCard(starsRef.current[sel.i]!, sel.i);
       setCard(c);
@@ -2272,7 +2282,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
       }
       const focusPos =
         cam.scene === "galaxy"
-          ? scaleV(andromedaShown(m, deepYearsRef.current), 0.42)
+          ? farCentre(cam.focus, levelRef.current, farRef.current, starsRef.current, deepYearsRef.current)
           : inEarth
             ? ZERO
             : scenePos(W, W.helio.has(cam.focus ?? "sun") ? (cam.focus ?? "sun") : "sun", m);
@@ -2285,6 +2295,27 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
       const k = reduceMotion ? 1 : 1 - Math.exp(-dt * 4.5);
       // While a scene fades out the camera keeps its zoom toward the next one; the new scene settles in after.
       if (cam.fadeDir >= 0) cam.dist = Math.exp(lerp(Math.log(cam.dist), Math.log(cam.goalDist), k));
+      if (inEarth && trackSatRef.current && selectedRef.current?.type === "sat") {
+        const p = satPosKm(selectedRef.current.i, simMsRef.current);
+        if (p) {
+          const at = earthScene(p);
+          cam.goalYaw = Math.atan2(at.x, -at.y);
+          cam.goalPitch = clamp(Math.atan2(at.z, Math.hypot(at.x, at.y)), -1.45, 1.52);
+        }
+      }
+      if (cam.scene === "galaxy" && cam.fadeDir === 0) {
+        // The level chips follow the zoom; with nothing chosen the centre slides to that level's own middle.
+        const f = cam.dist / DIST_PER_FRAME;
+        const lv: LevelId = f < 420_000 ? "galaxy" : f < 26e6 ? "group" : "laniakea";
+        if (lv !== levelRef.current && Math.abs(Math.log(cam.dist / cam.goalDist)) < 0.25) {
+          levelRef.current = lv;
+          setLevel(lv);
+          if (!cam.focus) {
+            cam.from = cam.target;
+            cam.blend = 0;
+          }
+        }
+      }
       if (cam.goalPitch !== null) {
         cam.pitch = lerp(cam.pitch, cam.goalPitch, k);
         if (Math.abs(cam.pitch - cam.goalPitch) < 0.002) cam.goalPitch = null;
@@ -2318,7 +2349,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
             dpr,
             log: m === "log",
           },
-          L.stars ? alpha * (solar ? 1 : inEarth ? 0.8 : 0.6) : 0,
+          L.stars && (solar || inEarth) ? alpha * (solar ? 1 : 0.8) : 0,
           {
             asteroids: {
               alpha: solar && L.asteroids ? alpha * 0.38 * clamp((frameR / inner - 0.25) / 0.5, 0, 1) : 0,
@@ -2373,7 +2404,10 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
         setReadout({
           date: cam.scene === "earth" ? dateTimeLabel(date) : dateLabel(date),
           offset,
-          deep: `+${(deepYearsRef.current / 1e6).toFixed(1)} Myr · Sun's lap ${lap.toFixed(0)}%`,
+          deep:
+            levelRef.current === "galaxy"
+              ? `+${(deepYearsRef.current / 1e6).toFixed(1)} Myr · Sun's lap ${lap.toFixed(0)}%`
+              : `+${(deepYearsRef.current / 1e6).toFixed(0)} Myr · space ${((spaceScale(deepYearsRef.current) - 1) * 100).toFixed(1)}% wider`,
           deepMyr: Math.round(deepYearsRef.current / 1e6),
         });
         updatePanels(date);
@@ -2399,6 +2433,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
       alive = false;
       for (const ev of KICK_EVENTS) root.removeEventListener(ev, kick, { capture: true });
       window.clearTimeout(denseTimer);
+      window.clearTimeout(farTimer);
       stop();
       whoosh.dispose();
       worker?.terminate();
@@ -2412,7 +2447,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
     };
   }, [reduceMotion]);
 
-  const galaxy = level === "galaxy";
+  const galaxy = isFar(level);
   const globe = level === "globe";
   const followName = following ? index.byId.get(following)?.name : null;
   const offsetHours = readout.offset * 8765.81;
@@ -2481,7 +2516,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
         </div>
       </header>
 
-      {card && !measure.on && !galaxy ? (
+      {card && !measure.on ? (
         <PmPanel className="onyx-orr-card" size="s" title={card.title} sub={card.sub} onClose={closeCard} closeLabel="Close measurements">
           <dl>
             {card.rows.map(([k, v]) => (
@@ -2604,7 +2639,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
               type="search"
               list="onyx-orr-names"
               value={query}
-              placeholder={globe ? "Find ISS, Hubble…" : "Find Titan, Halley…"}
+              placeholder={globe ? "Find ISS, Hubble…" : galaxy ? "Find Andromeda, Virgo…" : "Find Titan, Halley…"}
               aria-label="Find an object and fly to it"
               autoComplete="off"
               enterKeyHint="go"
@@ -2776,12 +2811,18 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
             ? "drag to turn · pinch in for the world map · tap a satellite or Earth to measure it"
             : level === "earth"
               ? "pinch into Earth to see its satellites · tap anything to measure it"
-              : "drag to turn · pinch to zoom · tap anything to measure it"}
+              : galaxy
+                ? level === "laniakea"
+                  ? "tap a galaxy or cluster to centre it, then pinch in · streams show which way things flow, drawn for the eye"
+                  : "tap anything to centre it, then pinch in to see it close"
+                : "drag to turn · pinch to zoom · tap anything to centre and measure it"}
         </p>
         <p className="onyx-orr-credit">
           {globe
             ? `Orbits: CelesTrak${orbitInfo ? ` · from ${dateTimeLabel(new Date(orbitInfo.fetchedAt))}` : ""} · SGP4 via satellite.js · Natural Earth`
-            : "Data: NASA/JPL SSD · Yale Bright Star Catalogue · astronomy-engine"}
+            : galaxy
+              ? "Galaxies: OpenNGC · Laniakea after Tully et al. 2014 · shapes and stars drawn from each galaxy's type, size and tilt"
+              : "Data: NASA/JPL SSD · Yale Bright Star Catalogue · astronomy-engine"}
           {" · "}
           <a href="/credits">Credits</a>
         </p>
@@ -2790,11 +2831,4 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
       )}
     </div>
   );
-}
-
-/** Andromeda's drawn position: true distance, or pulled in (log) so it fits beside the Milky Way. */
-function andromedaShown(mode: ScaleMode, years: number): Vec3 {
-  const dLy = andromedaDistanceLy(years);
-  const shown = mode === "log" ? 22_000 + 26_000 * (dLy / GALAXY.andromedaLy) : dLy;
-  return addV(sunGalacticPosition(0), scaleV(andromedaDirection(), shown));
 }

@@ -45,7 +45,7 @@ export type CraftJson = { id: string; name: string; kind: "spacecraft"; launch: 
 export type CloudJson = { source: string; epochJd: number; stride: number; rows: number[] };
 export type StarsJson = { source: string; rows: Array<number | string> };
 
-export const ORRERY_LAYER_FILES = ["bodies", "moons", "spacecraft", "stars", "asteroids", "centaurs", "kuiper"] as const;
+export const ORRERY_LAYER_FILES = ["bodies", "moons", "spacecraft", "stars", "asteroids", "centaurs", "kuiper", "galaxies"] as const;
 export type OrreryLayerFile = (typeof ORRERY_LAYER_FILES)[number];
 
 const cache = new Map<string, Promise<unknown>>();

@@ -849,6 +849,9 @@ export function OnyxApp({
       <OnyxYou
         key={vaultEpoch}
         nowChord={homeSnap?.chord ?? activeReading.chord}
+        phrase={distilled}
+        phraseFrom={{ signs: lockedMomentEntries.length, chart: natalEntries.length > 0, casts: embraced.length }}
+        onWhy={() => setMode("decompose")}
         onBack={goBack}
         onBirthSaved={next => {
           setBirth(next);
@@ -923,13 +926,9 @@ export function OnyxApp({
           <OnyxStarfield />
           <ChamberHeader title="Senses" guide="senses" />
           <div className="onyx-overlay">
-            <EmfReader
-              className="cp-card"
-              emfUt={emfUt ?? null}
-              live={Boolean(emfLive)}
-              method={emfMethod ?? null}
-              latDeg={lat}
-            />
+            {emfLive || (emfMethod && emfMethod !== "magnetometer-api-unavailable") ? (
+              <EmfReader className="cp-card" emfUt={emfUt ?? null} live={Boolean(emfLive)} method={emfMethod ?? null} latDeg={lat} />
+            ) : null}
             <SensorArray className="cp-card" autoAwaken {...sensorProps} />
           </div>
         </div>

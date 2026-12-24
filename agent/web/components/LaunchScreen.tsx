@@ -41,7 +41,7 @@ export function LaunchScreen({
     <div
       className={`cp-launch${phase !== "void" ? " cp-launch-visible" : ""}${exiting ? " cp-launch-exit" : ""}`}
       role="dialog"
-      aria-label="Delphi launch sequence"
+      aria-label="Pneuma Mundi launch sequence"
       aria-busy={!exiting}
     >
       <div className="cp-launch-bg" aria-hidden />
@@ -57,7 +57,7 @@ export function LaunchScreen({
           <OracleLogo size={100} stage={logoStage} className="cp-launch-oracle" />
         </div>
 
-        <h1 className="cp-launch-title">DELPHI</h1>
+        <h1 className="cp-launch-title">PNEUMA MUNDI</h1>
         <p className="cp-launch-tagline">COSMIC CLOCK | ASTRONOMICAL GUIDANCE</p>
 
         <div className="cp-launch-telemetry">

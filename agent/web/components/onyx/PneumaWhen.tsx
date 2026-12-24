@@ -2,21 +2,14 @@
 
 /**
  * "When" — the temple's one time control, the same in the Heliodrome, the Orrery and the
- * Earth view. Shows Live or the held moment; tap it to pick a date and hour (time holds
- * there everywhere); Now runs live again.
+ * Earth view. Shows Live or the held moment; tap it to pick a year, month, day and hour (time
+ * holds there everywhere); Now runs live again.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { usePneumaClock } from "../../hooks/usePneumaClock";
-import {
-  clockLabel,
-  clockMs,
-  fromLocalInputValue,
-  fromYearInput,
-  goLive,
-  holdAt,
-  toLocalInputValue,
-} from "../../lib/cosmic/pneumaClock";
+import { clockLabel, clockMs, goLive, holdAt } from "../../lib/cosmic/pneumaClock";
+import { GemDateSheet, momentToMs, msToMoment, type GemMoment } from "./GemDate";
 
 export function PneumaWhen({
   by,
@@ -37,31 +30,8 @@ export function PneumaWhen({
   onLive?: () => void;
 }) {
   const clock = usePneumaClock();
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState("");
-  // The date picker stops at year 1; the Year box reaches thousands of years back ("12000 BCE").
-  const [yearDraft, setYearDraft] = useState("");
-  const [yearBad, setYearBad] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const t = window.setTimeout(() => inputRef.current?.focus(), 0);
-    return () => window.clearTimeout(t);
-  }, [open]);
-
-  /** Returns false when the Year box cannot be read (the box then says so). */
-  const apply = (v: string): boolean => {
-    const typed = yearDraft.trim();
-    const ms = typed ? fromYearInput(typed, fromLocalInputValue(v)) : fromLocalInputValue(v);
-    if (!Number.isFinite(ms)) {
-      if (typed) setYearBad(true);
-      return false;
-    }
-    holdAt(ms, by);
-    onPicked?.(ms);
-    return true;
-  };
+  const [open, setOpen] = useState<GemMoment | null>(null);
+  const close = useCallback(() => setOpen(null), []);
 
   const live = clock.mode === "live";
   return (
@@ -69,17 +39,10 @@ export function PneumaWhen({
       <button
         type="button"
         className={`${chipClass}${live ? "" : " on"}`}
-        aria-expanded={open}
+        aria-expanded={!!open}
         aria-label={live ? "Time is live. Choose a date" : `Time held at ${clockLabel(clock)}. Choose a date`}
         title="Choose a date and hour. Time holds there in every chamber."
-        onClick={() => {
-          if (!open) {
-            setDraft(toLocalInputValue(clockMs()));
-            setYearDraft("");
-            setYearBad(false);
-          }
-          setOpen(!open);
-        }}
+        onClick={() => setOpen(open ? null : msToMoment(clockMs()))}
       >
         {live ? "Live" : clockLabel(clock)}
       </button>
@@ -89,7 +52,7 @@ export function PneumaWhen({
           className={`${chipClass} ghost`}
           onClick={() => {
             goLive(by);
-            setOpen(false);
+            setOpen(null);
             onLive?.();
           }}
         >
@@ -97,50 +60,16 @@ export function PneumaWhen({
         </button>
       ) : null}
       {open ? (
-        <span className="onyx-when-pick">
-          <input
-            ref={inputRef}
-            type="datetime-local"
-            className="onyx-when-input"
-            aria-label="Date and hour to hold time at"
-            min="0001-01-01T00:00"
-            max="9999-12-31T23:59"
-            value={draft}
-            onChange={e => setDraft(e.target.value)}
-            onKeyDown={e => {
-              if (e.key === "Enter") {
-                if (apply(draft)) setOpen(false);
-              } else if (e.key === "Escape") setOpen(false);
-            }}
-          />
-          <input
-            type="text"
-            inputMode="text"
-            className="onyx-when-input onyx-when-year"
-            aria-label="Or a year, for example 12000 BCE"
-            aria-invalid={yearBad || undefined}
-            placeholder="or year: 12000 BCE"
-            value={yearDraft}
-            onChange={e => {
-              setYearDraft(e.target.value);
-              setYearBad(false);
-            }}
-            onKeyDown={e => {
-              if (e.key === "Enter") {
-                if (apply(draft)) setOpen(false);
-              } else if (e.key === "Escape") setOpen(false);
-            }}
-          />
-          <button
-            type="button"
-            className={chipClass}
-            onClick={() => {
-              if (apply(draft)) setOpen(false);
-            }}
-          >
-            Hold here
-          </button>
-        </span>
+        <GemDateSheet
+          value={open}
+          onClose={close}
+          onDone={m => {
+            const ms = momentToMs(m);
+            holdAt(ms, by);
+            onPicked?.(ms);
+            setOpen(null);
+          }}
+        />
       ) : null}
     </span>
   );

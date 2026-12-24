@@ -19,7 +19,7 @@ export function BottomNav({
   onChange: (tab: AppTab) => void;
 }) {
   return (
-    <nav className="cp-tabbar cp-tabbar-6" role="tablist" aria-label="DELPHI sections">
+    <nav className="cp-tabbar cp-tabbar-6" role="tablist" aria-label="Pneuma Mundi sections">
       {TABS.map(t => {
         const active = t.id === tab;
         return (

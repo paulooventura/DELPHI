@@ -475,7 +475,7 @@ export function drawConstellationLines(
   const breathe = 0.82 + Math.sin(pulse * 0.55) * 0.04;
   ctx.globalAlpha = breathe;
   ctx.strokeStyle = color;
-  ctx.lineWidth = 0.55;
+  ctx.lineWidth = 1;
   ctx.lineCap = "round";
   ctx.shadowColor = glow;
   ctx.shadowBlur = 2;
@@ -498,7 +498,7 @@ export function drawConstellationLabel(
   color: string,
 ) {
   ctx.save();
-  ctx.font = `500 8px ${OBS.typography.micro}`;
+  ctx.font = `600 12px ${OBS.typography.micro}`;
   ctx.textAlign = "center";
   ctx.fillStyle = color;
   ctx.shadowColor = "rgba(169, 156, 255, 0.18)";

@@ -156,6 +156,23 @@ export function OnyxSky({
   const [aimed, setAimed] = useState<AimedSkyObject | null>(null);
   const aimedLiveRef = useRef<AimedSkyObject | null>(null);
   const openAimedDetailRef = useRef<(() => void) | null>(null);
+  // Constellation figures over the stars: on until you turn them off; this phone remembers.
+  const [constellations, setConstellations] = useState(() => {
+    try {
+      return localStorage.getItem("pm-constellations") !== "0";
+    } catch {
+      return true;
+    }
+  });
+  const toggleConstellations = () =>
+    setConstellations(on => {
+      try {
+        localStorage.setItem("pm-constellations", on ? "0" : "1");
+      } catch {
+        /* private mode */
+      }
+      return !on;
+    });
   const [skyDetail, setSkyDetail] = useState<SkyObjectDetail | null>(null);
   const [lockHold, setLockHold] = useState<PendingSkyLock | null>(null);
   const [lockRemainMs, setLockRemainMs] = useState(0);
@@ -459,6 +476,7 @@ export function OnyxSky({
             paused={orreryOpen}
             onEmptyTap={onEmptySkyTap}
             debugHud={debug}
+            constellations={constellations}
           />
         </div>
 
@@ -555,6 +573,15 @@ export function OnyxSky({
                 title="Pull back and watch the planets and moons cycle on their real orbits"
               >
                 Orrery
+              </button>
+              <button
+                type="button"
+                className={`onyx-sky-align-btn${constellations ? " on" : ""}`}
+                aria-pressed={constellations}
+                onClick={toggleConstellations}
+                title="Show or hide the 88 constellations"
+              >
+                Constellations
               </button>
               <PneumaWhen by="aether" chipClass="onyx-sky-align-btn" />
               <button

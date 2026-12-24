@@ -55,10 +55,17 @@ function systemTitle(id: string): string {
 }
 
 export function OnyxYou({
+  phrase = "",
+  phraseFrom,
+  onWhy,
   nowChord,
   onBack,
   onBirthSaved,
 }: {
+  /** The phrase of this moment, and what went into it (Paulo, Dec 24 2026: it lives here, not on the home screen). */
+  phrase?: string;
+  phraseFrom?: { signs: number; chart: boolean; casts: number };
+  onWhy?: () => void;
   nowChord: Composition;
   /** @deprecated kept for call-site compat; birth place comes from city pick */
   placeLat?: number;
@@ -251,6 +258,20 @@ export function OnyxYou({
         <OnyxStarfield />
         <ChamberHeader title="Psyche" guide="psyche" onBack={onBack} />
         <div className="onyx-overlay onyx-you">
+          {phrase ? (
+            <section className="onyx-now-phrase" aria-label="The phrase of this moment">
+              <p className="onyx-now-kicker">The phrase of this moment</p>
+              <p className="onyx-now-line" aria-live="polite">{phrase}</p>
+              <p className="onyx-now-from">
+                Woven from {phraseFrom?.signs ?? 0} signs of the sky and the calendars
+                {phraseFrom?.chart ? ", your birth chart" : ""}
+                {phraseFrom?.casts ? `${phraseFrom.chart ? "" : ","} and ${phraseFrom.casts} reading${phraseFrom.casts === 1 ? "" : "s"} you kept` : ""}.
+                {phraseFrom?.chart && phraseFrom.casts ? "" : phraseFrom?.chart ? " Keep a divination and it deepens." : " Add your birthday below and it speaks to you."}
+              </p>
+              {onWhy ? <button type="button" className="onyx-ghost-btn" onClick={onWhy}>Why these words</button> : null}
+              <p className="onyx-now-note">A mirror for reflection, never a prediction.</p>
+            </section>
+          ) : null}
           <p className="onyx-layer-lead">Your natal chord — private, on this device</p>
 
           <div className="onyx-about-block onyx-you-blurb">

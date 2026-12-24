@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
 };
 
-const UPDATED = "5 December 2026";
+const UPDATED = "24 December 2026";
 
 
 /** Keep this page true to the code: lib/lore/birthStore, lib/vault, public/pm-telemetry.js, lib/native/skyAlerts. */
@@ -23,7 +23,7 @@ export default function PrivacyPage() {
         <div>
           <p className="pm-doc-kicker">Pneuma Mundi</p>
           <h1>Privacy</h1>
-          <p className="pm-doc-meta">Updated {UPDATED}. Applies to delphi.pauloventura.org and the Pneuma Mundi iOS app.</p>
+          <p className="pm-doc-meta">Updated {UPDATED}. Applies to delphi.pauloventura.org and the Pneuma Mundi apps for iPhone, iPad and Android.</p>
         </div>
       </header>
       <div className="pm-doc-box">
@@ -36,6 +36,11 @@ export default function PrivacyPage() {
       <h2>Stays on your device</h2>
       <ul>
         <li>Your birth date, hour and place (Psyche), your casts and your preferences, stored in the app&apos;s local storage.</li>
+        <li>
+          Your phone&apos;s senses (motion, magnetic field, light, sound level and others): read live on the Senses page, each with
+          its own switch, never saved and never sent. The microphone stays off until you turn it on; it measures loudness and
+          pitch and records nothing.
+        </li>
         <li>Sky alerts: the place you save for alerts (rounded to about 1 km) and the alert schedule. Notifications are planned and delivered by your phone.</li>
         <li>The sky, orrery and clock math. Your live location is used on the device to draw your sky.</li>
         <li>Place search and the name of the place you&apos;re in: both use a list of towns built into the app, so what you type and where you are aren&apos;t sent anywhere.</li>
@@ -49,8 +54,9 @@ export default function PrivacyPage() {
 
       <h2>Sent to our servers, used only to answer the request</h2>
       <ul>
-        <li>Your location, when you open the live sky or the world map, so we can return the aircraft and satellites near you. We don&apos;t store it; our host may keep ordinary request logs for a short time.</li>
-        <li>For the daily phrase: derived numbers (the &quot;axis math&quot;), never your birth data. These may be passed to an AI provider (Anthropic, OpenAI or Google) to word the phrase.</li>
+        <li>Your location, when you open the live sky or the world map, so we can return the aircraft and satellites near you. Our server asks the aircraft service about an area, rounded to about 10 km or to a map square, never your exact spot. We don&apos;t store it; our host may keep ordinary request logs for a short time.</li>
+        <li>When you open the card of a satellite, a plane, or a river gauge: its public number, or the area of the map you are looking at, so we can look up whose it is or how high the water stands.</li>
+        <li>For the phrase of the moment in Psyche: derived numbers (the &quot;axis math&quot;), never your birth data. The phrase is made on your phone; if you choose the deeper wording, these numbers may be passed to an AI provider (Anthropic, OpenAI or Google) to word the phrase.</li>
         <li>
           Questions you type into the Research console, which go to research and AI providers (Anthropic, OpenAI,
           Google, Perplexity, Exa, Serper and Valyu) to find sources. The app asks your permission once before the
@@ -65,8 +71,13 @@ export default function PrivacyPage() {
           service (the Norwegian Meteorological Institute). We don&apos;t store them.
         </li>
         <li>
+          The world map&apos;s pieces come straight from OpenFreeMap, and the heights for 3D ground, Topography, the drained sea and
+          the Stand here view from Terrain Tiles on Amazon Web Services. Like any website, they see your IP address and which
+          pieces of the map were asked for.
+        </li>
+        <li>
           If you turn on the world map&apos;s Clouds, Rain, Snow or Night lights layers, your device loads those map pieces
-          straight from NASA&apos;s GIBS service, which sees only which pieces of the map were asked for.
+          straight from NASA&apos;s GIBS service, in the same way.
         </li>
       </ul>
 
@@ -91,6 +102,11 @@ export default function PrivacyPage() {
           upload, with a key only your recovery key can open; we hold only the ciphertext and your email.
         </li>
         <li>
+          <b>Accuracy answers in the Adyton</b>, only if you tap one: the page&apos;s name, your answer on the five-step scale, and
+          the day. No name, account, device or address is kept with it, so we can&apos;t tell whose it is, and can&apos;t remove a
+          single answer later.
+        </li>
+        <li>
           <b>Agon enrollment</b>, only if you submit it. The{" "}
           <Link href="/agonprivacy">Agon privacy statement</Link> lists what each box asks and who can see it. Email,
           phone, certification files and a client request stay private. Nothing is sold, and the form never asks for a
@@ -110,8 +126,8 @@ export default function PrivacyPage() {
       <h2>Delete it</h2>
       <ul>
         <li>Account and backup: Psyche → your account card → Delete account. It removes the account and its encrypted backup at once.</li>
-        <li>On-device data: clear it in Psyche, or delete the app (or clear this site&apos;s data in your browser).</li>
-        <li>Sky alerts: Orrery → Alerts → turn them off or Forget place. Pending notifications are removed.</li>
+        <li>On-device data: clear your birth data in Psyche, or delete the app (or clear this site&apos;s data in your browser).</li>
+        <li>Sky alerts: Orrery → Controls → Alerts → turn them off or Forget place. Pending notifications are removed.</li>
       </ul>
 
       <h2>Children</h2>
@@ -120,13 +136,13 @@ export default function PrivacyPage() {
       <h2>Contact</h2>
       <p>
         Questions, requests or a report about something you saw in the app:{" "}
-        <a href="mailto:delphi@pauloventura.org">delphi@pauloventura.org</a>. More about the studio:{" "}
+        <a href="mailto:contact@pauloventura.org">contact@pauloventura.org</a>. More about the studio:{" "}
         <a href={WIX_HOME}>pauloventura.org</a>. If this policy changes, the date at the top changes with it.
       </p>
 
       </div>
       <p className="pm-doc-foot">
-        <a href="/">← Back to Pneuma Mundi</a>
+        <a href="/">← Back to Pneuma Mundi</a> · <Link href="/terms">Terms</Link> · <Link href="/credits">Credits &amp; data</Link>
       </p>
       <TimeSound />
     </main>

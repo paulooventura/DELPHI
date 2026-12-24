@@ -96,7 +96,7 @@ export default function AgonTermsPage() {
 
         <h2>9. Leaving, and removal</h2>
         <p>
-          You can leave at any time: write to <a href="mailto:delphi@pauloventura.org">delphi@pauloventura.org</a> from the email you
+          You can leave at any time: write to <a href="mailto:contact@pauloventura.org">contact@pauloventura.org</a> from the email you
           enrolled with, and we will remove your entry. We may remove an entry, or end a connection, when the rules are broken. We may tell
           the people involved when safety requires it.
         </p>
@@ -111,7 +111,7 @@ export default function AgonTermsPage() {
 
         <h2>11. If we disagree with you</h2>
         <p>
-          Write to us first at <a href="mailto:delphi@pauloventura.org">delphi@pauloventura.org</a>, and we will try to settle it in good
+          Write to us first at <a href="mailto:contact@pauloventura.org">contact@pauloventura.org</a>, and we will try to settle it in good
           faith. The law of the State of Tennessee, USA, applies, and the courts of Davidson County, Tennessee decide what we cannot settle.
         </p>
 
@@ -123,7 +123,7 @@ export default function AgonTermsPage() {
 
         <h2>Contact</h2>
         <p>
-          Questions, requests or a report: <a href="mailto:delphi@pauloventura.org">delphi@pauloventura.org</a>.
+          Questions, requests or a report: <a href="mailto:contact@pauloventura.org">contact@pauloventura.org</a>.
         </p>
       </div>
       <DocFoot here="terms" />

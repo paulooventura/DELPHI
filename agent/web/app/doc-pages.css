@@ -41,3 +41,16 @@
   .pm-doc-head{min-height:0;padding:1rem}.pm-doc-head img{height:64px}
   .pm-doc-box{padding:1rem 1rem 1.1rem;border-radius:12px}
 }
+
+/* The document pages are cut from the same emerald as the rooms (Paulo, Dec 24 2026). */
+.pm-doc-box{
+  --cut:16px;border:0;border-radius:0;
+  clip-path:polygon(var(--cut) 0,calc(100% - var(--cut)) 0,100% var(--cut),100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,var(--cut) 100%,0 calc(100% - var(--cut)),0 var(--cut));
+  background:linear-gradient(118deg,transparent 5%,rgba(223,255,236,.08) 7%,transparent 10%),linear-gradient(180deg,rgba(6,46,32,.82) 0,rgba(3,26,18,.92) 340px,rgba(2,16,11,.95) 100%);
+  box-shadow:inset 0 1px 0 rgba(223,255,236,.4),inset 0 0 0 1px rgba(60,150,108,.55);
+}
+.pm-doc-head{background:linear-gradient(90deg,rgba(2,16,11,.92) 0%,rgba(3,30,20,.66) 55%,rgba(3,30,20,.35) 100%),url("/allow-access-gem.jpg") center 30%/cover}
+.pm-doc-kicker,.pm-doc a{color:#9af0c4}
+.pm-doc h2{border-top-color:rgba(127,231,176,.28)}
+.pm-doc li::marker{color:#7fe7b0}
+@media (max-width:480px){.pm-doc-box{border-radius:0}}

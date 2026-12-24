@@ -704,3 +704,51 @@
   background: #0d0b10;
   font-family: var(--font-text);
 }
+
+/* ── Emerald, like every other slab in the temple (Paulo, Dec 24 2026) ── */
+.cp-sensor-array {
+  --cps-gold-hi: #dfffee; --cps-gold-b: #7fe7b0; --cps-ok: #7fe7b0; --cps-ink: #f2fff8; --cps-dim: rgba(220, 255, 238, 0.72);
+}
+.cp-sensor-tile, .cp-oracle-eye, .cp-sense-sheet, .cp-speed-dial, .cp-emf-reader {
+  --cut: 12px;
+  border: 0 !important; border-radius: 0 !important; backdrop-filter: none; -webkit-backdrop-filter: none;
+  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+  background:
+    var(--slab-gleam, none) calc(50% + var(--tx, 0) * 60%) 0 / 260% 100%,
+    linear-gradient(118deg, transparent 5%, rgba(223, 255, 236, 0.12) 9%, transparent 15%),
+    linear-gradient(152deg, rgba(40, 122, 86, 0.42) 0%, rgba(40, 122, 86, 0.12) 26%, transparent 52%),
+    linear-gradient(180deg, rgba(8, 62, 42, 0.7) 0%, rgba(4, 34, 23, 0.8) 44%, rgba(2, 18, 12, 0.9) 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(223, 255, 236, 0.42), inset 0 0 0 1px rgba(60, 150, 108, 0.6), inset 0 0 22px rgba(40, 122, 86, 0.28) !important;
+}
+.cp-sensor-grid { grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); }
+.cp-sensor-tile-row { gap: 6px; }
+.cp-sensor-tile-row .cp-sensor-label { flex: 1; min-width: 0; }
+.cp-sense-switch {
+  --cut: 6px; flex: none; min-width: 52px; min-height: 44px; margin: -8px -6px -8px 0; padding: 0 8px; border: 0; cursor: pointer; font: 600 12px/1 var(--font-ui, inherit); letter-spacing: 0.06em; color: rgba(220, 255, 238, 0.7);
+  background: transparent; display: grid; place-items: center;
+}
+.cp-sense-switch span {
+  display: block; min-width: 40px; padding: 8px 6px;
+  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+  background: rgba(1, 12, 8, 0.8); box-shadow: inset 0 0 0 1px rgba(70, 170, 122, 0.5);
+}
+.cp-sense-switch.is-on span { color: #04160f; background: linear-gradient(160deg, #eafff4 0%, #7fe7b0 45%, #2e8a62 100%); }
+.cp-sense-switch:focus-visible { outline: 2px solid #eafff4; outline-offset: -4px; }
+.cp-sensor-btn { min-height: 40px; border-radius: 0; border: 0; clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px); background: linear-gradient(180deg, rgba(46, 138, 98, 0.5), rgba(3, 30, 20, 0.8)); box-shadow: inset 0 0 0 1px rgba(70, 170, 122, 0.7); }
+.cp-emf-reader { padding: 16px; }
+.cp-emf-reader-header { display: flex; align-items: center; gap: 10px; }
+
+/* Name on one line with its switch; a status word drops underneath. */
+.cp-sensor-tile-row { flex-wrap: wrap; row-gap: 2px; }
+.cp-sensor-tile-row .cp-sensor-label { order: 1; flex: 1 1 60%; font-size: 12px; letter-spacing: 0.04em; line-height: 1.25; }
+.cp-sense-switch { order: 2; }
+.cp-sensor-chip { order: 3; }
+.cp-sensor-dot { order: 3; }
+
+.cp-sensor-tile-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+.cp-sensor-tile-row .cp-sensor-label { overflow-wrap: anywhere; }
+.cp-sensor-chip, .cp-sensor-tile-row .cp-sensor-dot { grid-column: 1 / -1; justify-self: start; }
+
+.cp-sensor-tile { padding: 14px 12px; }
+.cp-sensor-tile-row .cp-sensor-label { display: block; font-size: 14px; letter-spacing: 0; text-transform: none; overflow-wrap: normal; }
+.cp-sensor-tile-row .cp-sensor-glyph { display: block; margin-bottom: 4px; }

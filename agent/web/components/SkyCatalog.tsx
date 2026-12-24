@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { computeCelestialBodies, type CelestialBody } from "../lib/cosmic/celestialBodies";
 import type { AircraftTrack } from "../lib/cosmic/aircraftTracking";
-import { computeAircraftTracks, generateMockAircraft } from "../lib/cosmic/aircraftTracking";
 import type { NearbyAirport } from "../lib/cosmic/airlabs";
 import { apiUrl } from "../lib/apiBase";
 import {
@@ -104,10 +103,7 @@ export function SkyCatalog({ lat, lon, observationTime, observerAltM = 0, classN
           setAircraftSource(acRes.source === "live" ? "live" : "mock");
           setNearestAirport(acRes.nearestAirport ?? null);
         } else {
-          setAircraft(computeAircraftTracks(
-            generateMockAircraft(observer, Math.floor(Date.now() / 60000), 12),
-            observer,
-          ));
+          setAircraft([]);
           setAircraftSource("mock");
           setNearestAirport(null);
         }
@@ -117,10 +113,7 @@ export function SkyCatalog({ lat, lon, observationTime, observerAltM = 0, classN
         }
       } catch {
         if (!cancelled) {
-          setAircraft(computeAircraftTracks(
-            generateMockAircraft(observer, Math.floor(Date.now() / 60000), 8),
-            observer,
-          ));
+          setAircraft([]);
           setSatellites(computeSatelliteTracks(tleCatalog, observer, observationTime));
         }
       } finally {

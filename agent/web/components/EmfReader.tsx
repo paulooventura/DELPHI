@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { SenseSwitch, sensesOff, setSenseOff } from "./SensorArray";
 import { interpretEmf } from "../lib/emfField";
 
 export type EmfReaderProps = {
@@ -18,10 +19,11 @@ export function EmfReader({
   latDeg = null,
   className = "",
 }: EmfReaderProps) {
+  const [on, setOn] = useState(() => typeof window === "undefined" || !sensesOff().has("emf"));
   const reading = useMemo(() => {
-    if (emfUt == null || !Number.isFinite(emfUt)) return null;
+    if (!on || emfUt == null || !Number.isFinite(emfUt)) return null;
     return interpretEmf(emfUt, latDeg);
-  }, [emfUt, latDeg]);
+  }, [on, emfUt, latDeg]);
 
   const methodHint =
     method === "magnetometer-api-unavailable"
@@ -35,10 +37,11 @@ export function EmfReader({
   return (
     <section className={["cp-emf-reader", className].filter(Boolean).join(" ")} aria-label="EMF field reader">
       <div className="cp-emf-reader-header">
-        <span className="cp-emf-reader-title">EMF Field</span>
+        <span className="cp-emf-reader-title">Magnetic field (EMF)</span>
         <span className={`cp-emf-reader-live${live ? " cp-emf-reader-live-on" : ""}`}>
-          {live ? "● LIVE" : "○ IDLE"}
+          {!on ? "" : live ? "live" : "listening"}
         </span>
+        <SenseSwitch label="Magnetic field" on={on} onChange={next => { setSenseOff("emf", !next); setOn(next); }} />
       </div>
 
       <div className="cp-emf-gauge" aria-hidden>
@@ -96,7 +99,7 @@ export function EmfReader({
       </p>
 
       <p className="cp-emf-label">
-        {reading ? reading.label : "Turn on EMF to taste the ambient magnetic field"}
+        {reading ? reading.label : on ? "Waiting for the first reading" : "Switched off"}
       </p>
 
       {reading && reading.expectedUt != null && reading.anomalyPct != null && (

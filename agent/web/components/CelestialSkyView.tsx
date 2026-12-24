@@ -1,5 +1,6 @@
 "use client";
 
+import { activeShowers, showerNote, type ActiveShower } from "../lib/meteorShowers";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type RefObject } from "react";
 import type { AircraftTrack } from "../lib/cosmic/aircraftTracking";
 import {
@@ -42,10 +43,9 @@ import {
   drawStarGlyph,
   drawSunGlyph,
 } from "../lib/cosmic/skyIcons";
-import { CONSTELLATION_FIGURES } from "../lib/constellationLines";
 import { DEEP_SKY_OBJECTS } from "../lib/deepSkyCatalog";
 import { BRIGHT_STARS } from "../lib/brightStars";
-import { driftFigurePoint, driftRaDec, yearsFromJ2000 } from "../lib/cosmic/starDrift";
+import { driftRaDec, yearsFromJ2000 } from "../lib/cosmic/starDrift";
 import { milkyWayCloud } from "../lib/milkyWay";
 import { raDecToAltAz } from "../lib/skyPositions";
 import { OBS, spectrumAccent } from "../lib/design/observatoryTokens";
@@ -68,10 +68,11 @@ import {
   type SkyWeatherSlot,
 } from "../lib/cosmic/skyWeather";
 import { skyObjectsInView } from "../lib/starmap";
-import { generateMockAircraft, computeAircraftTracks } from "../lib/cosmic/aircraftTracking";
 import { loreForSkyObject } from "../lib/skyObjectLore";
 import { SkyObjectDetailPanel, type SkyObjectDetail } from "./SkyObjectDetailPanel";
-import { apiUrl } from "../lib/apiBase";
+import { API_BASE, apiUrl } from "../lib/apiBase";
+import { identifyOrbit, orbitRows, satcatFor } from "../lib/skyIdentity";
+import { figureArt, loadSkyFigures, pinTransform, type SkyFigure } from "../lib/constellationSky";
 
 export type LiveAttitude = { view: Vec3; roll: number };
 
@@ -114,6 +115,8 @@ export type CelestialSkyViewProps = {
   onEmptyTap?: (x: number, y: number, width: number, height: number) => void;
   /** Status, layer counts and az/alt text in the top corners: development and ?debug=1 only. */
   debugHud?: boolean;
+  /** Constellation figures, lines and names. */
+  constellations?: boolean;
 };
 
 export type AimedSkyObject = {
@@ -156,6 +159,15 @@ type Trackable = {
   status?: string;
   verticalRateMps?: number;
   rangeM?: number;
+  what?: string;
+  who?: string;
+  model?: string;
+  unidentified?: boolean;
+  note?: string;
+  flight?: string;
+  latDeg?: number;
+  lonDeg?: number;
+  noradId?: number;
 };
 
 type HitTarget = {
@@ -182,6 +194,7 @@ function buildObjectDetail(
   bodies: CelestialBody[],
   minorBodies: MinorBody[],
   observationTime: Date,
+  onMore?: () => void,
 ): SkyObjectDetail {
   const meta = KIND_META[trackable.kind];
   const lines: Array<{ label: string; value: string }> = [
@@ -207,15 +220,9 @@ function buildObjectDetail(
   }
 
   if (trackable.gsKnots != null) {
-    if (trackable.depIata && trackable.arrIata) {
-      lines.push({ label: "Route", value: `${trackable.depIata} → ${trackable.arrIata}` });
-    }
-    if (trackable.airlineIata) {
-      lines.push({ label: "Airline", value: trackable.airlineIata });
-    }
-    if (trackable.aircraftIcao) {
-      lines.push({ label: "Aircraft", value: trackable.aircraftIcao });
-    }
+    lines.unshift({ label: "What it is", value: [trackable.what, trackable.model].filter(Boolean).join(" · ") || "Aircraft" });
+    lines.splice(1, 0, { label: "Airline or operator", value: trackable.who ?? "not in the public data" });
+    if (trackable.note) lines.splice(2, 0, { label: trackable.unidentified ? "Unidentified" : "Note", value: trackable.note });
     if (trackable.regNumber) {
       lines.push({ label: "Registration", value: trackable.regNumber });
     }
@@ -233,6 +240,11 @@ function buildObjectDetail(
       const fpm = Math.round(trackable.verticalRateMps * 196.85);
       lines.push({ label: "Vertical rate", value: `${fpm > 0 ? "+" : ""}${fpm} ft/min` });
     }
+  }
+
+  if (trackable.kind === "satellite") {
+    const row = trackable.noradId ? satcatFor(trackable.noradId, API_BASE, onMore ?? (() => {})) : null;
+    lines.unshift(...orbitRows(identifyOrbit(trackable.name, row), row === undefined).map(([label, value]) => ({ label, value })));
   }
 
   if (trackable.altKm != null) {
@@ -367,6 +379,61 @@ function starVisual(mag: number): { r: number; alpha: number; glow: boolean } {
     alpha: 0.05 + steep * 0.95,
     glow: mag < 1.15,
   };
+}
+
+type PlacedFigure = { fig: SkyFigure; at: { az: number; alt: number }; lines: Array<Array<{ az: number; alt: number }>>; pins: Array<{ az: number; alt: number }> | null };
+let skyFigures: SkyFigure[] | null = null;
+let placed: { key: string; atMs: number; list: PlacedFigure[] } = { key: "", atMs: NaN, list: [] };
+/** Every figure's place in your sky; worked out again only when the sky has turned enough to see. */
+function placedFigures(date: Date, lat: number, lon: number, altM: number): PlacedFigure[] {
+  if (!skyFigures) return [];
+  const key = `${lat.toFixed(2)},${lon.toFixed(2)}`;
+  if (placed.key === key && Math.abs(date.getTime() - placed.atMs) < 8_000) return placed.list;
+  const see = (ra: number, dec: number) => {
+    const p = raDecToAltAz(date, lat, lon, ra, dec, altM);
+    return { az: p.az, alt: p.alt };
+  };
+  placed = {
+    key,
+    atMs: date.getTime(),
+    list: skyFigures.map(fig => ({ fig, at: see(fig.at[0], fig.at[1]), lines: fig.lines.map(run => run.map(([r, d]) => see(r, d))), pins: fig.art ? fig.art.a.map(a => see(a[2], a[3])) : null })),
+  };
+  return placed.list;
+}
+
+let showers: { day: number; list: ActiveShower[] } = { day: NaN, list: [] };
+function showersAt(date: Date): ActiveShower[] {
+  const day = Math.floor(date.getTime() / 3600_000);
+  if (showers.day !== day) showers = { day, list: activeShowers(date) };
+  return showers.list;
+}
+
+function drawRadiant(ctx: CanvasRenderingContext2D, x: number, y: number, a: ActiveShower, pulse: number, alpha: number) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.lineCap = "round";
+  for (let i = 0; i < 8; i++) {
+    const ang = (i / 8) * Math.PI * 2 + 0.3;
+    const go = (pulse * 0.22 + i * 0.37) % 1;
+    const r0 = 10 + go * 30;
+    const r1 = r0 + 10 + go * 16;
+    const g = ctx.createLinearGradient(x + Math.cos(ang) * r0, y + Math.sin(ang) * r0, x + Math.cos(ang) * r1, y + Math.sin(ang) * r1);
+    g.addColorStop(0, "rgba(127, 231, 176, 0)");
+    g.addColorStop(1, `rgba(234, 255, 244, ${(1 - go * 0.7).toFixed(3)})`);
+    ctx.strokeStyle = g;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(x + Math.cos(ang) * r0, y + Math.sin(ang) * r0);
+    ctx.lineTo(x + Math.cos(ang) * r1, y + Math.sin(ang) * r1);
+    ctx.stroke();
+  }
+  ctx.textAlign = "center";
+  ctx.fillStyle = "rgba(234, 255, 244, 0.95)";
+  ctx.font = `600 11px ${MICRO}`;
+  ctx.fillText(`${a.shower.name} meteors`, x, y + 66);
+  ctx.font = `500 10px ${MICRO}`;
+  ctx.fillText(showerNote(a), x, y + 80);
+  ctx.restore();
 }
 
 /** Soft presence for constellation scaffold near aim center (0.1 far → 1 near). */
@@ -941,6 +1008,7 @@ export function CelestialSkyView({
   paused = false,
   onEmptyTap,
   debugHud = false,
+  constellations = true,
 }: CelestialSkyViewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pausedRef = useRef(paused);
@@ -957,6 +1025,11 @@ export function CelestialSkyView({
   const lockRef = useRef<string | null>(null);
   const lockGlowRef = useRef(0);
   const pulseRef = useRef(0);
+  const constellationsRef = useRef(constellations);
+  useEffect(() => {
+    constellationsRef.current = constellations;
+    if (constellations && !skyFigures) loadSkyFigures().then(f => (skyFigures = f)).catch(() => {});
+  }, [constellations]);
   const aircraftRef = useRef<AircraftTrack[]>([]);
   const satellitesRef = useRef<SatelliteTrack[]>([]);
   const hitTargetsRef = useRef<HitTarget[]>([]);
@@ -1017,13 +1090,16 @@ export function CelestialSkyView({
   bodiesRef.current = bodies;
   minorBodiesRef.current = minorBodies;
 
+  const publishedRef = useRef("");
   const publishDetail = (trackable: Trackable) => {
     const d = buildObjectDetail(
       trackable,
       bodiesRef.current,
       minorBodiesRef.current,
       observationTimeRef.current,
+      () => publishedRef.current === trackable.id && publishDetail(trackable),
     );
+    publishedRef.current = trackable.id;
     setSelectedDetail(d);
     onSelectDetailRef.current?.(d);
   };
@@ -1114,10 +1190,6 @@ export function CelestialSkyView({
         const altM = Math.max(0, observerAltM ?? 0);
         const obs = { latDeg: lat, lonDeg: lon, altM };
         const q = `lat=${lat}&lon=${lon}&alt=${Math.round(altM)}`;
-        const mockAircraft = computeAircraftTracks(
-          generateMockAircraft(obs, Math.floor(lat * 10 + lon), 8),
-          obs,
-        );
         const mockSatellites = computeSatelliteTracks(
           tleCatalog,
           obs,
@@ -1135,7 +1207,7 @@ export function CelestialSkyView({
             ? `${acRes.nearestAirport.name} (${acRes.nearestAirport.iata}) · ${acRes.nearestAirport.distanceKm.toFixed(0)} km`
             : null;
         } else {
-          aircraftRef.current = mockAircraft;
+          aircraftRef.current = [];
           aircraftSourceRef.current = "mock";
           nearestAirportRef.current = null;
         }
@@ -1148,10 +1220,7 @@ export function CelestialSkyView({
         if (!cancelled) {
           const altM = Math.max(0, observerAltM ?? 0);
           const obs = { latDeg: lat, lonDeg: lon, altM };
-          aircraftRef.current = computeAircraftTracks(
-            generateMockAircraft(obs, Math.floor(lat * 10 + lon), 8),
-            obs,
-          );
+          aircraftRef.current = [];
           satellitesRef.current = computeSatelliteTracks(
             tleCatalog,
             obs,
@@ -1260,10 +1329,6 @@ export function CelestialSkyView({
         const q = driftRaDec(st.id, st.ra, st.dec, driftYears);
         return [q.ra, q.dec];
       };
-      const figAt = (ra: number, dec: number): [number, number] => {
-        const q = driftFigurePoint(ra, dec, driftYears);
-        return [q.ra, q.dec];
-      };
       const liveBodies = computeCelestialBodies(skyTime, lat, lon, observerAltM);
       const liveMinorBodies = computeMinorBodies(skyTime, lat, lon, observerAltM);
 
@@ -1365,6 +1430,14 @@ export function CelestialSkyView({
           status: ac.status,
           verticalRateMps: ac.verticalRateMps,
           rangeM: ac.rangeM,
+          what: ac.what,
+          who: ac.who,
+          model: ac.model,
+          unidentified: ac.unidentified,
+          note: ac.note,
+          flight: ac.flight,
+          latDeg: ac.latDeg,
+          lonDeg: ac.lonDeg,
         });
       }
 
@@ -1388,6 +1461,7 @@ export function CelestialSkyView({
               az: item.az,
               alt: item.alt,
               altKm: item.altKm,
+              noradId: item.noradId,
             });
           }
         }
@@ -1400,6 +1474,7 @@ export function CelestialSkyView({
             az: sat.az,
             alt: sat.alt,
             altKm: sat.altKm,
+            noradId: sat.noradId,
           });
         }
       }
@@ -1542,42 +1617,66 @@ export function CelestialSkyView({
         }
       }
 
-      // Wayfinding layer — quiet scaffold; labels only on attention.
-      if (starAlpha > 0.08) {
+      // The constellations stand behind daylight too, a little fainter, as they really do.
+      {
         const cxAim = w / 2;
         const cyAim = h / 2;
-        for (const fig of CONSTELLATION_FIGURES) {
-          const segments: Array<[[number, number], [number, number]]> = [];
-          let visibleLines = 0;
-          let labelPt: { x: number; y: number; alt: number } | null = null;
-          for (const [a, b] of fig.lines) {
-            const p0 = projectRaDecToScreen(...figAt(a[0], a[1]), skyTime, lat, lon, observerAltM, project.toXY);
-            const p1 = projectRaDecToScreen(...figAt(b[0], b[1]), skyTime, lat, lon, observerAltM, project.toXY);
-            if (!p0 || !p1) continue;
-            segments.push([[p0.x, p0.y], [p1.x, p1.y]]);
-            visibleLines++;
-          }
-          if (visibleLines < 1) continue;
-          const lp = projectRaDecToScreen(
-            ...figAt(fig.label.ra, fig.label.dec), skyTime, lat, lon, observerAltM, project.toXY,
-          );
-          if (lp) labelPt = lp;
-          const presence = labelPt
-            ? aimPresence(labelPt.x, labelPt.y, cxAim, cyAim, w, h)
-            : 0.12;
-          const lineAlpha = nightWayfinding * presence * (detail === "wide" ? 0.85 : 0.65);
-          ctx.save();
-          ctx.globalAlpha = lineAlpha;
-          drawConstellationLines(ctx, segments, fig.color, fig.glow, pulseRef.current);
-          ctx.restore();
-          if (labelPt && labelPt.alt > -2 && presence > 0.55) {
+        if (constellationsRef.current) {
+          const figs = placedFigures(skyTime, lat, lon, observerAltM);
+          const xy = (az: number, alt: number): { x: number; y: number } | null => {
+            const [x, y] = project.toXY(az, alt);
+            return x < -8000 ? null : { x, y };
+          };
+          for (const f of figs) {
+            if (f.at.alt < -12) continue;
+            const c = xy(f.at.az, f.at.alt);
+            if (!c || c.x < -w * 0.7 || c.x > w * 1.7 || c.y < -h * 0.6 || c.y > h * 1.6) continue;
+            const near = aimPresence(c.x, c.y, cxAim, cyAim, w, h);
+            const up = Math.max(0, Math.min(1, (f.at.alt + 12) / 14));
+            const night = sky.isDay ? 0.45 : 1;
+            const art = f.fig.art && f.pins ? figureArt(f.fig.art.f) : null;
+            if (art && f.fig.art && f.pins) {
+              const d = f.pins.map(p => xy(p.az, p.alt));
+              if (d[0] && d[1] && d[2]) {
+                const [pw, ph] = f.fig.art.s;
+                const src = f.fig.art.a.map(([x, y]) => ({ x, y }));
+                const t = pinTransform([src[0]!, src[1]!, src[2]!], [d[0], d[1], d[2]]);
+                // a figure stretched past sense at the edge of the view is left out
+                if (t && Math.hypot(t[0], t[1]) * pw < w * 6 && Math.hypot(t[2], t[3]) * ph < h * 6) {
+                  ctx.save();
+                  ctx.globalAlpha = night * up * (0.42 + near * 0.5) * (0.94 + Math.sin(pulseRef.current * 0.5) * 0.06);
+                  ctx.globalCompositeOperation = "lighter";
+                  ctx.transform(...t);
+                  ctx.drawImage(art, 0, 0, pw, ph);
+                  ctx.restore();
+                }
+              }
+            }
             ctx.save();
-            ctx.globalAlpha = lineAlpha * 0.9;
-            drawConstellationLabel(ctx, labelPt.x, labelPt.y - 8, fig.name, "rgba(200, 190, 255, 0.45)");
+            ctx.globalAlpha = night * up * (0.4 + near * 0.6);
+            const segments: Array<[[number, number], [number, number]]> = [];
+            for (const run of f.lines) {
+              let prev: { x: number; y: number } | null = null;
+              for (const p of run) {
+                const q = xy(p.az, p.alt);
+                if (q && prev && Math.hypot(q.x - prev.x, q.y - prev.y) < w * 2) segments.push([[prev.x, prev.y], [q.x, q.y]]);
+                prev = q;
+              }
+            }
+            drawConstellationLines(ctx, segments, "rgba(150, 245, 205, 0.75)", "rgba(127, 231, 176, 0.5)", pulseRef.current);
+            if (c.x > 0 && c.x < w && c.y > 0 && c.y < h) drawConstellationLabel(ctx, c.x, c.y, f.fig.name, "rgba(214, 255, 236, 0.92)");
             ctx.restore();
           }
         }
 
+        // Meteor showers active on this date: streaks leaving the point they come from.
+        for (const a of showersAt(skyTime)) {
+          const pt = projectRaDecToScreen(a.shower.ra, a.shower.dec, skyTime, lat, lon, observerAltM, project.toXY);
+          if (!pt || !project.inView(pt.x, pt.y, w, h, 60)) continue;
+          drawRadiant(ctx, pt.x, pt.y, a, pulseRef.current, sky.isDay ? 0.55 : 1);
+        }
+
+        if (starAlpha > 0.08)
         for (const dso of DEEP_SKY_OBJECTS) {
           const pt = projectRaDecToScreen(dso.ra, dso.dec, skyTime, lat, lon, observerAltM, project.toXY);
           if (!pt || !project.inView(pt.x, pt.y, w, h, 20)) continue;
@@ -1725,7 +1824,7 @@ export function CelestialSkyView({
         const [x, y] = project.toXY(sat.az, sat.alt);
         return project.inView(x, y, w, h, 16);
       }).length;
-      hudLayersRef.current = `${aircraftSourceRef.current === "live" ? "● LIVE ADS-B" : "○ Demo traffic"} · ${inViewAc}/${aircraftRef.current.length} aircraft · ${inViewSat}/${satTracks.length} sats · ${minorBodies.length} minor bodies`;
+      hudLayersRef.current = `${aircraftSourceRef.current === "live" ? "● LIVE ADS-B" : "○ no aircraft feed"} · ${inViewAc}/${aircraftRef.current.length} aircraft · ${inViewSat}/${satTracks.length} sats · ${minorBodies.length} minor bodies`;
 
       const cx = w / 2;
       const cy = h / 2;

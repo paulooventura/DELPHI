@@ -9,7 +9,7 @@ export function PauloVenturaHub({ className = "" }: { className?: string }) {
       <div className="cp-pv-hub-head">
         <h2 className="cp-pv-hub-title">Paulo Ventura</h2>
         <p className="cp-pv-hub-sub">
-          DELPHI runs at{" "}
+          Pneuma Mundi runs at{" "}
           <a href={SITE_URL} className="cp-pv-hub-link">
             delphi.pauloventura.org
           </a>

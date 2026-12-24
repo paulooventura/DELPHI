@@ -5,7 +5,8 @@
  * Pure display + optional compact birth form (saves to local BirthRecord).
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { GemDateSheet, momentLabel } from "./GemDate";
 import {
   loadBirth,
   saveBirth,
@@ -57,6 +58,8 @@ export function NatalTriadPanel({
     () => birthProp ?? loadBirth(),
   );
   const [editing, setEditing] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const closePicker = useCallback(() => setPicking(false), []);
   const [date, setDate] = useState(() => recordToForm(birthProp ?? loadBirth()).date);
   const [time, setTime] = useState(() => recordToForm(birthProp ?? loadBirth()).time);
   const [place, setPlace] = useState(() => recordToForm(birthProp ?? loadBirth()).place);
@@ -229,20 +232,29 @@ export function NatalTriadPanel({
         <div className="onyx-natal-triad-form">
           <label>
             <span>Date</span>
-            <input
-              type="date"
-              value={date}
-              onChange={e => setDate(e.target.value)}
-            />
+            <button type="button" className="onyx-orr-chip onyx-natal-pick" onClick={() => setPicking(true)}>
+              {/^\d{4}-/.test(date) ? momentLabel({ year: Number(date.slice(0, 4)), month: Number(date.slice(5, 7)), day: Number(date.slice(8, 10)), hour: 0, minute: 0 }, false) : "Choose your birth date"}
+            </button>
           </label>
           <label>
-            <span>Time</span>
-            <input
-              type="time"
-              value={time}
-              onChange={e => setTime(e.target.value)}
-            />
+            <span>Time, if you know it</span>
+            <input type="text" inputMode="numeric" placeholder="14:30" value={time} onChange={e => setTime(e.target.value)} />
           </label>
+          {picking ? (
+            <GemDateSheet
+              title="Your birth date"
+              action="Choose"
+              time={false}
+              minYear={1}
+              maxYear={new Date().getFullYear()}
+              value={/^\d{4}-/.test(date) ? { year: Number(date.slice(0, 4)), month: Number(date.slice(5, 7)), day: Number(date.slice(8, 10)), hour: 0, minute: 0 } : { year: 1990, month: 1, day: 1, hour: 0, minute: 0 }}
+              onClose={closePicker}
+              onDone={m => {
+                setDate(`${String(m.year).padStart(4, "0")}-${pad2(m.month)}-${pad2(m.day)}`);
+                setPicking(false);
+              }}
+            />
+          ) : null}
           <label className="onyx-natal-triad-place">
             <span>Place</span>
             <input

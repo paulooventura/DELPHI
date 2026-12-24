@@ -47,6 +47,25 @@ export default function CreditsPage() {
         </li>
         <li>Stars: Yale Bright Star Catalogue, 5th revised edition (Hoffleit &amp; Warren, 1991).</li>
         <li>
+          Meteor showers: dates, radiants and rates from the <Out href="https://www.imo.net/">International Meteor Organization</Out>.{" "}
+          Constellations: lines from the western sky culture of <Out href="https://stellarium.org/">Stellarium</Out> (CC BY-SA), and
+          its figures by <b>Johan Meuris</b>, under the <Out href="https://artlibre.org/licence/lal/en/">Free Art License 1.3</Out>.
+          We recolored them as crystal; our versions are offered on the same terms. Star positions for them:{" "}
+          <Out href="https://github.com/ofrohn/d3-celestial">d3-celestial</Out> by Olaf Frohn (BSD-3-Clause), from Hipparcos.
+        </li>
+        <li>
+          Galaxies: positions, sizes, types and speeds from <Out href="https://github.com/mattiaverga/OpenNGC">OpenNGC</Out> by
+          Mattia Verga (<Out href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</Out>); our derived table is
+          offered on the same terms. Distances: published star-based values for the nearest galaxies, cluster distances for
+          cluster members, and otherwise the galaxy&apos;s speed with a Hubble constant of 70 km/s per megaparsec, so far ones are
+          approximate. Dwarf galaxies of the Local Group: McConnachie (2012), AJ 144.
+        </li>
+        <li>
+          Laniakea: Tully, Courtois, Hoffman &amp; Pomarède (2014), Nature 513, drawn as the round region about 160 megaparsecs
+          across that they describe. Newer work (2024) suggests it may belong to an even larger basin around the Shapley
+          concentration. The streams, and the stars inside other galaxies, are drawn for the eye.
+        </li>
+        <li>
           Magnetic declination: <Out href="https://www.ncei.noaa.gov/products/world-magnetic-model">NOAA NCEI World Magnetic Model</Out>.
         </li>
       </ul>
@@ -59,6 +78,10 @@ export default function CreditsPage() {
           <Out href="https://github.com/shashwatak/satellite-js">satellite.js</Out> (MIT).
         </li>
         <li>
+          What each object is, who owns it and when it was launched: the <Out href="https://celestrak.org/satcat/">CelesTrak satellite
+          catalog (SATCAT)</Out>. If the catalog doesn&apos;t say, we show it as unidentified.
+        </li>
+        <li>
           Land outline: <Out href="https://www.naturalearthdata.com/">Natural Earth</Out> (public domain).
         </li>
       </ul>
@@ -66,9 +89,9 @@ export default function CreditsPage() {
       <h2>The world map</h2>
       <ul>
         <li>
-          Live aircraft and flight routes: contains information from <Out href="https://adsb.lol/">adsb.lol</Out>, made
+          Live airplanes, helicopters, balloons, drones that broadcast on aviation radio, and flight routes: contains information from <Out href="https://adsb.lol/">adsb.lol</Out>, made
           available under the <Out href={ODBL}>Open Database License (ODbL)</Out>. Thank you to the volunteers who feed
-          it. Our aircraft feed is offered on the same ODbL terms.
+          it. Our aircraft feed is offered on the same ODbL terms. Small drones use a short-range signal with no public live feed, so most can&apos;t be shown. When an owner has asked the FAA for privacy, we leave the name out.
         </li>
         <li>
           Map tiles: <Out href="https://openfreemap.org/">OpenFreeMap</Out> © <Out href="https://openmaptiles.org/">OpenMapTiles</Out>.
@@ -90,7 +113,7 @@ export default function CreditsPage() {
           app.
         </li>
         <li>
-          Ice ages: heights above and below the sea from{" "}
+          Ice ages, Topography, 3D ground, the drained sea and Stand here: heights above and below the sea from{" "}
           <Out href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles on AWS</Out> (Mapzen and partners;
           sources include GEBCO, SRTM, ETOPO1, USGS and others). Global sea level is approximate, after Lambeck et
           al. (2014), PNAS 111, and Spratt &amp; Lisiecki (2016), Climate of the Past 12.
@@ -100,11 +123,31 @@ export default function CreditsPage() {
           waters. <b>Not for navigation.</b>
         </li>
         <li>
+          Ocean currents: <Out href="https://coastwatch.noaa.gov/">NOAA CoastWatch</Out> surface currents worked out from
+          satellite measurements of sea height. They leave out tides and wind drift. The data may be used and redistributed for
+          free, and is not intended for legal use, since it may contain inaccuracies.
+        </li>
+        <li>
+          River and lake levels: <Out href="https://waterdata.usgs.gov/">USGS</Out> gauges in the United States (public domain),
+          provisional and subject to revision. <b>Not a flood warning.</b>
+        </li>
+        <li>
+          Clouds, rain, snow and night lights: <Out href="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api">NASA
+          GIBS</Out> (VIIRS, MODIS, IMERG and Black Marble 2016). Up close, the night lights follow the streets of OpenStreetMap.
+        </li>
+        <li>
           Earthquakes: <Out href="https://earthquake.usgs.gov/earthquakes/feed/">USGS</Out> real-time feed, magnitude 2.5
           and up over the past day (public domain). Aurora: <Out href="https://www.swpc.noaa.gov/products/aurora-30-minute-forecast">NOAA
           SWPC</Out> OVATION 30-minute forecast (public domain).
         </li>
       </ul>
+
+      <h2>The Adyton</h2>
+      <p>
+        Safety facts are written by the studio from public health sources, among them the CDC, the DEA, the FDA, NIDA, poison
+        centers, DanceSafe, TripSit and published case reports. Tradition and history come from published ethnobotany. They are
+        checked when written, and the supply and the law change faster than any page.
+      </p>
 
       <h2>Weather and places</h2>
       <ul>
@@ -159,15 +202,15 @@ export default function CreditsPage() {
       <h2>Contact</h2>
       <p>
         Questions, corrections or a report about something you saw in the app:{" "}
-        <a href="mailto:delphi@pauloventura.org">
-          delphi@pauloventura.org
+        <a href="mailto:contact@pauloventura.org">
+          contact@pauloventura.org
         </a>
         .
       </p>
 
       </div>
       <p className="pm-doc-foot">
-        <a href="/">← Back to Pneuma Mundi</a> · <Link href="/privacy">Privacy</Link>
+        <a href="/">← Back to Pneuma Mundi</a> · <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link>
       </p>
       <TimeSound />
     </main>

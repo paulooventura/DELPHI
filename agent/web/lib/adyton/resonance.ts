@@ -3,17 +3,18 @@
  * whether the page is true to what they lived, never the substance. Anonymous: only the page and the answer are
  * kept, with the day. Totals are not shown to the public, so a crowd can't vote down a safety warning.
  *
- * OFF until after the first store release. To turn on: run the SQL (supabase/migrations/20261223000000…), set
- * ADYTON_RESONANCE=1 on Vercel, set RESONANCE_ON to true, mention it on the privacy page, and send a new app build.
+ * ON since Dec 24 2026 (Paulo: "let users not review a substance, but be like, hey, this is accurate to what I've
+ * experienced"). An answer is kept on the phone at once; it reaches us only when the server has the table (run the SQL in
+ * supabase/migrations/20261223000000…) and ADYTON_RESONANCE=1. Until then the page says it is kept on this phone.
  */
-export const RESONANCE_ON: boolean = false;
+export const RESONANCE_ON: boolean = true;
 
 export const RESONANCE_STEPS = [
-  { value: -2, label: "False" },
-  { value: -1, label: "Mostly false" },
-  { value: 0, label: "Neutral" },
-  { value: 1, label: "True" },
-  { value: 2, label: "Very true" },
+  { value: -2, label: "Not accurate" },
+  { value: -1, label: "Mostly not" },
+  { value: 0, label: "Half and half" },
+  { value: 1, label: "Accurate" },
+  { value: 2, label: "Very accurate" },
 ] as const;
 
 export type Resonance = { page: string; value: number };
@@ -49,7 +50,7 @@ const CSS = `
 .ady .ady-res-row button[aria-pressed="true"]{border-color:#ffe6bf!important;box-shadow:0 0 0 1px #ffe6bf,0 0 18px rgba(255,214,150,.35)!important}
 .ady-res-note{min-height:3em;font-size:14px}
 `;
-const TINT = ["#1f3f73", "#1c4560", "#1b4d42", "#5a3345", "#74303a"];
+const TINT = ["#26324a", "#22404a", "#1d4b44", "#1c6049", "#1f7a55"];
 
 /** Adds the scale to an open Adyton page, just before its closing disclaimer. */
 export function mountResonance(name: string, on: boolean = RESONANCE_ON): void {
@@ -66,7 +67,7 @@ export function mountResonance(name: string, on: boolean = RESONANCE_ON): void {
   const box = document.createElement("section");
   box.className = "ady-sec ady-res";
   box.innerHTML =
-    '<h3>Does this page match your experience?</h3><div class="ady-res-row" role="group" aria-label="From false to very true"></div>' +
+    '<h3>Is this accurate to what you lived?</h3><p>You are judging this page, not the substance.</p><div class="ady-res-row" role="group" aria-label="From not accurate to very accurate"></div>' +
     '<p class="ady-res-note" aria-live="polite">Anonymous. We keep only your answer, never who sent it.</p>';
   const row = box.querySelector(".ady-res-row")!;
   const note = box.querySelector(".ady-res-note")!;
@@ -97,13 +98,15 @@ export function mountResonance(name: string, on: boolean = RESONANCE_ON): void {
         credentials: "omit",
         body: JSON.stringify({ page, value }),
       });
-      if (!r.ok) throw new Error(String(r.status));
+      // 404: the shared count isn't open yet, so the answer stays here.
+      const here = r.status === 404;
+      if (!r.ok && !here) throw new Error(String(r.status));
       try {
         localStorage.setItem(KEY + page, String(value));
       } catch {
         /* private mode */
       }
-      note.textContent = "Thank you. If you or someone else feels unwell now, call 911 or Poison Control, 1-800-222-1222.";
+      note.textContent = (here ? "Thank you. Your answer is kept on this phone. " : "Thank you. ") + "If you or someone else feels unwell now, call 911 or Poison Control, 1-800-222-1222.";
     } catch {
       mine = null;
       paint();

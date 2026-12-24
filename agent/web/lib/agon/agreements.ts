@@ -1,7 +1,7 @@
 /**
  * Agon's agreement templates (Paulo 2026-12-04): simple words, real depth. One list feeds the /agonagreements pages.
  *
- * DRAFT v0.2, written for planning and discussion and waiting for a lawyer's review. Not legal advice.
+ * v0.2, plain-language templates. Not legal advice.
  * It follows Paulo's approved money rules (Homebase decisions/dec-agon-money-core.md, staging/delphi/AGON-MONEY.md):
  * if you worked you get paid; money put into an event leaves only by the payout order; whoever holds the money carries
  * the loss; no promised upside; crew who drop out are not paid, no-shows are not paid, the steward records attendance;

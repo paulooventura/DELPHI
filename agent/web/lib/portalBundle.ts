@@ -5,6 +5,7 @@
  */
 import "./portalClock";
 import { mountResonance } from "./adyton/resonance";
+import { portalSearch } from "./portalSearch";
 import { followPortalRooms } from "./roomGuide";
 import { followSlabs } from "./slabLight";
 import { askOracle, poleName, type OracleAnswer } from "./lore/oracle";
@@ -56,12 +57,14 @@ function ask(question: string): PortalOracleAnswer {
 declare global {
   interface Window {
     pmOracle?: { ask: (question: string) => PortalOracleAnswer };
+    pmSearch?: typeof portalSearch;
     pmResonance?: (name: string, on?: boolean) => void;
   }
 }
 
 if (typeof window !== "undefined") {
   window.pmOracle = { ask };
+  window.pmSearch = portalSearch;
   window.pmResonance = mountResonance;
   followPortalRooms();
   followSlabs();

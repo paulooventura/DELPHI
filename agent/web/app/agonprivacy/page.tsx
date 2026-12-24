@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/agonprivacy" },
 };
 
-const UPDATED = "4 December 2026";
+const UPDATED = "24 December 2026";
 
 /** Keep this page true to the code: public/agon-enroll.js, app/api/agon/enroll, lib/agon/*. */
 export default function AgonPrivacyPage() {
@@ -110,7 +110,7 @@ export default function AgonPrivacyPage() {
 
       <h2>Remove your entry</h2>
       <p>
-        Write to <a href="mailto:delphi@pauloventura.org">delphi@pauloventura.org</a> from the email you enrolled with and
+        Write to <a href="mailto:contact@pauloventura.org">contact@pauloventura.org</a> from the email you enrolled with and
         say which box. We will remove your enrollment, your certification files and your public card.
       </p>
 
@@ -123,7 +123,7 @@ export default function AgonPrivacyPage() {
       <h2>Contact</h2>
       <p>
         Questions, requests or a report about a card in the directory:{" "}
-        <a href="mailto:delphi@pauloventura.org">delphi@pauloventura.org</a>. If this statement changes, the date at the
+        <a href="mailto:contact@pauloventura.org">contact@pauloventura.org</a>. If this statement changes, the date at the
         top changes with it.
       </p>
 

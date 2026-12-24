@@ -14,6 +14,8 @@ import {
   loadAlertPrefs,
   planIssAlerts,
   planMoonAlerts,
+  planMeteorAlerts,
+  METEOR_ID_BASE,
   type PlannedAlert,
 } from "./skyAlerts";
 
@@ -110,12 +112,13 @@ export async function refreshSkyAlerts(now = new Date()): Promise<number> {
   if (stale.length) await LocalNotifications.cancel({ notifications: stale });
 
   const prefs = loadAlertPrefs();
-  if (!prefs.moon && !prefs.iss) return 0;
+  if (!prefs.moon && !prefs.iss && !prefs.meteors) return 0;
   const perm = await LocalNotifications.checkPermissions();
   if (perm.display !== "granted") return 0;
 
   const plan: PlannedAlert[] = [];
   if (prefs.moon) plan.push(...planMoonAlerts(now, 60, prefs.place));
+  if (prefs.meteors) plan.push(...planMeteorAlerts(now, 120, prefs.place));
   if (prefs.iss && prefs.place) {
     const row = await fetchIssRow();
     const rec = row ? issRecFromRow(row) : null;
@@ -128,7 +131,7 @@ export async function refreshSkyAlerts(now = new Date()): Promise<number> {
       title: a.title,
       body: a.body,
       schedule: { at: a.at, allowWhileIdle: true },
-      threadIdentifier: a.id >= ISS_ID_BASE ? "iss" : "moon",
+      threadIdentifier: a.id >= METEOR_ID_BASE ? "meteors" : a.id >= ISS_ID_BASE ? "iss" : "moon",
     })),
   });
   return plan.length;

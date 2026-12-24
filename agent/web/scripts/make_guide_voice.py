@@ -19,7 +19,8 @@ POST = ("asetrate=24000*0.917004,aresample=24000,atempo=1.090508,highpass=f=75,"
         "acompressor=threshold=-22dB:ratio=2.5:attack=20:release=180:knee=6")
 
 IPA = {
-    "Delphi": "dˈɛlfI", "Parnassus": "pɑɹnˈæsəs", "Pneuma": "nˈumə", "Castalian": "kæstˈAliən",
+    "Delphi": "dˈɛlfI",
+    "Laniakea": "lˌɑniəkˈAə", "Parnassus": "pɑɹnˈæsəs", "Pneuma": "nˈumə", "Castalian": "kæstˈAliən",
     "Pythia": "pˈɪθiə", "pelanos": "pˈɛlənɑs", "Aether": "ˈiθəɹ", "Heliodrome": "hˈiliədɹˌOm",
     "Mouseion": "mjuzˈiən", "Agon": "ˈæɡɑn", "Psyche": "sˈIki", "Omphalos": "ˈɑmfəlɑs",
     "verified": "vˈɛɹəfˌId", "Adyton": "ˈædɪtˌɑn", "Orisha": "ˌɔɹɪʃˈɑ",

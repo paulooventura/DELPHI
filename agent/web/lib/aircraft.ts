@@ -86,7 +86,7 @@ export function cellsForView(s: number, w: number, n: number, e: number, max = M
 /**
  * One aircraft: [hex, callsign, registration, type code, lat, lon, altitude ft (0 on the ground),
  * ground speed kt, track °, vertical rate ft/min, category, squawk, flags, description, operator].
- * flags: 1 military (adsb.lol database), 2 on the ground.
+ * flags: 1 military (adsb.lol database), 2 on the ground, 4 the owner asked not to be tracked by name (FAA PIA/LADD).
  */
 export type AcRow = [string, string, string, string, number, number, number, number, number, number, string, string, number, string, string];
 export type AircraftCell = { cell: string; at: number; rows: AcRow[] };
@@ -112,14 +112,14 @@ export function parseAircraft(json: unknown, b: CellBounds): AcRow[] {
     // Geometric (GPS) altitude when the feed has it; barometric drifts below zero near the ground.
     const alt = ground ? 0 : Number.isFinite(altGeom) ? altGeom : num(a.alt_baro);
     const dbFlags = num(a.dbFlags);
-    const flags = (Number.isFinite(dbFlags) && dbFlags & 1 ? 1 : 0) | (ground ? 2 : 0);
+    const flags = (Number.isFinite(dbFlags) && dbFlags & 1 ? 1 : 0) | (ground ? 2 : 0) | (Number.isFinite(dbFlags) && dbFlags & 12 ? 4 : 0);
     const track = num(a.track);
     const heading = Number.isFinite(track) ? track : num(a.true_heading);
     const vr = num(a.baro_rate);
     out.push([
       hex,
       str(a.flight),
-      str(a.r),
+      flags & 4 ? "" : str(a.r),
       str(a.t),
       round(lat, 1e5),
       round(lon, 1e5),
@@ -131,7 +131,7 @@ export function parseAircraft(json: unknown, b: CellBounds): AcRow[] {
       str(a.squawk),
       flags,
       str(a.desc),
-      str(a.ownOp),
+      flags & 4 ? "" : str(a.ownOp),
     ]);
   }
   return out;

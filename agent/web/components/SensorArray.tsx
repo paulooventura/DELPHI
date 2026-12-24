@@ -34,7 +34,8 @@ const CHIP_LABEL: Partial<Record<SensorStatus, string>> = {
   unsupported: "n/a",
 };
 
-const SHOW_UNSUPPORTED_KEY = "delphi.senses.showUnsupported";
+/** Senses switched off by hand; the microphone starts here until you turn it on (Paulo, Dec 24 2026). */
+const OFF_KEY = "pm.senses.off";
 
 function chipClass(status: SensorStatus): string {
   if (status === "permission-required") return "cp-sensor-chip cp-sensor-chip-permission";
@@ -66,16 +67,46 @@ function clampPct(value: number, min: number, max: number): number {
   return Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100));
 }
 
-function loadShownUnsupported(): Set<string> {
-  if (typeof window === "undefined") return new Set();
+export function sensesOff(): Set<string> {
   try {
-    const raw = window.localStorage.getItem(SHOW_UNSUPPORTED_KEY);
-    if (!raw) return new Set();
-    const arr = JSON.parse(raw) as unknown;
-    return new Set(Array.isArray(arr) ? arr.map(String) : []);
+    const raw = window.localStorage.getItem(OFF_KEY);
+    const list = raw ? (JSON.parse(raw) as unknown) : null;
+    if (Array.isArray(list)) return new Set(list.map(String));
   } catch {
-    return new Set();
+    /* private mode */
   }
+  return new Set(["mic"]);
+}
+export function setSenseOff(id: string, off: boolean): Set<string> {
+  const next = sensesOff();
+  if (off) next.add(id);
+  else next.delete(id);
+  try {
+    window.localStorage.setItem(OFF_KEY, JSON.stringify([...next]));
+  } catch {
+    /* private mode */
+  }
+  return next;
+}
+
+/** On and off, as a small cut stone. */
+export function SenseSwitch({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      className={`cp-sense-switch${on ? " is-on" : ""}`}
+      onClick={e => {
+        e.stopPropagation();
+        onChange(!on);
+      }}
+      onKeyDown={e => e.stopPropagation()}
+    >
+      <span aria-hidden="true">{on ? "On" : "Off"}</span>
+    </button>
+  );
 }
 
 /** Instrument clusters. Each carries an accent so a group reads as one bank of dials. */
@@ -97,17 +128,19 @@ type TileProps = {
   meter?: { pct: number; variant?: string; battery?: boolean; batteryLow?: boolean };
   action?: React.ReactNode;
   onOpen?: () => void;
+  on?: boolean;
+  onSwitch?: (on: boolean) => void;
 };
 
 type SensorSpec = TileProps & { id: string; group: GroupId };
 
-function Tile({ label, glyph, status, value, unit, sub, meter, action, onOpen }: TileProps) {
-  const live = status === "live";
+function Tile({ label, glyph, status, value, unit, sub, meter, action, onOpen, on = true, onSwitch }: TileProps) {
+  const live = on && status === "live";
   const inactive = status === "denied" || status === "unsupported";
   const tileClass = [
     "cp-sensor-tile",
     live ? "cp-sensor-tile-live" : "",
-    inactive ? "cp-sensor-tile-dim" : "",
+    inactive || !on ? "cp-sensor-tile-dim" : "",
     onOpen ? "cp-sensor-tile-tappable" : "",
   ]
     .filter(Boolean)
@@ -140,15 +173,16 @@ function Tile({ label, glyph, status, value, unit, sub, meter, action, onOpen }:
         </span>
         {live ? (
           <span className="cp-sensor-dot" role="img" aria-label="live" />
-        ) : CHIP_LABEL[status] ? (
+        ) : on && CHIP_LABEL[status] ? (
           <span className={chipClass(status)}>{CHIP_LABEL[status]}</span>
         ) : null}
+        {onSwitch ? <SenseSwitch label={label} on={on} onChange={onSwitch} /> : null}
       </div>
       <div className="cp-sensor-readout">
-        <span className="cp-sensor-value">{value}</span>
-        {unit ? <span className="cp-sensor-unit">{unit}</span> : null}
+        <span className="cp-sensor-value">{on ? value : "Off"}</span>
+        {on && unit ? <span className="cp-sensor-unit">{unit}</span> : null}
       </div>
-      {meter ? (
+      {on && meter ? (
         <div
           className={[
             meter.battery ? "cp-sensor-battery" : "cp-sensor-meter",
@@ -164,8 +198,8 @@ function Tile({ label, glyph, status, value, unit, sub, meter, action, onOpen }:
           />
         </div>
       ) : null}
-      {sub ? <div className="cp-sensor-sub">{sub}</div> : null}
-      {action ? (
+      {on && sub ? <div className="cp-sensor-sub">{sub}</div> : null}
+      {on && action ? (
         <div
           className="cp-sensor-actions"
           onClick={(e) => e.stopPropagation()}
@@ -239,7 +273,7 @@ function SenseDetailSheet({
             <p>{lore.cultural}</p>
           </section>
           <section>
-            <h3>In DELPHI</h3>
+            <h3>In Pneuma Mundi</h3>
             <p>{lore.delphi}</p>
           </section>
         </div>
@@ -256,14 +290,15 @@ export function SensorArray(props: SensorArrayProps): React.ReactElement {
   });
   const [awake, setAwake] = useState(false);
   const [awakening, setAwakening] = useState(false);
-  const [shownUnsupported, setShownUnsupported] = useState<Set<string>>(() => loadShownUnsupported());
+  const [off, setOff] = useState<Set<string>>(() => sensesOff());
   const [openId, setOpenId] = useState<string | null>(null);
 
   const awaken = useCallback(async () => {
     if (awakening) return;
     setAwakening(true);
     try {
-      await controls.enableAll();
+      await controls.enableMotion();
+      if (!sensesOff().has("mic")) await controls.enableMic();
       await props.onAwaken?.();
       setAwake(true);
     } finally {
@@ -276,19 +311,18 @@ export function SensorArray(props: SensorArrayProps): React.ReactElement {
     void awaken();
   }, [props.autoAwaken, awake, awakening, awaken]);
 
-  const toggleUnsupported = useCallback((id: string) => {
-    setShownUnsupported((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      try {
-        window.localStorage.setItem(SHOW_UNSUPPORTED_KEY, JSON.stringify([...next]));
-      } catch {
-        /* ignore quota */
+  const flip = useCallback(
+    (id: string, on: boolean) => {
+      setOff(setSenseOff(id, !on));
+      if (id === "mic") {
+        if (on) void controls.enableMic();
+        else controls.disableMic();
       }
-      return next;
-    });
-  }, []);
+      if (on && ["tilt", "gforce", "gyro", "shake", "steps"].includes(id)) void controls.enableMotion();
+      if (!on && id === "wakelock" && state.wakeLock.active) void controls.toggleWakeLock();
+    },
+    [controls, state.wakeLock.active],
+  );
 
   const m = state.motion;
   const motionLive = m.status === "live";
@@ -550,12 +584,9 @@ export function SensorArray(props: SensorArrayProps): React.ReactElement {
     ],
   );
 
-  // Unsupported senses stay off the grid until ticked on — then they reappear as dim N/A
-  // cards so the instrument bank stays complete without forcing empty tiles by default.
-  const missing = specs.filter((s) => s.status === "unsupported");
-  const visible = specs.filter(
-    (s) => s.status !== "unsupported" || shownUnsupported.has(s.id),
-  );
+  // Only what this phone can really feel is shown. A stand-in (light worked out from the Sun, pressure from the
+  // weather) says so on its tile.
+  const visible = specs.filter(s => s.status !== "unsupported");
 
   const openSpec = openId ? specs.find((s) => s.id === openId) : undefined;
   const openLiveValue = openSpec
@@ -569,16 +600,16 @@ export function SensorArray(props: SensorArrayProps): React.ReactElement {
         className={`cp-oracle-eye${awake ? " cp-oracle-eye-open" : ""}${awakening ? " cp-oracle-eye-busy" : ""}`}
         onClick={() => void awaken()}
         disabled={awakening}
-        aria-label={awake ? "Oracle senses active" : "Awaken oracle senses — enable all device sensors"}
+        aria-label={awake ? "Senses awake" : "Wake your phone's senses"}
       >
         <span className="cp-oracle-eye-icon" aria-hidden>
           {awake ? "👁" : "👁‍🗨"}
         </span>
         <span className="cp-oracle-eye-text">
-          {awakening ? "Awakening…" : awake ? "Oracle senses live" : "Tap to awaken all senses"}
+          {awakening ? "Awakening…" : awake ? "Your senses are awake" : "Tap to wake your senses"}
         </span>
         <span className="cp-oracle-eye-hint">
-          {awake ? "motion · mic · location · orientation" : "closed — permissions required"}
+          {awake ? "each sense has its own switch below" : "your phone will ask before each one"}
         </span>
       </button>
 
@@ -590,7 +621,7 @@ export function SensorArray(props: SensorArrayProps): React.ReactElement {
         live={motionLive || props.speedMps != null}
       />
 
-      <p className="cp-sensor-tap-hint">Tap any sense for technical + cultural detail.</p>
+      <p className="cp-sensor-tap-hint">Tap a sense to read what it measures and what it has meant to people.</p>
 
       {GROUPS.map((group) => {
         const tiles = visible.filter((s) => s.group === group.id);
@@ -602,34 +633,12 @@ export function SensorArray(props: SensorArrayProps): React.ReactElement {
             </h3>
             <div className="cp-sensor-grid">
               {tiles.map((tile) => (
-                <Tile key={tile.id} {...tile} onOpen={() => setOpenId(tile.id)} />
+                <Tile key={tile.id} {...tile} on={!off.has(tile.id)} onSwitch={on => flip(tile.id, on)} onOpen={() => setOpenId(tile.id)} />
               ))}
             </div>
           </section>
         );
       })}
-
-      {missing.length > 0 ? (
-        <div className="cp-sensor-missing">
-          <span className="cp-sensor-missing-label">Not on this device — tick to show</span>
-          <div className="cp-sensor-missing-toggles" role="group" aria-label="Show unavailable senses">
-            {missing.map((s) => {
-              const on = shownUnsupported.has(s.id);
-              return (
-                <label key={s.id} className={`cp-sensor-tick${on ? " cp-sensor-tick-on" : ""}`}>
-                  <input
-                    type="checkbox"
-                    checked={on}
-                    onChange={() => toggleUnsupported(s.id)}
-                  />
-                  <span aria-hidden>{s.glyph}</span>
-                  <span>{s.label}</span>
-                </label>
-              );
-            })}
-          </div>
-        </div>
-      ) : null}
 
       {openId && openSpec ? (
         <SenseDetailSheet

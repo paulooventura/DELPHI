@@ -11,17 +11,20 @@ import { Body, Horizon, Equator, GeoVector, Observer, SearchMoonPhase, SearchRis
 import { ecfToLookAngles, eciToEcf, gstime, json2satrec, propagate, type SatRec } from "../sgp4";
 import { rowToOmm, type GpRow } from "../orbitRows";
 import { RE_KM } from "../orbits";
+import { showerNights } from "../meteorShowers";
 
 export type AlertPlace = { lat: number; lon: number; label: string };
-export type AlertPrefs = { moon: boolean; iss: boolean; place: AlertPlace | null };
+export type AlertPrefs = { moon: boolean; iss: boolean; meteors: boolean; place: AlertPlace | null };
 export type PlannedAlert = { id: number; at: Date; title: string; body: string };
 
 export const ALERT_PREFS_KEY = "pm-sky-alerts-v1";
 export const MOON_ID_BASE = 7_100_000;
 export const ISS_ID_BASE = 7_200_000;
+/** Inside the range the shell clears before it plans again. */
+export const METEOR_ID_BASE = 7_250_000;
 export const ISS_NORAD = 25544;
 
-const DEFAULT_PREFS: AlertPrefs = { moon: false, iss: false, place: null };
+const DEFAULT_PREFS: AlertPrefs = { moon: false, iss: false, meteors: false, place: null };
 const DEG = Math.PI / 180;
 
 export function roundPlace(lat: number, lon: number, label = ""): AlertPlace {
@@ -37,7 +40,7 @@ export function loadAlertPrefs(): AlertPrefs {
       p.place && Number.isFinite(p.place.lat) && Number.isFinite(p.place.lon)
         ? roundPlace(p.place.lat, p.place.lon, String(p.place.label || ""))
         : null;
-    return { moon: !!p.moon, iss: !!p.iss && !!place, place };
+    return { moon: !!p.moon, iss: !!p.iss && !!place, meteors: !!p.meteors, place };
   } catch {
     return { ...DEFAULT_PREFS };
   }
@@ -183,6 +186,24 @@ export function planIssAlerts(rec: SatRec, place: AlertPlace, from: Date, hours 
         at: new Date(p.rise.getTime() - 5 * 60_000),
         title: "ISS overhead in 5 minutes",
         body: `Rises in the ${compass(p.riseAz)} at ${clock(p.rise)}, peaks ${Math.round(p.maxElDeg)}° high, sets in the ${compass(p.setAz)}. About ${mins} min.`,
+      };
+    });
+}
+
+/** Meteor shower peaks, one notification on the evening of each peak night. */
+export function planMeteorAlerts(from: Date, days: number, place: AlertPlace | null): PlannedAlert[] {
+  return showerNights(from, days, place)
+    .filter(n => !place || (n.best && n.bestAlt > 10))
+    .map(n => ({ n, at: eveningOf(n.best ?? n.peak) }))
+    .filter(({ at }) => at.getTime() > from.getTime())
+    .map(({ n, at }, i) => {
+      const when = n.best ? ` Best around ${clock(n.best)}.` : "";
+      const moon = n.moon > 0.6 ? " A bright Moon will hide the faint ones." : n.moon < 0.3 ? " Little moonlight tonight." : "";
+      return {
+        id: METEOR_ID_BASE + i,
+        at,
+        title: `${n.shower.name} meteor shower tonight`,
+        body: `Up to ${n.shower.zhr} an hour under a perfect dark sky.${when}${moon} Dust from ${n.shower.parent}.`,
       };
     });
 }

@@ -45,14 +45,14 @@ function SkyAlertsCard({ onClose }: { onClose: () => void }) {
   const [msg, setMsg] = useState("");
 
   const apply = async (next: AlertPrefs) => {
-    if ((next.moon || next.iss) && !(await askAlertPermission())) {
-      setMsg("Notifications are off for Pneuma Mundi. Turn them on in iOS Settings › Notifications.");
+    if ((next.moon || next.iss || next.meteors) && !(await askAlertPermission())) {
+      setMsg("Notifications are off for Pneuma Mundi. Turn them on in your phone's settings.");
       return;
     }
     saveAlertPrefs(next);
     setPrefs(next);
     const n = await refreshSkyAlerts().catch(() => 0);
-    setMsg(next.moon || next.iss ? (n ? `${n} alerts planned on this phone.` : "Nothing visible in the next days yet.") : "Alerts off.");
+    setMsg(next.moon || next.iss || next.meteors ? (n ? `${n} alerts planned on this phone.` : "Nothing visible in the next days yet.") : "Alerts off.");
   };
 
   const savePlace = () => {
@@ -87,6 +87,14 @@ function SkyAlertsCard({ onClose }: { onClose: () => void }) {
           onClick={() => void apply({ ...prefs, moon: !prefs.moon })}
         >
           Full &amp; new moon
+        </button>
+        <button
+          type="button"
+          className={`onyx-orr-chip${prefs.meteors ? " on" : ""}`}
+          aria-pressed={prefs.meteors}
+          onClick={() => void apply({ ...prefs, meteors: !prefs.meteors })}
+        >
+          Meteor showers
         </button>
         {prefs.place ? (
           <button
