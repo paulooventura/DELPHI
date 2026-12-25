@@ -14,7 +14,7 @@ export const MAX_CELLS = 12;
 
 /**
  * Our aircraft routes serve a derivative of adsb.lol's ODbL database, so every response carries
- * the notice and offers the feed on the same terms (ODbL 4.4, 4.6). The method is this public file.
+ * the notice and offers the feed on the same terms (ODbL 4.4, 4.6). The method is written out below, since our code is private.
  */
 export const ADSB_ODBL = {
   licence: "ODbL-1.0",
@@ -22,7 +22,7 @@ export const ADSB_ODBL = {
   attribution: "Contains information from adsb.lol, made available under the Open Database License (ODbL).",
   source: "https://adsb.lol/",
   terms: "This feed is offered under the ODbL 1.0, the same terms as its source.",
-  method: "https://github.com/paulooventura/DELPHI/blob/main/agent/web/lib/aircraft.ts",
+  method: "The world is cut into cells about 5 degrees across. For each cell we ask adsb.lol for aircraft within 250 nautical miles of its centre, keep the ones inside, shorten the field list, and hold the answer for about 10 seconds.",
 } as const;
 
 export type Cell = { row: number; col: number };
