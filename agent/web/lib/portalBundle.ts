@@ -5,7 +5,9 @@
  */
 import "./agonWheelSound";
 import "./portalClock";
+import { MEDICINES, mix } from "./adyton/mix";
 import { mountResonance } from "./adyton/resonance";
+import { storyOf } from "./adyton/stories";
 import { portalSearch, readWordMap } from "./portalSearch";
 import { followPortalRooms } from "./roomGuide";
 import { followSlabs } from "./slabLight";
@@ -60,6 +62,9 @@ declare global {
     pmOracle?: { ask: (question: string) => PortalOracleAnswer };
     pmSearch?: typeof portalSearch;
     pmSearchWords?: () => Promise<void>;
+    pmMix?: typeof mix;
+    pmMedicines?: readonly string[];
+    pmStory?: typeof storyOf;
     pmResonance?: (name: string, on?: boolean) => void;
   }
 }
@@ -76,6 +81,9 @@ if (typeof window !== "undefined") {
         words = null;
       }));
   window.pmResonance = mountResonance;
+  window.pmMix = mix;
+  window.pmMedicines = MEDICINES;
+  window.pmStory = storyOf;
   followPortalRooms();
   followSlabs();
 }

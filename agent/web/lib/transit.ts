@@ -108,6 +108,16 @@ export function readGtfsVehicles(buf: Uint8Array): Ride[] {
   });
   return out;
 }
+/** The feeds rarely say what kind of vehicle it is; each operator's own line names do. */
+export function modeOf(source: string, line: string): Ride[6] {
+  const l = line.toUpperCase();
+  if (source === "wego") return l === "90" || /STAR/.test(l) ? "train" : "bus"; // 90 is the WeGo Star commuter train
+  if (source === "mbta") return /^(RED|ORANGE|BLUE)$/.test(l) ? "metro" : /^(GREEN|MATTAPAN)/.test(l) ? "tram" : /^CR-/.test(l) ? "train" : /^BOAT/.test(l) ? "ferry" : "bus";
+  if (source === "rtd") return /^(A|B|G|N|113[BG]|117N)$/.test(l) ? "train" : /^(101[A-Z]?|103W|107R|[CDEFHLRW])$/.test(l) ? "tram" : "bus";
+  if (source === "msp") return /^(901|902|991|992)$/.test(l) ? "tram" : l === "888" ? "train" : "bus";
+  if (source === "septa") return /^(T[1-5]|D[12]|G1|10|11|13|15|34|36|101|102)$/.test(l) ? "tram" : /^(L1|B[123]|MFL|BSL|M1|NHSL)$/.test(l) ? "metro" : "bus";
+  return "bus";
+}
 const round = (v: number) => Math.round(v * 1e5) / 1e5;
 
 type Entur = { data?: { vehicles?: Array<{ vehicleId?: string; mode?: string; bearing?: number | null; speed?: number | null; line?: { publicCode?: string; lineName?: string }; location?: { latitude: number; longitude: number } }> } };

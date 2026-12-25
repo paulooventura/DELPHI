@@ -831,7 +831,6 @@ function projectRaDecToScreen(
   toXY: SkyProjector["toXY"],
 ): { x: number; y: number; az: number; alt: number } | null {
   const { az, alt } = raDecToAltAz(date, latDeg, lonDeg, raHours, decDeg, altM);
-  if (alt < -6) return null;
   const [x, y] = toXY(az, alt);
   if (x < -8000) return null;
   return { x, y, az, alt };
@@ -1381,7 +1380,7 @@ export function CelestialSkyView({
 
       for (const dso of DEEP_SKY_OBJECTS) {
         const pt = projectRaDecToScreen(dso.ra, dso.dec, skyTime, lat, lon, observerAltM, project.toXY);
-        if (!pt || pt.alt < 8) continue;
+        if (!pt) continue;
         trackables.push({
           id: dso.id,
           kind: "deepsky",
@@ -1522,20 +1521,20 @@ export function CelestialSkyView({
         const pt = projectRaDecToScreen(
           ...starAt(star), skyTime, lat, lon, observerAltM, project.toXY,
         );
-        if (!pt || pt.alt < 0 || !project.inView(pt.x, pt.y, w, h)) continue;
+        if (!pt || !project.inView(pt.x, pt.y, w, h)) continue;
         labelCands.push({ id: `star:${star.id}`, brightness: -star.mag });
       }
       for (const dso of DEEP_SKY_OBJECTS) {
         const pt = projectRaDecToScreen(
           dso.ra, dso.dec, skyTime, lat, lon, observerAltM, project.toXY,
         );
-        if (!pt || pt.alt < 0 || !project.inView(pt.x, pt.y, w, h)) continue;
+        if (!pt || !project.inView(pt.x, pt.y, w, h)) continue;
         // Slightly demote DSOs so they don't shout over 1st-mag stars.
         labelCands.push({ id: dso.id, brightness: -dso.mag - 2.2 });
       }
       for (const body of liveBodies) {
         const [bx, by] = project.toXY(body.az, body.alt);
-        if (body.alt < 0 || !project.inView(bx, by, w, h, 24)) continue;
+        if (!project.inView(bx, by, w, h, 24)) continue;
         labelCands.push({ id: body.id, brightness: -body.magnitude });
       }
       labelCands.sort((a, b) => b.brightness - a.brightness);
@@ -1555,7 +1554,7 @@ export function CelestialSkyView({
         if (!project.inView(x, y, w, h)) continue;
         const below = star.alt < 0;
         const vis = starVisual(star.mag);
-        ctx.globalAlpha = starAlpha * (below ? 0.22 : 1) * vis.alpha;
+        ctx.globalAlpha = starAlpha * (below ? 0.6 : 1) * vis.alpha;
         drawStarGlyph(
           ctx,
           x,
@@ -1579,7 +1578,7 @@ export function CelestialSkyView({
           const below = pt.alt < 0;
           const vis = starVisual(star.mag);
           ctx.globalAlpha =
-            starAlpha * nightWayfinding * (below ? 0.2 : 1) * vis.alpha;
+            starAlpha * nightWayfinding * (below ? 0.62 : 1) * vis.alpha;
           drawStarGlyph(
             ctx,
             pt.x,
@@ -1589,7 +1588,7 @@ export function CelestialSkyView({
             !below && vis.glow,
             pulseRef.current + bi * 0.29,
           );
-          if (!below && labelIds.has(`star:${star.id}`)) {
+          if (labelIds.has(`star:${star.id}`)) {
             ctx.font = `500 8px ${MICRO}`;
             ctx.textAlign = "center";
             ctx.fillStyle = "rgba(238, 236, 251, 0.55)";
@@ -1597,7 +1596,7 @@ export function CelestialSkyView({
           }
           ctx.globalAlpha = 1;
 
-          if (!below) {
+          {
             const starTrackable: Trackable = {
               id: `star:${star.id}`,
               kind: "star",
@@ -1628,11 +1627,11 @@ export function CelestialSkyView({
             return x < -8000 ? null : { x, y };
           };
           for (const f of figs) {
-            if (f.at.alt < -12) continue;
+            // The sky goes all the way round: under your feet the figures carry on, seen through the Earth.
             const c = xy(f.at.az, f.at.alt);
             if (!c || c.x < -w * 0.7 || c.x > w * 1.7 || c.y < -h * 0.6 || c.y > h * 1.6) continue;
             const near = aimPresence(c.x, c.y, cxAim, cyAim, w, h);
-            const up = Math.max(0, Math.min(1, (f.at.alt + 12) / 14));
+            const up = 0.72 + 0.28 * Math.max(0, Math.min(1, (f.at.alt + 12) / 14));
             const night = sky.isDay ? 0.45 : 1;
             const art = f.fig.art && f.pins ? figureArt(f.fig.art.f) : null;
             if (art && f.fig.art && f.pins) {

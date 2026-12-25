@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readGtfsVehicles, sourcesIn } from "./transit";
+import { modeOf, readGtfsVehicles, sourcesIn } from "./transit";
 
 const str = (f: number, b: Uint8Array | string) => {
   const d = typeof b === "string" ? new TextEncoder().encode(b) : b;
@@ -15,6 +15,9 @@ describe("public transport positions", () => {
     const feed = cat(str(1, str(1, "2.0")), str(2, cat(str(1, "bus-7"), str(4, vehicle))));
     expect(readGtfsVehicles(feed)).toEqual([[-86.7816, 36.1627, "bus-7", "55", 90, 36, ""]]);
     expect(() => readGtfsVehicles(feed.slice(0, 30))).toThrow();
+  });
+  it("tells a bus from a train by its line", () => {
+    expect([modeOf("wego", "52"), modeOf("wego", "90"), modeOf("mbta", "Orange"), modeOf("mbta", "Green-B"), modeOf("rtd", "A"), modeOf("msp", "901")]).toEqual(["bus", "train", "metro", "tram", "train", "tram"]);
   });
   it("asks only the operators in view", () => {
     expect(sourcesIn([-87, 36, -86.5, 36.3]).map(s => s.id)).toEqual(["wego"]);

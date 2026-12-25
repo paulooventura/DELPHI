@@ -8,10 +8,12 @@ import { CONSTELLATION_NAMES, type CatalogStar } from "../../lib/orreryCatalog";
 import { GALAXY, andromedaDistanceLy, sunGalacticPosition, type Vec3 } from "../../lib/skyOrrery";
 import {
   GALAXY_KIND, INNER_SKY_LY, LANIAKEA, armGlow, discStarAt, equatorialToGalactic, fromSunToday, galaxyAt, insideGalaxy, lyLabel, orbitSweep, spaceScale, turnYears,
-  type ClusterMark, type DiscStar, type Galaxy,
+  type ClusterMark, type DiscStar, type Galaxy, type GalaxyKind,
 } from "../../lib/universe";
 import { sunGalacticAngle } from "../../lib/skyOrrery";
 import { SUN_RADIUS_LY, starBody, starDepth, type StarBody } from "../../lib/starBody";
+import { PLACES, SGR_A, galaxyHeart, heartView, starSwarm, sunsLabel, weighed, type Heart, type Place } from "../../lib/skyHeart";
+import { eyeOf, type DeepGl } from "./deepGl";
 import type { OrbGl } from "./orbGl";
 
 type Far = { list: Galaxy[]; clusters: ClusterMark[] } | null;
@@ -27,6 +29,13 @@ export type FarObject = {
   close?: number;
   /** How many times closer than filling the view you can still go. */
   deep?: number;
+  /** What sits at its middle, if you can fly all the way in. */
+  heart?: Heart;
+  /** The first stop on the way in, half-width in light-years: inside a galaxy's stars, or at a nebula's edge. */
+  inside?: number;
+  /** Below this half-width there is nothing but empty space until the heart. */
+  gap?: number;
+  place?: Place;
   near: boolean;
   group: boolean;
   card: () => { key: string; title: string; sub: string; rows: Row[] };
@@ -34,6 +43,26 @@ export type FarObject = {
 
 const times = (v: Vec3, k: number): Vec3 => ({ x: v.x * k, y: v.y * k, z: v.z * k });
 const galaxyName = (g: Galaxy) => g.common || g.cat;
+
+const inTo = (heart: Heart) => ({ heart, ...heartView(heart), gap: 2 });
+const heartWords = (h: Heart) => (h.kind === "hole" ? (h.measured ? `a black hole of ${sunsLabel(h.suns)}` : "almost surely a giant black hole; not weighed yet") : h.imagined ? `an imagined star, typical of it: ${h.body.kind.toLowerCase()}` : `${h.name}, ${h.body.kind[0]!.toLowerCase()}${h.body.kind.slice(1)}`);
+
+/** The brightest real galaxy in a cluster: where you arrive when you keep falling into it. */
+export function clusterHeart(id: string, far: Far): string | null {
+  const c = far?.clusters[Number(id.slice(2))];
+  if (!far || !c || id[0] !== "c") return null;
+  let best = -1;
+  let size = 0;
+  far.list.forEach((g, i) => {
+    const d = Math.hypot(g.p.x - c.p.x, g.p.y - c.p.y, g.p.z - c.p.z);
+    const s = (g.size * (g.kind === "e" ? 1.5 : 1) * (g.common ? 1.3 : 1) * (weighed(g.cat) ? 2 : 1)) / (1 + d / 4e6);
+    if (d < 9e6 && s > size) {
+      size = s;
+      best = i;
+    }
+  });
+  return best < 0 ? null : `g:${best}`;
+}
 
 export function farObject(id: string, far: Far, stars: CatalogStar[], years: number): FarObject | null {
   if (id === "sun")
@@ -43,7 +72,7 @@ export function farObject(id: string, far: Far, stars: CatalogStar[], years: num
     };
   if (id === "core")
     return {
-      name: "Milky Way", pos: { x: 0, y: 0, z: 0 }, frame: 62_000, near: true, group: true,
+      name: "Milky Way", pos: { x: 0, y: 0, z: 0 }, frame: 62_000, ...inTo(SGR_A), inside: 900, near: true, group: true,
       card: () => ({ key: id, title: "Milky Way", sub: "Our galaxy · barred spiral", rows: [["Across", "about 100,000 ly"], ["Stars", "100 to 400 billion"], ["At its heart", "Sagittarius A*, a black hole of 4 million Suns"], ["From the Sun", "26,000 ly to the centre"]] }),
     };
   const kind = id[0];
@@ -64,9 +93,13 @@ export function farObject(id: string, far: Far, stars: CatalogStar[], years: num
     const d = DEEP_SKY_OBJECTS[i];
     const ly = d && INNER_SKY_LY[d.id];
     if (!d || !ly) return null;
+    const place = PLACES[d.id];
+    const heart = place?.heart;
+    const more: Row[] = place ? [["Across", `about ${place.r < 5 ? (place.r * 2).toFixed(1) : Math.round(place.r * 2)} ly`], ...(heart ? ([["At its heart", heartWords(heart)]] as Row[]) : [])] : [];
     return {
       name: d.name, pos: insideGalaxy(equatorialToGalactic(d.ra, d.dec), ly, years), frame: Math.max(1500, ly * 0.9), near: true, group: true,
-      card: () => ({ key: id, title: d.name, sub: d.kind === "nebula" ? "Nebula in our galaxy" : "Star cluster in our galaxy", rows: [["Known as", d.subtitle ?? "—"], ["Distance", `about ${lyLabel(ly)}`], ["Light left it", `about ${ly.toLocaleString("en-US")} years ago`], ["Brightness", `mag ${d.mag.toFixed(1)}`]] }),
+      ...(place && heart ? { ...inTo(heart), place, inside: place.r * 1.25, gap: Math.min(2, place.r * 0.12) } : {}),
+      card: () => ({ key: id, title: d.name, sub: d.kind === "nebula" ? "Nebula in our galaxy" : "Star cluster in our galaxy", rows: [["Known as", d.subtitle ?? "—"], ["Distance", `about ${lyLabel(ly)}`], ...more, ["Light left it", `about ${ly.toLocaleString("en-US")} years ago`], ["Brightness", `mag ${d.mag.toFixed(1)}`]] }),
     };
   }
   if (!far) return null;
@@ -85,8 +118,9 @@ export function farObject(id: string, far: Far, stars: CatalogStar[], years: num
   const g = far.list[i];
   if (!g) return null;
   const at = galaxyAt(g, years);
+  const heart = galaxyHeart(g);
   return {
-    name: galaxyName(g), pos: at, frame: g.size * 0.75, near: false, group: g.home === 1,
+    name: galaxyName(g), pos: at, frame: g.size * 0.75, ...inTo(heart), inside: g.size * 0.06, near: false, group: g.home === 1,
     card: () => {
       const m31 = g.cat === "M31";
       const d = m31 ? andromedaDistanceLy(years) : g.home === 1 ? g.dist : g.dist * spaceScale(years);
@@ -94,6 +128,7 @@ export function farObject(id: string, far: Far, stars: CatalogStar[], years: num
         ["Catalog", g.cat], ["Distance", lyLabel(d)], ["Light left it", `${lyLabel(g.dist).replace(" ly", "")} years ago`], ["Across", `about ${lyLabel(Math.round(g.size / 1000) * 1000)}`],
         ["Belongs to", g.home === 1 ? "the Local Group, with us" : g.home === 2 ? "Laniakea, with us" : "beyond Laniakea"],
       ];
+      rows.push(["At its heart", heart.kind === "hole" ? heartWords(heart) : "packed stars; the one you land by is imagined, typical of it"]);
       if (g.kind === "s" || g.kind === "b") rows.push(["Turns once in", `about ${Math.round(turnYears(g.size) / 1e6)} million years (typical)`]);
       if (m31) rows.push(["Coming closer at", "110 km/s"], ["May meet the Milky Way", "in several billion years"]);
       else if (g.home !== 1) rows.push(["Space carries it away", `about ${Math.round((g.dist / 3.26156e6) * 70).toLocaleString("en-US")} km/s`]);
@@ -134,6 +169,10 @@ type Scene = {
   /** Real time while playing (0 when paused): moves the light along the streams. */
   clockMs: number;
   orb: () => OrbGl | null;
+  deep: () => DeepGl | null;
+  yaw: number;
+  /** Something here moves by itself: keep drawing smoothly. */
+  awake: () => void;
   /** The viewer's swing around what it looks at, and height above it. */
   turn: number;
   tilt: number;
@@ -240,11 +279,13 @@ export function drawFarScene(o: Scene): void {
 
   /* Every catalogued galaxy. */
   const atGalaxy = o.focus?.startsWith("g:") ?? false;
+  /** Far outside the Milky Way, its own details are just a speck behind you. */
+  const away = Math.hypot(o.target.x, o.target.y, o.target.z) > 300_000;
   if (far && (frame > 90_000 || atGalaxy)) {
     const wide = atGalaxy ? 1 : Math.min(1, (frame - 90_000) / 500_000);
     const buckets: Record<string, number[]> = {};
     far.list.forEach((g, i) => {
-      if (frame < 2.2e6 && g.home !== 1 && `g:${i}` !== o.focus && g.dist * k > frame * 60) return;
+      if (frame < 2.2e6 && g.home !== 1 && `g:${i}` !== o.focus && g.dist * k > frame * 60 && !(atGalaxy && i % 3 === 0)) return;
       const at = galaxyAt(g, years, k);
       const p = project(at);
       if (!p) return;
@@ -254,7 +295,10 @@ export function drawFarScene(o: Scene): void {
       if (g.cat === "M31") o.probe("g:M31", p.x, p.y);
       if (r > 2.6 * dpr) {
         const turning = g.kind === "s" || g.kind === "b" ? (-Math.PI * 2 * years) / turnYears(g.size) : 0;
-        if (r > 95 * dpr) closeGalaxy(o, g, at, r, turning);
+        if (r > 95 * dpr) {
+          closeGalaxy(o, g, at, r, turning);
+          if (`g:${i}` === o.focus) inside(o, `g${g.cat}`, at, g.size * 0.42, g.kind, g);
+        }
         else {
           const half = (r * p.depth) / F;
           const q = g.kind === "e" ? null : project({ x: at.x + g.e1.x * half, y: at.y + g.e1.y * half, z: at.z + g.e1.z * half });
@@ -304,10 +348,11 @@ export function drawFarScene(o: Scene): void {
   const core = project({ x: 0, y: 0, z: 0 });
   if (core) {
     const R = (F * GALAXY.discRadiusLy) / core.depth;
+    const dim = Math.max(0.05, Math.min(1, frame / 9000));
     if (R > 5 * dpr && onScreen(core, R)) {
-      const rr = R * 0.2;
+      const rr = Math.min(R * 0.2, w * 3);
       const g = ctx.createRadialGradient(core.x, core.y, 0, core.x, core.y, Math.max(2, rr));
-      g.addColorStop(0, "rgba(255, 236, 210, 0.6)");
+      g.addColorStop(0, `rgba(255, 236, 210, ${(0.6 * dim).toFixed(3)})`);
       g.addColorStop(1, "rgba(255, 210, 170, 0)");
       ctx.globalAlpha = alpha;
       ctx.fillStyle = g;
@@ -326,19 +371,25 @@ export function drawFarScene(o: Scene): void {
         ctx.fillRect(p.x, p.y, size, size);
       }
     }
-    ctx.globalAlpha = alpha;
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.arc(core.x, core.y, 1.8 * dpr, 0, Math.PI * 2);
-    ctx.fill();
+    if (o.focus === "core") inside(o, "core", { x: 0, y: 0, z: 0 }, 30_000, "s", null);
+    if (o.focus !== "core" || frame > 2) {
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(core.x, core.y, 1.8 * dpr, 0, Math.PI * 2);
+      ctx.fill();
+    }
     o.hit("core", core.x, core.y, Math.max(8 * dpr, Math.min(R * 0.25, 40 * dpr)));
-    if (frame < 400_000) labels.push({ id: "core", text: "Sagittarius A* · the black hole at the centre", x: core.x, y: core.y + 18 * dpr, a: 0.85, rank: 6e8, r: 0 });
-    else labels.push({ id: "core", text: "Milky Way · you are here", x: core.x, y: core.y + Math.max(R, 4 * dpr) + 13 * dpr, a: 1, rank: 9.5e8, r: 0 });
+    if (o.focus === "core" && frame < 1100) {
+      // the black hole names itself from here
+    }
+    else if (frame < 400_000 && !away) labels.push({ id: "core", text: "Sagittarius A* · the black hole at the centre", x: core.x, y: core.y + 18 * dpr, a: 0.85, rank: 6e8, r: 0 });
+    else labels.push({ id: "core", text: away && frame < 400_000 ? "Milky Way · home, far behind" : "Milky Way · you are here", x: core.x, y: core.y + Math.max(R, 4 * dpr) + 13 * dpr, a: 1, rank: 9.5e8, r: 0 });
   }
 
   if (frame < 2600 && o.stars.length) neighbours(o, onScreen, labels);
 
-  if (frame < 400_000) {
+  if (frame < 400_000 && !away) {
     const fade = Math.min(1, (400_000 - frame) / 200_000);
     const at = sunGalacticPosition(years);
     // the path behind and the lap ahead
@@ -369,6 +420,7 @@ export function drawFarScene(o: Scene): void {
         if (!ly || frame < 1 || (frame > 22_000 && ly < 6000)) return;
         const p = project(insideGalaxy(equatorialToGalactic(d.ra, d.dec), ly, years));
         if (!p || !onScreen(p)) return;
+        if (`d:${i}` === o.focus && PLACES[d.id] && PLACES[d.id]!.r > frame * 0.04) return;
         ctx.globalAlpha = alpha * many * 0.9;
         ctx.fillStyle = d.color;
         ctx.beginPath();
@@ -400,6 +452,9 @@ export function drawFarScene(o: Scene): void {
       labels.push({ id: "sun", text: "Sun + every planet · 26,000 ly out", x: sun.x, y: sun.y - 10 * dpr, a: 0.9 * fade, rank: 9e8, r: 0 });
     }
   }
+
+  if (o.focus?.startsWith("d:")) enterPlace(o, labels);
+  else if (atGalaxy || o.focus === "core") toHeart(o, labels);
 
   ctx.globalAlpha = alpha;
   labels.sort((a, b) => b.rank - a.rank);
@@ -472,34 +527,10 @@ function neighbours(o: Scene, onScreen: (p: P2, pad?: number) => boolean, labels
   const orb = r > 5 * dpr ? o.orb() : null;
   o.seen(r);
   ctx.globalAlpha = alpha;
-  const [cr, cg, cb] = b.color;
-  if (orb) {
-    // Big stars turn slowly and boil in few huge cells; small ones are finer. Cool stars carry spots.
-    const spots = b.tempK < 7000 ? Math.min(1, 0.55 + b.radius / 900) : 0.12;
-    orb.paint(ctx, { kind: "star", color: [cr / 255, cg / 255, cb / 255], color2: [1, 1, 1], detail: spots, light: [0, 0, 1], turn: o.turn - Math.PI / 2, tilt: o.tilt, rate: b.radius > 20 ? 0.004 : 0.016, grain: b.grain, boil: b.boil, seed: chosen % 61, timeS: performance.now() / 1000 }, p.x, p.y, r);
-    // the Sun beside it, at the same scale
-    const sunR = (F * SUN_RADIUS_LY) / p.depth;
-    if (sunR > 1.5 * dpr || b.radius > 3) {
-      const sx = w * 0.14;
-      const sy = Math.min(h * 0.74, p.y + r + 40 * dpr);
-      if (sunR < w * 0.12) {
-        ctx.fillStyle = "#ffe9bf";
-        ctx.beginPath();
-        ctx.arc(sx, sy, Math.max(0.9 * dpr, sunR), 0, Math.PI * 2);
-        ctx.fill();
-        labels.push({ id: "", text: "our Sun, same scale", x: sx + 18 * dpr, y: sy + Math.max(sunR, 2) + 14 * dpr, a: 0.85, rank: 9e8, r: 0 });
-      }
-    }
-  } else {
+  if (orb) paintStar(o, orb, b, p, r, chosen % 61, labels);
+  else {
     const glow = Math.max(9, Math.min(26, 30 - (near.abs[chosen]! + 5 * Math.log10(Math.max(0.001, p.depth) / 32.6156)))) * dpr;
-    const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, glow);
-    g.addColorStop(0, "rgba(255, 255, 255, 1)");
-    g.addColorStop(0.16, `rgba(${near.tint[chosen]}, 0.75)`);
-    g.addColorStop(1, `rgba(${cr}, ${cg}, ${cb}, 0)`);
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, Math.max(glow, r * 1.6), 0, Math.PI * 2);
-    ctx.fill();
+    glint(ctx, p, Math.max(glow, r * 1.6), near.tint[chosen]!, b.color);
   }
   o.hit(`s:${chosen}`, p.x, p.y, Math.max(9 * dpr, Math.min(r, w * 0.4)));
   if (frame > 0.01) labels.push({ id: `s:${chosen}`, text: star.name || "this star", x: p.x, y: p.y - 16 * dpr, a: 0.95, rank: 9.6e8, r: 0 });
@@ -514,7 +545,7 @@ function closeGalaxy(o: Scene, g: Galaxy, at: Vec3, r: number, turning: number):
   const n = { x: g.e1.y * g.e2.z - g.e1.z * g.e2.y, y: g.e1.z * g.e2.x - g.e1.x * g.e2.z, z: g.e1.x * g.e2.y - g.e1.y * g.e2.x };
   const round = g.kind === "e";
   const glow = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, r * (round ? 0.75 : 0.3));
-  glow.addColorStop(0, `rgba(${inner}, 0.7)`);
+  glow.addColorStop(0, `rgba(${inner}, ${(0.7 * Math.max(0.04, Math.min(1, o.frame / (g.size * 0.16)))).toFixed(3)})`);
   glow.addColorStop(1, `rgba(${inner}, 0)`);
   ctx.globalAlpha = alpha;
   ctx.fillStyle = glow;
@@ -546,4 +577,157 @@ function closeGalaxy(o: Scene, g: Galaxy, at: Vec3, r: number, turning: number):
     const size = Math.max(0.9, Math.min(2.6, (F / p.depth) * g.size * 0.004)) * dpr;
     ctx.fillRect(p.x, p.y, size, size);
   }
+}
+
+type Labels = Array<{ id: string; text: string; x: number; y: number; a: number; rank: number; r: number }>;
+
+function glint(ctx: CanvasRenderingContext2D, p: P2, r: number, tint: string, [cr, cg, cb]: [number, number, number]): void {
+  const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+  g.addColorStop(0, "rgba(255, 255, 255, 1)");
+  g.addColorStop(0.16, `rgba(${tint}, 0.75)`);
+  g.addColorStop(1, `rgba(${cr}, ${cg}, ${cb}, 0)`);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/** A star's own face, with the Sun beside it at the same scale. */
+function paintStar(o: Scene, orb: OrbGl, b: StarBody, p: P2, r: number, seed: number, labels: Labels): void {
+  const { ctx, w, h, dpr, F } = o;
+  const [cr, cg, cb] = b.color;
+  // Big stars turn slowly and boil in few huge cells; small ones are finer. Cool stars carry spots.
+  const spots = b.tempK < 7000 ? Math.min(1, 0.55 + b.radius / 900) : 0.12;
+  orb.paint(ctx, { kind: "star", color: [cr / 255, cg / 255, cb / 255], color2: [1, 1, 1], detail: spots, light: [0, 0, 1], turn: o.turn - Math.PI / 2, tilt: o.tilt, rate: b.radius > 20 ? 0.004 : 0.016, grain: b.grain, boil: b.boil, seed, timeS: performance.now() / 1000 }, p.x, p.y, r);
+  const sunR = (F * SUN_RADIUS_LY) / p.depth;
+  if ((sunR > 1.5 * dpr || b.radius > 3) && sunR < w * 0.12) {
+    const sx = w * 0.14;
+    const sy = Math.min(h * 0.74, p.y + r + 40 * dpr);
+    ctx.fillStyle = "#ffe9bf";
+    ctx.beginPath();
+    ctx.arc(sx, sy, Math.max(0.9 * dpr, sunR), 0, Math.PI * 2);
+    ctx.fill();
+    labels.push({ id: "", text: "our Sun, same scale", x: sx + 18 * dpr, y: sy + Math.max(sunR, 2) + 14 * dpr, a: 0.85, rank: 9e8, r: 0 });
+  }
+}
+
+const swarms = new Map<string, Float32Array>();
+const POP: Record<GalaxyKind | "globe" | "open", [string, string, string]> = {
+  e: ["255, 206, 158", "255, 184, 128", "255, 226, 196"], l: ["255, 212, 168", "255, 190, 138", "255, 232, 206"], s: ["255, 240, 220", "255, 204, 156", "190, 210, 255"],
+  b: ["255, 236, 212", "255, 200, 150", "196, 214, 255"], i: ["210, 226, 255", "255, 214, 180", "166, 198, 255"], globe: ["255, 226, 186", "255, 190, 130", "214, 224, 255"], open: ["214, 226, 255", "255, 214, 170", "170, 200, 255"],
+};
+
+/** The stars around a middle, as thick at every depth, so falling in never runs out of sky. */
+function inside(o: Scene, key: string, at: Vec3, reach: number, pop: GalaxyKind | "globe" | "open", g: Galaxy | null, core = 0): void {
+  const { ctx, w, h, dpr, alpha, project, frame } = o;
+  const show = core ? 1 : Math.min(1, Math.max(0, (reach * 1.3 - frame) / (reach * 0.6)));
+  if (show <= 0.01 || frame < 0.4 * (core ? 0.1 : 1)) return;
+  let s = swarms.get(key);
+  if (!s) {
+    if (swarms.size > 5) swarms.clear();
+    const seed = [...key].reduce((n, c) => (n * 33 + c.charCodeAt(0)) >>> 0, 11);
+    s = core ? starSwarm(pop === "globe" ? 5200 : 420, reach, seed, { core }) : starSwarm(7000, reach, seed, { flat: g?.kind === "e" || g?.kind === "i" ? 0 : reach * 0.05 });
+    swarms.set(key, s);
+  }
+  const e1 = g?.e1 ?? { x: 1, y: 0, z: 0 };
+  const e2 = g?.e2 ?? { x: 0, y: 1, z: 0 };
+  const n = { x: e1.y * e2.z - e1.z * e2.y, y: e1.z * e2.x - e1.x * e2.z, z: e1.x * e2.y - e1.y * e2.x };
+  const [mid, warm, cool] = POP[pop].map(c => `rgb(${c})`);
+  for (let i = 0; i < s.length; i += 5) {
+    const u = s[i]!;
+    const v = s[i + 1]!;
+    const z = s[i + 2]!;
+    const p = project({ x: at.x + e1.x * u + e2.x * v + n.x * z, y: at.y + e1.y * u + e2.y * v + n.y * z, z: at.z + e1.z * u + e2.z * v + n.z * z });
+    if (!p || p.x < 0 || p.x > w || p.y < 0 || p.y > h) continue;
+    const big = s[i + 3]!;
+    const t = s[i + 4]!;
+    // near ones are bright, far ones sink into the haze
+    const lit = Math.min(1, (0.25 + big * 2.4) * Math.min(1.6, (frame * 2.4) / p.depth));
+    const size = Math.max(0.8, Math.min(5, (0.7 + big * 3.4) * Math.min(1.7, (frame * 3) / p.depth))) * dpr;
+    ctx.globalAlpha = alpha * show * lit;
+    ctx.fillStyle = t > 0.8 ? warm! : t < 0.18 ? cool! : mid!;
+    if (size > 2.2 * dpr) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, size / 2, 0, Math.PI * 2);
+      ctx.fill();
+      if (size > 3.4 * dpr) {
+        ctx.globalAlpha *= 0.2;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, size * 1.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else ctx.fillRect(p.x - size / 2, p.y - size / 2, size, size);
+  }
+}
+
+/** The last stretch: the black hole or the star at the middle of whatever is chosen. */
+function toHeart(o: Scene, labels: Labels): void {
+  const { ctx, dpr, alpha, project, F, w, h, frame } = o;
+  const it = farObject(o.focus!, o.far, o.stars, o.years);
+  if (!it?.heart || frame > (it.inside ?? 1) * 1.2) return;
+  const p = project(it.pos);
+  if (!p) return;
+  const heart = it.heart;
+  ctx.globalAlpha = alpha;
+  if (heart.kind === "hole") {
+    const r = (F * heart.radiusLy) / p.depth;
+    const gl = r > 1.2 * dpr ? o.deep() : null;
+    if (gl) {
+      gl.hole(ctx, { eye: eyeOf(o.yaw, o.tilt), x: p.x, y: p.y, r, seed: 3 });
+      o.awake();
+    } else glint(ctx, p, Math.max(10 * dpr, r * 14), "255, 206, 150", [255, 150, 70]);
+    if (r < w * 0.05) labels.push({ id: o.focus!, text: `${heart.name} · ${sunsLabel(heart.suns)}`, x: p.x, y: p.y - Math.max(16 * dpr, r * 9), a: 0.95, rank: 9.6e8, r: 0 });
+    return;
+  }
+  const b = heart.body;
+  const r = (F * b.radiusLy) / p.depth;
+  const tint = b.color.map(c => Math.round(c * 0.72 + 255 * 0.28)).join(", ");
+  if (heart.pulsar) {
+    // two beams swept round by its spin, slowed down so you can see them (really 30 turns a second)
+    const a = performance.now() / 900;
+    const len = Math.max(w, h) * 0.55;
+    for (const side of [0, Math.PI]) {
+      const t = a + side;
+      const flat = 0.45;
+      const [ex, ey] = [p.x + Math.cos(t) * len, p.y - (Math.sin(t) * flat + (side ? -0.35 : 0.35)) * len];
+      const g = ctx.createLinearGradient(p.x, p.y, ex, ey);
+      g.addColorStop(0, "rgba(200, 224, 255, 0.55)");
+      g.addColorStop(1, "rgba(150, 190, 255, 0)");
+      ctx.fillStyle = g;
+      const nx = -(ey - p.y) * 0.07;
+      const ny = (ex - p.x) * 0.07;
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(ex + nx, ey + ny);
+      ctx.lineTo(ex - nx, ey - ny);
+      ctx.fill();
+    }
+    o.awake();
+  }
+  const orb = r > 5 * dpr ? o.orb() : null;
+  o.seen(r);
+  if (orb) paintStar(o, orb, b, p, r, it.name.length * 7, labels);
+  else glint(ctx, p, Math.max(r * 1.6, (heart.imagined ? 11 : 15) * dpr), tint, b.color);
+  if (r < w * 0.3) labels.push({ id: o.focus!, text: heart.name, x: p.x, y: p.y - Math.max(16 * dpr, r + 12 * dpr), a: 0.95, rank: 9.6e8, r: 0 });
+}
+
+/** A nebula or a cluster you have chosen: its gas and stars, from outside, through the edge, to the middle. */
+function enterPlace(o: Scene, labels: Labels): void {
+  const it = farObject(o.focus!, o.far, o.stars, o.years);
+  const place = it?.place;
+  if (!it || !place) return;
+  const { ctx, dpr, alpha, project, F, frame } = o;
+  const p = project(it.pos);
+  if (!p) return;
+  const R = (F * place.r) / p.depth;
+  if (R < 2.5 * dpr) return;
+  if (place.look === "globe" || place.look === "open") inside(o, `d${it.name}`, it.pos, place.r * 1.6, place.look, null, place.r * (place.look === "globe" ? 0.2 : 0.42));
+  else if (frame > it.close! * 200) {
+    // gas fades as you leave it behind on the way down to the star
+    ctx.globalAlpha = alpha * Math.min(1, frame / (place.r * 0.02));
+    const gl = o.deep();
+    gl?.gas(ctx, { look: place.look, tint: place.tint!, seed: [...it.name].reduce((n, c) => (n * 7 + c.charCodeAt(0)) % 89, 5), eye: eyeOf(o.yaw, o.tilt), dist: p.depth / place.r, F, x: p.x, y: p.y });
+    if (place.look === "gas") inside(o, `d${it.name}`, it.pos, place.r * 1.2, "open", null, place.r * 0.35);
+  }
+  toHeart(o, labels);
 }

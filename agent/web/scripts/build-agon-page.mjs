@@ -41,8 +41,8 @@ cut('<div\n  id="studies-intro"', '<div class="backdrop" id="backdrop">');
 cut("function ensureStudies(){", "</script>", "function ensureStudies(){}\n");
 cut("/* Paulo 11-11: the Mouseion bar shrinks on the way down", "</script>");
 cut('<script src="/adyton-hr-panels.js', '<script src="/agon-enroll.js');
-cut('<script src="/pm-portal.js', "<script>", '<script src="/agon-sound.js?v=2026-12-24b" defer></script>\n');
-for (const leak of ["Papaver somniferum", '"polarity"', "pm-portal.js", "TRIPOD_ASKS"])
+cut('<script src="/pm-portal.js', "<script>", '<script src="/agon-sound.js?v=2026-12-25a" defer></script>\n');
+for (const leak of ["Papaver somniferum", '"polarity"', "pm-portal.js", "TRIPOD_ASKS", "openMix"])
   if (html.includes(leak)) throw new Error(`build-agon-page: the Agon page still carries ${leak}`);
 fs.writeFileSync(path.join(pub, "agon.html"), html);
 console.log("agon.html written");

@@ -201,7 +201,6 @@ export function skyObjectsInView(
     if (star.mag > maxMag) continue;
 
     const obj = starToSkyObject(star, latDeg, lonDeg, date);
-    if (obj.alt < -5) continue;
 
     const dAz = ((obj.az - azimuthDeg + 540) % 360) - 180;
     const dAlt = obj.alt - pitchDeg;
@@ -216,7 +215,7 @@ export function skyObjectsInView(
   let moon: MoonObject | null = null;
   if (distanceRank <= 15) {
     const m = moonPosition(latDeg, lonDeg, date);
-    if (m && m.alt > -5) {
+    if (m) {
       const dAz = ((m.az - azimuthDeg + 540) % 360) - 180;
       const dAlt = m.alt - pitchDeg;
       if (Math.abs(dAz) <= halfAz + 10 && Math.abs(dAlt) <= fovAltHalfDeg + 12) {
@@ -292,7 +291,6 @@ export function zodiacPlacements(
 
   for (const def of ZODIAC_ART) {
     const { alt, az } = celestialToAltAz(def.anchorRa, def.anchorDec, latDeg, lonDeg, date);
-    if (alt < -8) continue;
 
     const dAz = ((az - azimuthDeg + 540) % 360) - 180;
     const dAlt = alt - pitchDeg;

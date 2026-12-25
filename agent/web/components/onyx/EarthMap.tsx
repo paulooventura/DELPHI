@@ -26,7 +26,7 @@ import {
 } from "../../lib/aircraft";
 import { NIGHT_STEPS, fmtSolarTime, lightAt, nightBands, solarTimeHours, sublunarPoint, sunElevation } from "../../lib/daynight";
 import { PHOTO_SOURCES, loadPhoto, photoAt } from "../../lib/earthPhotos";
-import type { Ride } from "../../lib/transit";
+import { TRANSIT_SOURCES, modeOf, type Ride } from "../../lib/transit";
 import { DRAIN_MAX_M, drainLabel, earthRamp, gaugeBox, reliefHeight, traceCurrents, type CurrentGrid, type Gauge } from "../../lib/earthLayers";
 import { identifyAircraft, identifyOrbit, orbitRows, satcatFor } from "../../lib/skyIdentity";
 import type { EarthFeed } from "../../lib/earthFeeds";
@@ -194,6 +194,114 @@ const unwrap = (lons: number[]) => {
   }
   return lons;
 };
+
+const RIDE_COLOR = { bus: "#7fe7b0", tram: "#c9a6ff", train: "#ffd793", metro: "#ff9fd0", ferry: "#6fd0ff" } as const;
+type RideKind = keyof typeof RIDE_COLOR;
+
+/** A bus, tram, train, metro car or ferry seen from the side, on a small dark badge so it reads over any photograph. */
+function rideIcon(kind: RideKind): ImageData {
+  const c = document.createElement("canvas");
+  c.width = c.height = 96;
+  const g = c.getContext("2d")!;
+  g.scale(3, 3);
+  const color = RIDE_COLOR[kind];
+  const box = (x: number, y: number, w: number, h: number, r: number | number[], fill: string) => {
+    g.fillStyle = fill;
+    g.beginPath();
+    g.roundRect(x, y, w, h, r);
+    g.fill();
+  };
+  const dot = (x: number, y: number, r: number, fill: string) => {
+    g.fillStyle = fill;
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+  };
+  const line = (w: number, ...p: number[]) => {
+    g.lineWidth = w;
+    g.strokeStyle = color;
+    g.lineCap = "round";
+    g.beginPath();
+    g.moveTo(p[0]!, p[1]!);
+    for (let i = 2; i < p.length; i += 2) g.lineTo(p[i]!, p[i + 1]!);
+    g.stroke();
+  };
+  const ink = "#04140d";
+  box(1.5, 1.5, 29, 29, 7, "rgba(3, 18, 12, 0.9)");
+  g.lineWidth = 1.3;
+  g.strokeStyle = color;
+  g.stroke();
+  if (kind === "bus") {
+    box(5, 9, 22, 12.5, [2.5, 3.5, 1.5, 1.5], color);
+    for (const x of [6.8, 11.2, 15.6]) box(x, 11, 3.5, 4, 0.7, ink);
+    box(20.4, 11, 4.8, 8.4, 0.8, ink); // the door and windscreen
+    for (const x of [10, 21.5]) {
+      dot(x, 21.8, 2.7, ink);
+      dot(x, 21.8, 1.7, color);
+    }
+  } else if (kind === "train") {
+    g.fillStyle = color;
+    g.beginPath();
+    g.moveTo(4.5, 9.5);
+    g.lineTo(18, 9.5);
+    g.quadraticCurveTo(25, 10, 27.8, 18.5);
+    g.quadraticCurveTo(28, 20.5, 26, 20.5);
+    g.lineTo(4.5, 20.5);
+    g.fill();
+    for (const x of [6, 10.4, 14.8]) box(x, 12, 3.4, 3.3, 0.6, ink);
+    g.fillStyle = ink;
+    g.beginPath();
+    g.moveTo(19.4, 12);
+    g.quadraticCurveTo(23, 12.4, 24.4, 15.3);
+    g.lineTo(19.4, 15.3);
+    g.fill();
+    for (const x of [8, 13, 21]) dot(x, 21.6, 1.7, color);
+    line(1.3, 4, 25, 28, 25);
+  } else if (kind === "tram") {
+    line(1.2, 12, 9.6, 15.5, 5.6, 19.5, 9.6);
+    line(1.2, 12.5, 5.2, 18.5, 5.2);
+    box(4.5, 10, 23, 11, [4, 4, 2, 2], color);
+    for (const x of [6.6, 11.4, 17, 21.8]) box(x, 12.4, 3.6, 4.2, 0.7, ink);
+    line(1.2, 5, 23.8, 27, 23.8);
+    for (const x of [9.5, 22.5]) dot(x, 22, 1.6, color);
+  } else if (kind === "metro") {
+    box(8, 5.5, 16, 18.5, [6, 6, 3, 3], color);
+    box(10.2, 9, 11.6, 6.6, 1.6, ink);
+    for (const x of [11.6, 20.4]) dot(x, 19.8, 1.6, ink);
+    line(1.4, 11, 24.5, 8.5, 27.5);
+    line(1.4, 21, 24.5, 23.5, 27.5);
+  } else {
+    box(10, 9.5, 11, 5.5, 1.2, color);
+    for (const x of [11.5, 15, 18.5]) box(x - 0.2, 11.2, 1.9, 1.9, 0.4, ink);
+    box(16.5, 5.5, 2.6, 4.2, 0.4, color);
+    g.fillStyle = color;
+    g.beginPath();
+    g.moveTo(4.5, 16);
+    g.lineTo(27.5, 16);
+    g.lineTo(23.8, 22);
+    g.lineTo(8, 22);
+    g.fill();
+    line(1.4, 5, 25.4, 8.5, 24.2, 12, 25.4, 15.5, 24.2, 19, 25.4, 22.5, 24.2, 26.5, 25.4);
+  }
+  return g.getImageData(0, 0, 96, 96);
+}
+/** The way it is heading: a small pointer that rides round the badge. */
+function headingIcon(): ImageData {
+  const c = document.createElement("canvas");
+  c.width = c.height = 120;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#eafff4";
+  g.strokeStyle = "#04140d";
+  g.lineWidth = 3;
+  g.beginPath();
+  g.moveTo(60, 1);
+  g.lineTo(72, 17);
+  g.lineTo(48, 17);
+  g.closePath();
+  g.stroke();
+  g.fill();
+  return g.getImageData(0, 0, 120, 120);
+}
 
 /** Plane silhouette for an SDF icon, drawn once (pointing up = north). */
 function skyIcon(kind: "helicopter" | "drone" | "balloon" | "unknown", size: number): ImageData {
@@ -835,9 +943,14 @@ export default function EarthMap({
       map.addLayer({ id: "gauges", type: "circle", source: "gauges", minzoom: 6.5, layout: { visibility: "none" }, paint: { "circle-radius": ["case", ["get", "sel"], 9, 6], "circle-color": ["case", [">", ["get", "up"], 0.2], "#ffb45e", ["<", ["get", "up"], -0.2], "#4fb6d8", "#7fe7b0"], "circle-stroke-color": "#eafff4", "circle-stroke-width": 1.4 } });
       map.addLayer({ id: "gauge-names", type: "symbol", source: "gauges", minzoom: 8.5, layout: { visibility: "none", "text-field": ["get", "label"], "text-font": FONT, "text-size": 11, "text-offset": [0, 1.2], "text-anchor": "top" }, paint: { "text-color": "#d6fff0", "text-halo-color": "#02100b", "text-halo-width": 1.3 } });
 
+      for (const k of Object.keys(RIDE_COLOR) as RideKind[]) map.addImage(`ride-${k}`, rideIcon(k), { pixelRatio: 3 });
+      map.addImage("ride-heading", headingIcon(), { pixelRatio: 3 });
       map.addSource("rides", { type: "geojson", data: empty });
-      map.addLayer({ id: "rides", type: "circle", source: "rides", minzoom: 8, layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 2.4, 14, 7], "circle-color": ["match", ["get", "mode"], "train", "#ffd793", "metro", "#ff9fd0", "tram", "#c9a6ff", "ferry", "#6fd0ff", "#7fe7b0"], "circle-stroke-color": "#02100b", "circle-stroke-width": 1.2 } });
-      map.addLayer({ id: "ride-names", type: "symbol", source: "rides", minzoom: 12, layout: { visibility: "none", "text-field": ["get", "line"], "text-font": FONT, "text-size": 10.5, "text-offset": [0, 1.1], "text-anchor": "top", "text-optional": true }, paint: { "text-color": "#eafff4", "text-halo-color": "#02100b", "text-halo-width": 1.3 } });
+      map.addLayer({ id: "rides", type: "circle", source: "rides", minzoom: 8, layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 2.4, 10.4, 3.6, 11, 0], "circle-color": ["match", ["get", "mode"], "train", "#ffd793", "metro", "#ff9fd0", "tram", "#c9a6ff", "ferry", "#6fd0ff", "#7fe7b0"], "circle-stroke-color": "#02100b", "circle-stroke-width": ["step", ["zoom"], 1.2, 10.8, 0] } });
+      map.addLayer({ id: "ride-heading", type: "symbol", source: "rides", minzoom: 12.5, filter: [">=", ["get", "bearing"], 0], layout: { visibility: "none", "icon-image": "ride-heading", "icon-rotate": ["get", "bearing"], "icon-rotation-alignment": "map", "icon-allow-overlap": true, "icon-ignore-placement": true, "icon-size": ["interpolate", ["linear"], ["zoom"], 12.5, 0.8, 16, 1.15] } });
+      // From far off they are dots; from here on you can tell a bus from a train.
+      map.addLayer({ id: "ride-icons", type: "symbol", source: "rides", minzoom: 10.5, layout: { visibility: "none", "icon-image": ["concat", "ride-", ["get", "mode"]], "icon-allow-overlap": true, "icon-ignore-placement": true, "icon-size": ["interpolate", ["linear"], ["zoom"], 10.5, 0.5, 13, 0.78, 16, 1.1] } });
+      map.addLayer({ id: "ride-names", type: "symbol", source: "rides", minzoom: 12, layout: { visibility: "none", "text-field": ["get", "line"], "text-font": FONT, "text-size": 10.5, "text-offset": ["interpolate", ["linear"], ["zoom"], 12, ["literal", [0, 1.3]], 16, ["literal", [0, 1.8]]], "text-anchor": "top", "text-optional": true }, paint: { "text-color": "#eafff4", "text-halo-color": "#02100b", "text-halo-width": 1.3 } });
 
       applyVisibility();
       applyAges();
@@ -898,7 +1011,7 @@ export default function EarthMap({
         map.setPaintProperty("buildings-3d", "fill-extrusion-opacity", photos && !standRef.current ? 0.55 : 0.94);
       }
       sayPhoto();
-      for (const id of ["rides", "ride-names"]) map.setLayoutProperty(id, "visibility", vis(L.transit && now));
+      for (const id of ["rides", "ride-heading", "ride-icons", "ride-names"]) map.setLayoutProperty(id, "visibility", vis(L.transit && now));
       if (L.transit && now) loadRides();
       for (const id of ["currents", "currents-bed"]) map.setLayoutProperty(id, "visibility", vis(L.currents && now && !drained));
       for (const id of ["gauges", "gauge-names"]) map.setLayoutProperty(id, "visibility", vis(L.water && now));
@@ -958,9 +1071,12 @@ export default function EarthMap({
         .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
         .then((j: { sources: string[]; covered: number; points: Ride[] }) => {
           if (!alive || ask !== ridesAsk) return;
+          // Feeds seldom name the kind of vehicle; the operator's line does.
+          const only = TRANSIT_SOURCES.find(s => s.name === j.sources[0])?.id ?? "";
+          for (const p of j.points) if (!p[6]) p[6] = modeOf(only, p[3]);
           ridesRef.current = j;
           root.dataset.rides = String(j.points.length);
-          (map.getSource("rides") as GeoJSONSource | undefined)?.setData(fc(j.points.map(p => ({ type: "Feature", geometry: { type: "Point", coordinates: [p[0], p[1]] }, properties: { id: p[2], line: p[3], mode: p[6] } }))));
+          (map.getSource("rides") as GeoJSONSource | undefined)?.setData(fc(j.points.map(p => ({ type: "Feature", geometry: { type: "Point", coordinates: [p[0], p[1]] }, properties: { id: p[2], line: p[3], mode: p[6], bearing: p[4] ?? -1 } }))));
           setRidesNote(!j.covered ? "no operator here shares live positions yet" : j.points.length ? `${fmtInt(j.points.length)} buses and trains` : j.sources.length ? "nothing running in view" : "the operator's feed isn't answering");
         })
         .catch(() => alive && ask === ridesAsk && setRidesNote("live positions need a connection"))
@@ -1483,7 +1599,7 @@ export default function EarthMap({
         [e.point.x - r, e.point.y - r],
         [e.point.x + r, e.point.y + r],
       ];
-      const ids = ["planes", "sat-points", "wrecks", "sun", "moon", "quakes", "gauges", "rides"].filter(id => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
+      const ids = ["planes", "sat-points", "wrecks", "sun", "moon", "quakes", "gauges", "rides", "ride-icons"].filter(id => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
       const feats = map.queryRenderedFeatures(box, { layers: ids });
       let best: { f: MapGeoJSONFeature; d: number } | null = null;
       for (const f of feats) {
@@ -1494,7 +1610,7 @@ export default function EarthMap({
       }
       if (!best) return;
       const pr = best.f.properties as Record<string, unknown>;
-      if (best.f.layer.id === "rides") setSel({ kind: "ride", id: String(pr.id) });
+      if (best.f.layer.id === "rides" || best.f.layer.id === "ride-icons") setSel({ kind: "ride", id: String(pr.id) });
       else if (best.f.layer.id === "gauges") setSel({ kind: "gauge", id: String(pr.id) });
       else if (best.f.layer.id === "planes") setSel({ kind: "plane", hex: String(pr.hex) });
       else if (best.f.layer.id === "sat-points") setSel({ kind: "sat", norad: Number(pr.norad) });
@@ -2002,7 +2118,7 @@ export default function EarthMap({
             </button>
           </div>
         ) : null}
-        <p className="onyx-orr-hint">{standing ? "drag to look around · the ground and buildings are real shapes" : pickSpot ? "tap the place you want to stand" : shape ? "slide to stretch the mountains or drain the sea · heights are exaggerated from far away so you can see them" : "drag to move · pinch out to the globe · tap a plane, helicopter, drone, satellite, wreck, quake or gauge"}</p>
+        <p className="onyx-orr-hint">{standing ? "drag to look around · the ground and buildings are real shapes" : pickSpot ? "tap the place you want to stand" : shape ? "slide to stretch the mountains or drain the sea · heights are exaggerated from far away so you can see them" : "drag to move · pinch out to the globe · tap a plane, helicopter, drone, satellite, bus, wreck, quake or gauge"}</p>
         <p className="onyx-orr-credit">
           Aircraft: adsb.lol (<a href={ODBL} target="_blank" rel="noopener noreferrer">ODbL</a>) · Map:{offlineBase ? " Natural Earth ·" : ""} OpenFreeMap © OpenMapTiles ©{" "}
           <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> · Seafloor:

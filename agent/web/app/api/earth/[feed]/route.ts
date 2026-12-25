@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { compactCurrents, compactGauges, gaugeBox, type CurrentGrid, type Gauge } from "../../../../lib/earthLayers";
 import { createTtlCache } from "../../../../lib/aircraft";
-import { enturQuery, inBox, readEntur, readFintraffic, readGtfsVehicles, sourcesIn, type Box, type Ride, type TransitSource } from "../../../../lib/transit";
+import { enturQuery, inBox, modeOf, readEntur, readFintraffic, readGtfsVehicles, sourcesIn, type Box, type Ride, type TransitSource } from "../../../../lib/transit";
 import { compactAurora, compactQuakes, type EarthFeed } from "../../../../lib/earthFeeds";
 
 /**
@@ -41,7 +41,7 @@ async function loadRides(s: TransitSource): Promise<Ride[]> {
       : { headers: { "user-agent": UA, ...(s.kind === "fintraffic" ? { "Digitraffic-User": "PneumaMundi" } : {}) } }),
   });
   if (!res.ok) throw new Error(`${s.id} ${res.status}`);
-  if (s.kind === "gtfs") return readGtfsVehicles(new Uint8Array(await res.arrayBuffer()));
+  if (s.kind === "gtfs") return readGtfsVehicles(new Uint8Array(await res.arrayBuffer())).map(r => [r[0], r[1], r[2], r[3], r[4], r[5], modeOf(s.id, r[3])]);
   return s.kind === "entur" ? readEntur(await res.json()) : readFintraffic(await res.json());
 }
 /** [time][latitude][longitude] by position, so it works whichever way the source orders latitude. */

@@ -7,7 +7,9 @@ import { identifyOrbit, orbitRows, satcatFor } from "../../lib/skyIdentity";
 import { loadSkyFigures } from "../../lib/constellationSky";
 import { DEEP_SKY_OBJECTS } from "../../lib/deepSkyCatalog";
 import { INNER_SKY_LY, discStars, lyLabel, readGalaxies, spaceScale, type GalaxiesJson } from "../../lib/universe";
-import { drawFarScene, farCentre, farObject } from "./orreryFar";
+import { drawFarScene, farCentre, clusterHeart, farObject } from "./orreryFar";
+import { drawProbe } from "./probeModel";
+import { createDeepGl, type DeepGl } from "./deepGl";
 import { BRIGHT_STARS } from "../../lib/brightStars";
 import { CONSTELLATION_FIGURES } from "../../lib/constellationLines";
 import {
@@ -541,6 +543,10 @@ function drawBody(
     ctx.fill();
     return;
   }
+  if (body.kind === "spacecraft" && r > 12 * dpr) {
+    drawProbe(ctx, body.id, x, y, r * 0.42, eye, light);
+    return;
+  }
   if (body.kind === "spacecraft") {
     const s = Math.max(2.4 * dpr, r * 1.2);
     ctx.strokeStyle = body.color;
@@ -563,12 +569,14 @@ function drawBody(
     ctx.ellipse(x, y, r * 2.2, r * 0.75, -0.35, front ? 0 : Math.PI, front ? Math.PI : Math.PI * 2);
     ctx.stroke();
   };
-  rings(false);
   if (orb && r > 13 * dpr) {
-    orb.paint(ctx, { ...lookOf(body.id, body.color), light, turn: (spin ?? 0) - eye.yaw, tilt: eye.pitch, timeS: performance.now() / 1000 }, x, y, r);
-    rings(true);
+    // Saturn leans 27°: how open its rings look depends on where you stand.
+    const cp = Math.cos(eye.pitch);
+    const lean = body.id === "saturn" ? Math.asin(clamp(0.0857 * Math.sin(eye.yaw) * cp - 0.4623 * Math.cos(eye.yaw) * cp + 0.8826 * Math.sin(eye.pitch), -1, 1)) : eye.pitch;
+    orb.paint(ctx, { ...lookOf(body.id, body.color), light, turn: (spin ?? 0) - eye.yaw, tilt: lean, timeS: performance.now() / 1000 }, x, y, r);
     return;
   }
+  rings(false);
   // Only the half that faces the Sun is lit; from behind you see its night, or a thin crescent.
   ctx.fillStyle = "#07080f";
   ctx.beginPath();
@@ -945,6 +953,19 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
     closeMapRef.current = closeMap;
   });
 
+  const fallIntoRef = useRef<(id: string) => void>(() => undefined);
+  useEffect(() => {
+    fallIntoRef.current = id => {
+      const next: Sel = { type: "gal", id };
+      setLock(next);
+      focusFar(id);
+      if (selectedRef.current) {
+        selectedRef.current = next;
+        setSelected(next);
+      }
+    };
+  });
+
   const releaseFocus = () => {
     setLock(null);
     trackSatRef.current = false;
@@ -960,6 +981,11 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
       if (sel.id === "earth") return chooseLevel("globe");
       setLock(sel);
       focusBody(sel.id);
+      if (sel.id === "saturn") {
+        // from below its orbit, toward the Sun: the side where the rings are lit and open
+        cam.yaw = -0.69;
+        cam.pitch = -0.25;
+      }
       cam.goalDist = (modeRef.current === "log" ? 0.023 : 0.00046) * DIST_PER_FRAME;
       return;
     }
@@ -979,7 +1005,20 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
     setLock(gal);
     focusFar(id);
     const o = farObject(id, farRef.current, starsRef.current, deepYearsRef.current);
-    if (o) cam.goalDist = (o.close ?? o.frame * 0.4) * DIST_PER_FRAME;
+    if (!o) return;
+    const f = cam.goalDist / DIST_PER_FRAME;
+    // One stop at a time: in among its stars or up to its edge first, then down to the heart.
+    if (o.heart && o.inside && f > o.inside * 1.05) cam.goalDist = o.inside * DIST_PER_FRAME;
+    else if (id.startsWith("c:")) {
+      const g = clusterHeart(id, farRef.current);
+      if (g) {
+        const next: Sel = { type: "gal", id: g };
+        selectedRef.current = next;
+        setSelected(next);
+        setLock(next);
+        focusFar(g);
+      } else cam.goalDist = o.frame * 0.4 * DIST_PER_FRAME;
+    } else cam.goalDist = (o.close ? o.close * 1.05 : o.frame * 0.4) * DIST_PER_FRAME;
   };
 
   // The solar clock's slowest speed is a day per second, so "Now" has to stop it to stay at now.
@@ -1379,16 +1418,25 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
         // Between a star's neighbourhood and its surface lie light-years of nothing: cross them in one dive.
         const f = d / DIST_PER_FRAME;
         const was = cam.goalDist / DIST_PER_FRAME;
-        if (fromUser && f < was && f < 2 && f > o.close * 40) return o.close * 1.6 * DIST_PER_FRAME;
-        if (fromUser && f > was && f > o.close * 40 && f < 2) return 4 * DIST_PER_FRAME;
+        const gap = o.gap ?? 2;
+        if (fromUser && f < was && f < gap && f > o.close * 40) return o.close * 1.6 * DIST_PER_FRAME;
+        if (fromUser && f > was && f > o.close * 40 && f < gap) return gap * 2 * DIST_PER_FRAME;
         return clamp(d, (o.close / 2.4 / 1.08 / (o.deep ?? 2)) * DIST_PER_FRAME, 1.1e9 * DIST_PER_FRAME);
       }
-      return clamp(d, home ? g * 0.08 : o.frame * 0.22 * DIST_PER_FRAME, 1.1e9 * DIST_PER_FRAME);
+      if (fromUser && cam.focus?.startsWith("c:") && d < o!.frame * 0.1 * DIST_PER_FRAME) {
+        const next = clusterHeart(cam.focus, farRef.current);
+        if (next) {
+          fallIntoRef.current(next);
+          return camRef.current.goalDist;
+        }
+      }
+      return clamp(d, home ? g * 0.08 : o.frame * (cam.focus?.startsWith("c:") ? 0.08 : 0.22) * DIST_PER_FRAME, 1.1e9 * DIST_PER_FRAME);
     };
 
     /** How big the world in focus is on the glass (css px), and the Sun's scale when it fills the view. */
     let closeR = 0;
     let kmPerPx = 0;
+    let alive1 = false;
 
     /* ── input: drag to orbit, pinch / wheel to zoom, tap to pick ── */
     const pointers = new Map<number, { x: number; y: number }>();
@@ -1666,6 +1714,8 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
 
     let orbGl: OrbGl | null | undefined;
     /** Made the first time something is seen close. */
+    let deepGl: DeepGl | null | undefined;
+    const closeDeep = () => (deepGl === undefined ? (deepGl = createDeepGl()) : deepGl);
     const closeOrb = () => {
       if (orbGl === undefined) {
         try {
@@ -1826,7 +1876,31 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
         if (d.body.kind === "comet") {
           const rSun = vecLength(W.helio.get(d.body.id) ?? ZERO);
           const len = clamp(36 / Math.max(0.3, rSun), 0, 42) * dpr;
-          if (len > 2) {
+          const warm = clamp(1.5 - rSun / 3.5, 0, 1); // past about 5 AU the ice stays frozen and there is no tail
+          if (d.r > 12 * dpr && warm > 0.02) {
+            const away = Math.hypot(light.x, light.y) || 1;
+            const [ux, uy] = [-light.x / away, -light.y / away];
+            for (const [reach, wide, tint, a] of [[9, 0.55, "150, 205, 255", 0.5], [6, 1.5, "255, 236, 206", 0.34]] as const) {
+              const L = d.r * reach * (0.35 + 0.65 * away);
+              const g = ctx.createLinearGradient(d.s.x, d.s.y, d.s.x + ux * L, d.s.y + uy * L);
+              g.addColorStop(0, `rgba(${tint}, ${(a * warm).toFixed(3)})`);
+              g.addColorStop(1, `rgba(${tint}, 0)`);
+              ctx.fillStyle = g;
+              ctx.beginPath();
+              ctx.moveTo(d.s.x - uy * d.r, d.s.y + ux * d.r);
+              ctx.lineTo(d.s.x + ux * L - uy * d.r * (1 + wide * 1.6), d.s.y + uy * L + ux * d.r * (1 + wide * 1.6));
+              ctx.lineTo(d.s.x + ux * L + uy * d.r * (1 + wide * 1.6), d.s.y + uy * L - ux * d.r * (1 + wide * 1.6));
+              ctx.lineTo(d.s.x + uy * d.r, d.s.y - ux * d.r);
+              ctx.fill();
+            }
+            const g = ctx.createRadialGradient(d.s.x, d.s.y, d.r * 0.6, d.s.x, d.s.y, d.r * 3.4);
+            g.addColorStop(0, `rgba(196, 232, 236, ${(0.5 * warm).toFixed(3)})`);
+            g.addColorStop(1, "rgba(150, 210, 230, 0)");
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(d.s.x, d.s.y, d.r * 3.4, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (len > 2) {
             ctx.strokeStyle = "rgba(160, 210, 240, 0.45)";
             ctx.lineWidth = 1.2 * dpr;
             ctx.beginPath();
@@ -1916,7 +1990,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
       };
       drawFarScene({
         ctx, w, h, dpr, alpha, years, project, F, target: cam.target, frame: cam.dist / DIST_PER_FRAME, focus: cam.focus,
-        far: farRef.current, stars: starsRef.current, milkyStars, otherStars, clockMs: playingRef.current ? performance.now() : 0, orb: closeOrb, turn: -cam.yaw, tilt: cam.pitch, seen: r => (closeR = r / dpr),
+        far: farRef.current, stars: starsRef.current, milkyStars, otherStars, clockMs: playingRef.current ? performance.now() : 0, orb: closeOrb, deep: closeDeep, yaw: cam.yaw, awake: () => (alive1 = true), turn: -cam.yaw, tilt: cam.pitch, seen: r => (closeR = r / dpr),
         font: `${10 * dpr}px ${fontFamily}`,
         label: (text, x, y, a, color) => drawLabel(ctx, farPlaced, text, x, y, a, dpr, color),
         begin: () => (farPlaced = []),
@@ -2327,7 +2401,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
         Math.abs(Math.log(Math.max(cam.dist, 1e-12) / Math.max(cam.goalDist, 1e-12))) < 1e-4 &&
         now - lastKick > KICK_MS;
       // A star boiling in front of you keeps moving smoothly even when you are still.
-      if (resting && now - last < (closeR > 150 ? 33 : REST_FRAME_MS)) {
+      if (resting && now - last < (closeR > 150 || alive1 ? 33 : REST_FRAME_MS)) {
         raf = requestAnimationFrame(loop);
         return;
       }
@@ -2544,6 +2618,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
       }
       closeR = 0;
       kmPerPx = 0;
+      alive1 = false;
       if (cam.scene === "solar") drawSolar(f, W, bodies, cam, w, h, dpr, alpha, speed.daysPerSec);
       else if (inEarth) drawEarthScene(cam, w, h, dpr, alpha, date);
       else drawGalaxy(cam, w, h, dpr, alpha);
@@ -2606,6 +2681,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
       worker?.terminate();
       gl?.dispose();
       orbGl?.dispose();
+      deepGl?.dispose();
       document.removeEventListener("visibilitychange", onVisibility);
       canvas.removeEventListener("pointerdown", onDown);
       canvas.removeEventListener("pointermove", onMove);

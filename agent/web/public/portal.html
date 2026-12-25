@@ -1102,6 +1102,17 @@ try{if(!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.i
   .ady-sec.wrong{margin:16px 0 0;padding:20px 18px;border:2px solid rgba(255,91,91,.7);border-radius:14px;background:#1c0b0e}
   .ady-sec.wrong h3{font-size: var(--type-heading)}
   .ady-sec.wrong h4:first-of-type{margin-top:4px}
+  .screen button.ady-mixdoor,.modal button.ady-mixdoor{display:grid;gap:3px;width:100%;max-width:960px;margin:16px auto 0;padding:15px 18px;text-align:left;color:#fff;border-radius:14px;border:1px solid rgba(120,230,180,.5);background:linear-gradient(170deg,rgba(24,110,78,.62),rgba(5,38,28,.86));cursor:pointer;letter-spacing:0;text-transform:none;font-family:var(--font-ui,inherit)}
+  .ady-mixdoor b{font-size:var(--type-heading);font-weight:600}.ady-mixdoor span{font-size:var(--type-small);color:#d3efe2}
+  .ady-sec.story{border-top:0}.ady-sec.story h4{margin-top:14px}
+  .mixcheck h2{margin:10px 0 4px}.mix-lead{margin:0 0 16px;color:#cfcbe4}
+  .mix-pick{display:grid;gap:8px;justify-items:center}.mix-pick label{display:grid;gap:5px;width:100%;font-size:var(--type-small);color:#d3efe2}
+  .mix-pick select{width:100%;min-height:50px;padding:10px 12px;font:500 16px/1.3 inherit;font-family:inherit;color:#fff;background:#0b2a20;border:1px solid rgba(120,230,180,.5);border-radius:12px}
+  .mix-pick>span{font-size:22px;color:#8fe3bd;line-height:1}
+  .mix-ans{margin:20px 0 0;padding:20px 18px;border-radius:14px;border:2px solid #6f7f8f;background:#11151b}
+  .mix-ans.deadly{border-color:#ff5b5b;background:#1c0b0e}.mix-ans.danger{border-color:#ff965a;background:#1c120b}.mix-ans.care{border-color:#f5c451;background:#1a160a}
+  .mix-ans h3{margin:4px 0 8px;font-size:var(--type-title)}.mix-ans h4{margin-top:16px}.mix-pair{margin:0;color:#d5d2e6;font-size:var(--type-small)}
+  .mix-foot{margin:22px 0 30px;font-size:var(--type-small);color:#b9b5cf}
   .ady-sec.mix{margin:16px 0 8px;padding:20px 18px;border:2px solid rgba(255,150,90,.6);border-radius:14px;background:#1c120b}
   .ady-signs{margin:0;padding-left:22px}
   .ady-signs li{margin:0 0 6px;font-size: var(--type-body);line-height:1.5}
@@ -1277,10 +1288,16 @@ try{if(!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.i
 @media(max-width:720px){
   .scalerow,.scale-stack .scalerow{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0 0 18px}
   .cell{min-height:44px;padding:7px 8px;font-size:13px;overflow-wrap:break-word;hyphens:manual}
-  .cell.node{grid-column:1/-1;font-size:15px}
-  .fullaxis .rail{grid-template-columns:1fr}
-  .fullaxis .lvl{min-height:46px;flex-direction:row;justify-content:space-between;padding:10px 16px;font-size:16px;text-align:left}
-  .fullaxis .polepair{justify-content:center;gap:14px}
+  /* Yin down the left, yang down the right, the still point between: each step faces its opposite. */
+  .scalerow,.scale-stack .scalerow,.fullaxis .rail{grid-template-columns:minmax(0,1fr) minmax(0,.94fr) minmax(0,1fr);grid-template-rows:repeat(3,minmax(44px,auto))}
+  .cell{padding:7px 5px}
+  :is(.cell,.lvl).y3{grid-area:1/1}:is(.cell,.lvl).y2{grid-area:2/1}:is(.cell,.lvl).y1{grid-area:3/1}
+  :is(.cell,.lvl).node{grid-area:1/2/span 3}
+  :is(.cell,.lvl).g3{grid-area:1/3}:is(.cell,.lvl).g2{grid-area:2/3}:is(.cell,.lvl).g1{grid-area:3/3}
+  .cell.node{font-size:14.5px}
+  .fullaxis{padding:14px 10px}
+  .fullaxis .lvl{min-height:58px;padding:8px 5px;font-size:13.5px;text-align:center;overflow-wrap:break-word}
+  .fullaxis .lvl.node{font-size:15px}
 }
 @media(min-width:721px){.cell{padding:9px 5px;overflow-wrap:break-word}}
 /* Domains and Categories */
@@ -1456,6 +1473,7 @@ try{if(!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.i
   <div class="studies-deck" id="studies-deck">
   <div class="studies-track" id="studies-track">
   <div class="tabpanel" id="panel-materia">
+    <button type="button" class="ady-mixdoor" onclick="openMix()"><b>Mix check</b><span>Pick any two and see what happens when they meet</span></button>
     <h2 class="ady-facts">Substances</h2>
     <div class="grid" id="m-grid"></div>
     <section class="ady-cast" id="ady-cast" aria-labelledby="ady-cast-t">
@@ -1550,11 +1568,11 @@ try{if(!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.i
 
 <div class="backdrop" id="backdrop"><div id="modalHost"></div></div>
 
-<script src="/adyton-hr-panels.js?v=2026-12-24b"></script>
-<script src="/adyton-more.js?v=2026-12-24b"></script>
+<script src="/adyton-hr-panels.js?v=2026-12-25a"></script>
+<script src="/adyton-more.js?v=2026-12-25a"></script>
 <script src="/agon-enroll.js?v=2026-12-22a" defer></script>
 <script src="/agon-guide.js?v=2026-12-22a" defer></script>
-<script src="/agon-solo.js?v=2026-12-24b" defer></script>
+<script src="/agon-solo.js?v=2026-12-25a" defer></script>
 <script src="/pm-telemetry.js?v=2026-10-29h" defer></script>
 
 <!-- outbound gate -->
@@ -2724,6 +2742,9 @@ document.querySelectorAll("#p-domain-grid .pill").forEach(b=>b.addEventListener(
 document.getElementById("p-domains-btn")?.addEventListener("click",()=>window.toggleDomainsPanel());
 document.getElementById("p-domains-done")?.addEventListener("click",()=>window.toggleDomainsPanel(false));
 document.getElementById("p-search").oninput=e=>{pState.q=e.target.value.toLowerCase().trim();pRender();if(window.pmSearchWords)window.pmSearchWords().then(()=>{if(pState.q)pRender();});};
+/* The word map comes in quietly once the room is open, so the very first search answers at once; Enter puts the keyboard away. */
+setTimeout(()=>{if(window.pmSearchWords)window.pmSearchWords();},1500);
+document.getElementById("p-search").addEventListener("keydown",e=>{if(e.key==="Enter")e.target.blur();});
 document.getElementById("p-search").addEventListener("focus",()=>{if(window.pmSearchWords)window.pmSearchWords();});
 syncDomainsBtn();
 (()=>{let px=0,py=0,live=false,raf=0;const tick=()=>{raf=0;if(!live)return;document.querySelectorAll(".cell,.fullaxis .lvl").forEach(el=>{const r=el.getBoundingClientRect();if(r.bottom<-40||r.top>innerHeight+40||r.right<0||r.left>innerWidth)return;el.style.setProperty("--lx",((px-r.left)/Math.max(1,r.width)*100)+"%");el.style.setProperty("--ly",((py-r.top)/Math.max(1,r.height)*100)+"%");});};const move=e=>{px=e.clientX;py=e.clientY;live=true;if(!raf)raf=requestAnimationFrame(tick);};document.addEventListener("pointermove",move,{passive:true});})();
@@ -2773,6 +2794,31 @@ const substances=(function(){
 })();
 document.getElementById("n-materia").textContent=String(substances.length);
 function mMini(d,i){return `<button type="button" class="ady-row" onclick='openSubstance(${i})'><span class="em-only" aria-hidden="true">${d.emoji||"•"}</span><span class="ady-rname">${esc(d.name)}</span><span class="band ${d.band}">${d.band}</span></button>`;}
+function adyStoryHtml(name){
+  const s=window.pmStory&&window.pmStory(name);
+  return s?`<section class="ady-sec story"><h3>Its story</h3><h4>Where it comes from</h4><p>${esc(s.from)}</p><h4>Who lived with it</h4><p>${esc(s.people)}</p><h4>The turn</h4><p>${esc(s.turn)}</p></section>`:"";
+}
+/* Mix check: any two, side by side. The answer comes from lib/adyton/mix.ts. */
+window.openMix=i=>{
+  const from=substances[i]?i:-1;
+  const names=substances.map(x=>x.name);
+  const opts=pick=>`<option value="">Choose…</option><optgroup label="Substances">${names.map(n=>`<option${n===pick?" selected":""}>${esc(n)}</option>`).join("")}</optgroup><optgroup label="Everyday medicines">${(window.pmMedicines||[]).map(n=>`<option>${esc(n)}</option>`).join("")}</optgroup>`;
+  modal(`<article class="ady mixcheck" aria-labelledby="mix-t">
+  <div class="ady-bar"><button type="button" class="ady-back" onclick="${from>=0?`openSubstance(${from})`:"closeModal()"}">‹ ${from>=0?esc(names[from]):"All substances"}</button></div>
+  <h2 id="mix-t">Mix check</h2><p class="mix-lead">Two things, one body. What happens when they meet?</p>
+  <div class="mix-pick"><label>First<select id="mix-a">${opts(from>=0?names[from]:"")}</select></label><span aria-hidden="true">+</span><label>Second<select id="mix-b">${opts("")}</select></label></div>
+  <div id="mix-out" aria-live="polite"></div>
+  <p class="mix-foot">Known facts, not medical advice. It looks at two things only, and can't know your health, your medicines or what a street supply really holds. Never stop a prescribed medicine because of what you read here: ask a pharmacist. Drawn from the FDA, NIDA, the CDC, TripSit, NCCIH and family medicine reviews.</p>
+  </article>`);
+  backdrop.classList.add("ady-full");backdrop.scrollTop=0;
+  const a=document.getElementById("mix-a"),b=document.getElementById("mix-b"),out=document.getElementById("mix-out");
+  const show=()=>{
+    if(!a.value||!b.value||!window.pmMix){out.innerHTML="";return;}
+    const m=window.pmMix(a.value,b.value);
+    out.innerHTML=`<section class="mix-ans ${m.level}"><p class="mix-pair">${esc(a.value)} + ${esc(b.value)}</p><h3>${esc(m.title)}</h3>${m.reasons.map(x=>`<p>${esc(x)}</p>`).join("")}<h4>Signs, and what to do</h4><p>${esc(m.watch)}</p>${m.level==="quiet"||m.level==="unknown"?"":`<div class="ady-call" aria-label="US emergency numbers"><a href="tel:911"><b>911</b><small>Emergency</small></a><a href="tel:988"><b>988</b><small>Crisis line</small></a><a href="tel:18002221222"><b>1-800-222-1222</b><small>Poison Control</small></a></div>`}</section>`;
+  };
+  a.onchange=b.onchange=show;
+};
 window.openSubstance=i=>{
   const d=substances[i];if(!d)return;
   const isW=(d.ceiling||"").startsWith(WP);
@@ -2803,7 +2849,9 @@ window.openSubstance=i=>{
     <div class="ady-call" aria-label="US emergency numbers"><a href="tel:911"><b>911</b><small>Emergency</small></a><a href="tel:988"><b>988</b><small>Crisis line</small></a><a href="tel:18002221222"><b>1-800-222-1222</b><small>Poison Control</small></a></div>
   </section>
   ${has(mix)&&mix!==know?`<section class="ady-sec mix"><h3>Deadly mix</h3><p>${esc(mix)}</p></section>`:""}
-  <section class="ady-sec test"><h3>Test it</h3><p>${esc(test)}</p></section>
+  <button type="button" class="ady-mixdoor in" onclick="openMix(${i})"><b>Mix check</b><span>See ${esc(d.name)} next to anything else</span></button>
+  ${adyStoryHtml(d.name)}
+  ${has(test)?`<section class="ady-sec test"><h3>Test it</h3><p>${esc(test)}</p></section>`:""}
   <section class="ady-sec overshoot"><h3>The overshoot</h3><div class="ady-axis">${axis}</div>${has(over)&&over!==know?`<p>${esc(over)}</p>`:""}</section>
   ${has(body)?`<section class="ady-sec body-brain"><h3>In your body and brain</h3><p>${esc(body)}</p></section>`:""}
   ${typeof adytonTimeBodyHtml==="function"?adytonTimeBodyHtml(d):""}
@@ -2898,7 +2946,7 @@ pRender();mRender();if(document.getElementById("d-grid"))dRender();
 </script>
 
 <!-- The app's own clock sound (ticks, bells, NOW-Chord); the older bed only if that bundle can't load. -->
-<script src="/pm-portal.js?v=2026-12-24b" defer onerror="var s=document.createElement('script');s.src='/pm-clock-bed.js?v=2026-10-29b';document.body.appendChild(s)"></script>
+<script src="/pm-portal.js?v=2026-12-25a" defer onerror="var s=document.createElement('script');s.src='/pm-clock-bed.js?v=2026-10-29b';document.body.appendChild(s)"></script>
 <script>
 /* Paulo 11-11: the Mouseion bar shrinks on the way down; the Adyton's floor bar; the way down to the tripod. */
 (function studiesScrollChrome(){

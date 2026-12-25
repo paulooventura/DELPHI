@@ -22,6 +22,8 @@ export type OrbLook = {
   rate?: number;
   /** A star's boiling cells: how many fit in its radius, and how strongly they show (0 to 1). */
   grain?: number;
+  /** Saturn's rings. */
+  ring?: boolean;
   boil?: number;
 };
 
@@ -29,7 +31,7 @@ const VS = "attribute vec2 a;varying vec2 v;void main(){v=a;gl_Position=vec4(a,0
 /* Every texture here adds finer and finer grain until one step is a dot on the glass (uE), so nothing goes soft as you come down. */
 const FS = `precision highp float;
 varying vec2 v;
-uniform float uKind,uDetail,uTurn,uTilt,uSeed,uTime,uSpan,uE,uG,uK;
+uniform float uRing,uKind,uDetail,uTurn,uTilt,uSeed,uTime,uSpan,uE,uG,uK;
 uniform vec2 uC,uH;
 uniform vec3 uA,uB,uL;
 float h(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -142,6 +144,21 @@ void main(){
  if(uKind!=2.){float rim=pow(1.-N.z,3.);col+=uA*rim*smoothstep(-.25,.5,lam)*.35;}
  // the night side is truly dark; the faintest edge keeps its shape findable
  col+=vec3(.035,.04,.06)*pow(1.-N.z,4.);
+ if(uRing>.5&&abs(sp)>.004){
+  // the rings lie in its equator: where this line of sight crosses that plane, and what is there
+  vec3 Q=vec3(p,-p.y*cp/sp);float R=length(Q);
+  if(R>1.2&&R<2.3&&(Q.z>0.||r>1.)){
+   float px=uE*max(1.,R/max(abs(p.x)*1.+abs(sp)*R,.15));
+   float a=smoothstep(1.235,1.26,R)*.22+smoothstep(1.52,1.55,R)*.66-smoothstep(1.945,1.95,R)*.84+smoothstep(2.025,2.03,R)*.62;
+   a*=1.-smoothstep(2.265,2.272,R);a*=1.-.9*smoothstep(.006,.003,abs(R-2.214));
+   float f=60.,g=0.,w=.5;for(int i=0;i<5;i++){float k=clamp(1.5-f*px*2.5,0.,1.);g+=w*k*(n(vec3(R*f,1.7,uSeed))-.5);f*=2.6;w*=.7;}
+   a=clamp(a*(1.+g*1.1),0.,.97);
+   float lit=.3+.7*smoothstep(0.,.25,abs(dot(vec3(0.,cp,sp),uL)));
+   float b=dot(Q,uL);if(b<0.&&length(Q-b*uL)<1.)lit*=.06;   // the planet's own shadow across them
+   vec3 rc=mix(vec3(.62,.54,.44),vec3(.98,.91,.78),smoothstep(1.4,1.75,R)-.35*smoothstep(1.95,2.05,R))*(.8+g*.9)*lit;
+   col=mix(col*al,rc,a);al=al+(1.-al)*a;gl_FragColor=vec4(min(col,1.),al);return;
+  }
+ }
  gl_FragColor=vec4(min(col,1.)*al,al);
 }`;
 
@@ -174,7 +191,7 @@ export function createOrbGl(most = 1000): OrbGl | null {
   gl.enableVertexAttribArray(a);
   gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
   const u = (name: string) => gl.getUniformLocation(prog, name);
-  const at = { kind: u("uKind"), detail: u("uDetail"), turn: u("uTurn"), tilt: u("uTilt"), seed: u("uSeed"), time: u("uTime"), span: u("uSpan"), e: u("uE"), g: u("uG"), k: u("uK"), c: u("uC"), h: u("uH"), a: u("uA"), b: u("uB"), l: u("uL") };
+  const at = { ring: u("uRing"), kind: u("uKind"), detail: u("uDetail"), turn: u("uTurn"), tilt: u("uTilt"), seed: u("uSeed"), time: u("uTime"), span: u("uSpan"), e: u("uE"), g: u("uG"), k: u("uK"), c: u("uC"), h: u("uH"), a: u("uA"), b: u("uB"), l: u("uL") };
   const KIND: Record<OrbKind, number> = { star: 0, gas: 1, rock: 2, cloud: 3 };
   let cap = most;
   let last = 0;
@@ -183,7 +200,7 @@ export function createOrbGl(most = 1000): OrbGl | null {
   let was = 0;
   return {
     paint(ctx, look, x, y, r) {
-      const span = look.kind === "star" ? 2.1 : 1.02;
+      const span = look.kind === "star" ? 2.1 : look.ring ? 2.3 : 1.02;
       const W = ctx.canvas.width;
       const H = ctx.canvas.height;
       const x0 = Math.max(0, x - r * span);
@@ -215,6 +232,7 @@ export function createOrbGl(most = 1000): OrbGl | null {
       gl.viewport(0, 0, cw, ch);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform1f(at.ring, look.ring ? 1 : 0);
       gl.uniform1f(at.kind, KIND[look.kind]);
       gl.uniform1f(at.detail, look.detail);
       gl.uniform1f(at.turn, (look.turn + spun) % (Math.PI * 2));
@@ -238,11 +256,11 @@ export function createOrbGl(most = 1000): OrbGl | null {
   };
 }
 
-const LOOKS: Record<string, Partial<Pick<OrbLook, "kind" | "color" | "color2" | "detail">>> = {
+const LOOKS: Record<string, Partial<Pick<OrbLook, "kind" | "color" | "color2" | "detail" | "ring">>> = {
   venus: { kind: "cloud", color: [0.95, 0.87, 0.66], color2: [0.8, 0.66, 0.42] },
   mars: { kind: "rock", color: [0.88, 0.5, 0.32], color2: [0.5, 0.26, 0.18], detail: 0.4 },
   jupiter: { kind: "gas", color: [0.93, 0.85, 0.72], color2: [0.67, 0.45, 0.31], detail: 1 },
-  saturn: { kind: "gas", color: [0.93, 0.85, 0.65], color2: [0.77, 0.66, 0.45], detail: 0.6 },
+  saturn: { kind: "gas", color: [0.93, 0.85, 0.65], color2: [0.77, 0.66, 0.45], detail: 0.6, ring: true },
   uranus: { kind: "gas", color: [0.68, 0.88, 0.92], color2: [0.6, 0.82, 0.88], detail: 0.15 },
   neptune: { kind: "gas", color: [0.42, 0.62, 0.92], color2: [0.24, 0.42, 0.78], detail: 0.35 },
   titan: { kind: "cloud", color: [0.88, 0.66, 0.3], color2: [0.74, 0.5, 0.2] },
@@ -254,7 +272,7 @@ export const hexRgb = (hex: string): [number, number, number] => {
   const n = parseInt(hex.replace("#", ""), 16);
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 };
-export function lookOf(id: string, hex: string): Pick<OrbLook, "kind" | "color" | "color2" | "detail" | "seed"> {
+export function lookOf(id: string, hex: string): Pick<OrbLook, "kind" | "color" | "color2" | "detail" | "seed" | "ring"> {
   const c = /^#[0-9a-f]{6}$/i.test(hex) ? hexRgb(hex) : ([0.7, 0.7, 0.7] as [number, number, number]);
   let seed = 0;
   for (const ch of id) seed = (seed * 31 + ch.charCodeAt(0)) % 97;
