@@ -520,12 +520,11 @@ function drawBody(
   spin: number | null,
   dpr: number,
   orb: OrbGl | null = null,
+  eye: { yaw: number; pitch: number } = { yaw: 0, pitch: 0 },
 ) {
   if (body.kind === "star") {
     if (orb && r > 26 * dpr) {
-      orb.draw({ kind: "star", color: [1, 0.86, 0.6], color2: [1, 0.7, 0.4], detail: 0.8, light: [0, 0, 1], turn: spin ?? 0, seed: 3, timeS: performance.now() / 1000 }, r);
-      const half = r * orb.span("star");
-      ctx.drawImage(orb.canvas, x - half, y - half, half * 2, half * 2);
+      orb.paint(ctx, { kind: "star", color: [1, 0.86, 0.6], color2: [1, 0.7, 0.4], detail: 0.8, light: [0, 0, 1], turn: (spin ?? 0) - eye.yaw, tilt: eye.pitch, grain: 700, boil: 1, seed: 3, timeS: performance.now() / 1000 }, x, y, r);
       return;
     }
     const glow = ctx.createRadialGradient(x, y, 0, x, y, r * 4.5);
@@ -566,9 +565,7 @@ function drawBody(
   };
   rings(false);
   if (orb && r > 13 * dpr) {
-    orb.draw({ ...lookOf(body.id, body.color), light, turn: spin ?? 0, timeS: performance.now() / 1000 }, r);
-    const half = r * orb.span("rock");
-    ctx.drawImage(orb.canvas, x - half, y - half, half * 2, half * 2);
+    orb.paint(ctx, { ...lookOf(body.id, body.color), light, turn: (spin ?? 0) - eye.yaw, tilt: eye.pitch, timeS: performance.now() / 1000 }, x, y, r);
     rings(true);
     return;
   }
@@ -1367,7 +1364,9 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
       }
       if (cam.scene === "solar") {
         const sys = LEVEL_BY_ID.system.frame[m] * DIST_PER_FRAME;
-        const min = (m === "log" ? 0.02 : 0.0004) * DIST_PER_FRAME;
+        // Down to about three boiling cells of the Sun across the view, or a planet's own terrain; Earth has its map for that.
+        const deep = !cam.focus || cam.focus === "sun" ? 580 : cam.focus === "earth" ? 1 : 18;
+        const min = ((m === "log" ? 0.02 : 0.0004) * DIST_PER_FRAME) / deep;
         if (fromUser && d > sys * 3.2) return switchTo("galaxy");
         if (fromUser && cam.focus === "earth" && d < (m === "log" ? 0.03 : 0.0006) * DIST_PER_FRAME) return switchTo("globe");
         return clamp(d, min, sys * 5);
@@ -1382,10 +1381,14 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
         const was = cam.goalDist / DIST_PER_FRAME;
         if (fromUser && f < was && f < 2 && f > o.close * 40) return o.close * 1.6 * DIST_PER_FRAME;
         if (fromUser && f > was && f > o.close * 40 && f < 2) return 4 * DIST_PER_FRAME;
-        return clamp(d, o.close * 0.5 * DIST_PER_FRAME, 1.1e9 * DIST_PER_FRAME);
+        return clamp(d, (o.close / 2.4 / 1.08 / (o.deep ?? 2)) * DIST_PER_FRAME, 1.1e9 * DIST_PER_FRAME);
       }
       return clamp(d, home ? g * 0.08 : o.frame * 0.22 * DIST_PER_FRAME, 1.1e9 * DIST_PER_FRAME);
     };
+
+    /** How big the world in focus is on the glass (css px), and the Sun's scale when it fills the view. */
+    let closeR = 0;
+    let kmPerPx = 0;
 
     /* ── input: drag to orbit, pinch / wheel to zoom, tap to pick ── */
     const pointers = new Map<number, { x: number; y: number }>();
@@ -1418,8 +1421,10 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       const cam = camRef.current;
       if (pointers.size === 1 && !multi) {
-        cam.yaw -= dx * 0.006;
-        cam.pitch = clamp(cam.pitch + dy * 0.006, -1.45, 1.52);
+        // Near a surface the ground stays under your finger instead of flying by.
+        const swing = Math.min(0.006, 1 / Math.max(1, closeR));
+        cam.yaw -= dx * swing;
+        cam.pitch = clamp(cam.pitch + dy * swing, -1.45, 1.52);
         cam.goalPitch = null;
         cam.goalYaw = null;
         if (moved > 8) trackSatRef.current = false;
@@ -1831,7 +1836,11 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
           }
         }
         ctx.globalAlpha = alpha * (vis.get(d.body.id) ?? 1);
-        drawBody(ctx, d.s.x, d.s.y, d.r, d.body, day, spin, dpr, closeOrb());
+        drawBody(ctx, d.s.x, d.s.y, d.r, d.body, day, spin, dpr, closeOrb(), cam);
+        if (d.body.id === focusId) {
+          closeR = d.r / dpr;
+          if (d.body.kind === "star" && d.r > 0.4 * Math.min(w, h)) kmPerPx = 695_700 / d.r;
+        }
         if (forced.has(d.body.id) && d.body.id !== focusId) {
           ctx.strokeStyle = "rgba(125, 255, 200, 0.75)";
           ctx.lineWidth = 1 * dpr;
@@ -1875,6 +1884,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
         if (labels >= MAX_LABELS) break;
         const v = vis.get(d.body.id) ?? 1;
         const must = forced.has(d.body.id);
+        if (d.r > 0.45 * Math.min(w, h)) continue; // it fills the view: the chip above already names it
         if ((!must && v < 0.5) || d.s.x < 0 || d.s.x > w || d.s.y < 0 || d.s.y > h) continue;
         const minor = importance(d.body) >= 4;
         const a = (must ? 0.95 : minor ? 0.5 : 0.82) * v;
@@ -1906,7 +1916,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
       };
       drawFarScene({
         ctx, w, h, dpr, alpha, years, project, F, target: cam.target, frame: cam.dist / DIST_PER_FRAME, focus: cam.focus,
-        far: farRef.current, stars: starsRef.current, milkyStars, otherStars, clockMs: playingRef.current ? performance.now() : 0, orb: closeOrb,
+        far: farRef.current, stars: starsRef.current, milkyStars, otherStars, clockMs: playingRef.current ? performance.now() : 0, orb: closeOrb, turn: -cam.yaw, tilt: cam.pitch, seen: r => (closeR = r / dpr),
         font: `${10 * dpr}px ${fontFamily}`,
         label: (text, x, y, a, color) => drawLabel(ctx, farPlaced, text, x, y, a, dpr, color),
         begin: () => (farPlaced = []),
@@ -2172,7 +2182,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
       // Bottom left, clear of the header and the phone's notch.
       const scaleY = h - 44 * dpr;
       const m = modeRef.current;
-      if (cam.scene !== "galaxy" && m === "log") {
+      if (cam.scene !== "galaxy" && m === "log" && !kmPerPx) {
         ctx.globalAlpha = alpha * 0.7;
         ctx.fillStyle = "rgba(236, 232, 255, 0.7)";
         ctx.font = `${9 * dpr}px ${fontFamily}`;
@@ -2184,7 +2194,8 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
       }
       const F = Math.min(w, h) / 2 / Math.tan(FOV_HALF);
       const earthKm = cam.scene === "earth";
-      const unitsPerPx = (cam.dist / F) * (earthKm ? RE_KM : 1);
+      const sunKm = cam.scene === "solar" && kmPerPx > 0;
+      const unitsPerPx = sunKm ? kmPerPx : (cam.dist / F) * (earthKm ? RE_KM : 1);
       const len = niceLength(unitsPerPx * 80 * dpr);
       const px = len / unitsPerPx;
       ctx.globalAlpha = alpha;
@@ -2197,7 +2208,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
       ctx.fillStyle = "rgba(236, 232, 255, 0.7)";
       ctx.font = `${9 * dpr}px ${fontFamily}`;
       ctx.textAlign = "left";
-      const label = earthKm ? `${len.toLocaleString()} km` : formatScale(len, m, cam.scene);
+      const label = earthKm || sunKm ? `${len.toLocaleString()} km` : formatScale(len, m, cam.scene);
       ctx.fillText(label, 16 * dpr, scaleY - 6 * dpr);
       ctx.globalAlpha = 1;
       return label;
@@ -2315,7 +2326,8 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
         cam.fadeDir === 0 &&
         Math.abs(Math.log(Math.max(cam.dist, 1e-12) / Math.max(cam.goalDist, 1e-12))) < 1e-4 &&
         now - lastKick > KICK_MS;
-      if (resting && now - last < REST_FRAME_MS) {
+      // A star boiling in front of you keeps moving smoothly even when you are still.
+      if (resting && now - last < (closeR > 150 ? 33 : REST_FRAME_MS)) {
         raf = requestAnimationFrame(loop);
         return;
       }
@@ -2530,9 +2542,21 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
         ctx.fillStyle = "#030308";
         ctx.fillRect(0, 0, w, h);
       }
+      closeR = 0;
+      kmPerPx = 0;
       if (cam.scene === "solar") drawSolar(f, W, bodies, cam, w, h, dpr, alpha, speed.daysPerSec);
       else if (inEarth) drawEarthScene(cam, w, h, dpr, alpha, date);
       else drawGalaxy(cam, w, h, dpr, alpha);
+      if (closeR * dpr > 0.6 * Math.min(w, h)) {
+        // Over a bright surface the buttons and the scale need a little shade behind them.
+        for (const [from, to] of [[0, 150 * dpr], [h, h - 110 * dpr]] as const) {
+          const veil = ctx.createLinearGradient(0, from, 0, to);
+          veil.addColorStop(0, "rgba(3, 4, 10, 0.72)");
+          veil.addColorStop(1, "rgba(3, 4, 10, 0)");
+          ctx.fillStyle = veil;
+          ctx.fillRect(0, Math.min(from, to), w, Math.abs(to - from));
+        }
+      }
       const scaleLabel = drawScaleBar(cam, w, h, dpr, alpha);
 
       if (now - lastReadout > 250) {

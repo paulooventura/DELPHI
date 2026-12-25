@@ -42,7 +42,7 @@ import {
 
 /** Fit-all stack = zoom 1. Pinch / wheel zooms into taller cycle rows. */
 const HELIODROME_ZOOM_MIN = 1;
-const HELIODROME_ZOOM_MAX = 4.5;
+const HELIODROME_ZOOM_MAX = 6;
 
 const CENTER_ONLY = new Set<OrreryLaneId>(CENTER_ONLY_LANE_IDS);
 
@@ -205,6 +205,18 @@ export function OnyxOrrery({
       wheelSensitivity: 0.0018,
     });
     pinch.attach(wrap);
+    // Rows grow from between your fingers (or under the mouse), so what you aim at stays put.
+    let focalY = 0;
+    let lastContentH = 0;
+    const aimTouch = (e: TouchEvent) => {
+      if (e.touches.length >= 2) focalY = (e.touches[0]!.clientY + e.touches[1]!.clientY) / 2 - wrap.getBoundingClientRect().top;
+    };
+    const aimWheel = (e: WheelEvent) => {
+      focalY = e.clientY - wrap.getBoundingClientRect().top;
+    };
+    wrap.addEventListener("touchstart", aimTouch, { passive: true });
+    wrap.addEventListener("touchmove", aimTouch, { passive: true });
+    wrap.addEventListener("wheel", aimWheel, { passive: true });
 
     const resize = () => {
       const w = wrap.clientWidth;
@@ -257,18 +269,21 @@ export function OnyxOrrery({
       const laneGap = count > 28 ? 1 : count > 20 ? 2 : 3;
       const nowX = w * 0.5;
       const avail = Math.max(1, h - padTop - 4);
-      // With this many cycles the stack is taller than the phone: rows stay readable and it scrolls.
-      const baseLaneH = Math.max(17, (avail - laneGap * (count - 1)) / count);
+      // Every cycle on screen at once; the names come in as you zoom.
+      const baseLaneH = Math.max(3, (avail - laneGap * (count - 1)) / count);
       const zoom = pinch.getScale();
       zoomLiveRef.current = zoom;
       // zoom 1 = fit all cycles on screen; zoom in grows row height + vertical pan.
       const laneH = baseLaneH * zoom;
       const contentH = padTop + count * laneH + laneGap * (count - 1) + 4;
       const maxPan = Math.max(0, contentH - h);
+      if (lastContentH && Math.abs(contentH - lastContentH) > 0.01) panYRef.current = (panYRef.current + focalY) * (contentH / lastContentH) - focalY;
+      lastContentH = contentH;
       maxPanRef.current = maxPan;
       panYRef.current = Math.min(maxPan, Math.max(0, panYRef.current));
       const panY = panYRef.current;
       const labelOk = laneH >= 11;
+      const labelA = Math.min(1, (laneH - 10.5) / 3);
       const gemPadY = laneH >= 16 ? 3 : laneH >= 10 ? 1 : 0;
       const hits: { y0: number; y1: number; id: string }[] = [];
 
@@ -323,7 +338,9 @@ export function OnyxOrrery({
           drawGemCell(ctx, gx + 2, y0 + gemPadY, cellW - 4, gemH, lane.speedT, true, false);
           if (labelOk) {
             ctx.font = `600 ${Math.min(12, Math.max(8, laneH - 5))}px ${labelFamily}`;
+            ctx.globalAlpha = labelA;
             drawNowLabel(ctx, cell?.label || cell?.glyph || lane.activeLabel || lane.name, nowX, y0 + gemPadY, gemH, cellW - 4, w, lane.speedT);
+            ctx.globalAlpha = 1;
           }
         } else {
           let nowLabel: { text: string; cx: number } | null = null;
@@ -347,7 +364,9 @@ export function OnyxOrrery({
           }
           if (nowLabel) {
             ctx.font = `600 ${Math.min(12, Math.max(8, laneH - 5))}px ${labelFamily}`;
+            ctx.globalAlpha = labelA;
             drawNowLabel(ctx, nowLabel.text, nowLabel.cx, y0 + gemPadY, gemH, cellW - 4, w, lane.speedT);
+            ctx.globalAlpha = 1;
           }
         }
 
@@ -400,6 +419,9 @@ export function OnyxOrrery({
       cancelAnimationFrame(raf);
       ro.disconnect();
       pinch.detach();
+      wrap.removeEventListener("touchstart", aimTouch);
+      wrap.removeEventListener("touchmove", aimTouch);
+      wrap.removeEventListener("wheel", aimWheel);
       document.removeEventListener("visibilitychange", onVis);
       lastIndex.clear();
     };

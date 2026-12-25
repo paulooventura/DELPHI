@@ -16,37 +16,89 @@ export type OrbLook = {
   turn: number;
   seed: number;
   timeS: number;
+  /** The viewer's height above its equator, radians. */
+  tilt?: number;
+  /** Its own turning on top of `turn`, radians a second. */
+  rate?: number;
+  /** A star's boiling cells: how many fit in its radius, and how strongly they show (0 to 1). */
+  grain?: number;
+  boil?: number;
 };
 
 const VS = "attribute vec2 a;varying vec2 v;void main(){v=a;gl_Position=vec4(a,0.,1.);}";
+/* Every texture here adds finer and finer grain until one step is a dot on the glass (uE), so nothing goes soft as you come down. */
 const FS = `precision highp float;
 varying vec2 v;
-uniform float uKind,uDetail,uTurn,uSeed,uTime,uSpan,uPx;
+uniform float uKind,uDetail,uTurn,uTilt,uSeed,uTime,uSpan,uE,uG,uK;
+uniform vec2 uC,uH;
 uniform vec3 uA,uB,uL;
 float h(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+vec3 h3(vec3 p){p=vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6)));return fract(sin(p)*43758.5453);}
 float n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
  return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),
             mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fbm(vec3 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}
+float soft(vec3 p){return n(p)*.57+n(p*2.03+7.1)*.29+n(p*4.12+21.5)*.14;}
+/* detail from frequency f down to the glass, centred on zero */
+float fine(vec3 S,float f){float s=0.,a=.5;for(int i=0;i<9;i++){float w=clamp(1.5-f*uE*3.,0.,1.);if(w<=0.)break;s+=a*w*(n(S*f+uSeed+float(i)*3.7)-.5);f*=2.07;a*=.62;}return s;}
+/* boiling cells: x nearest centre, y next nearest, z a number for the cell */
+vec3 cells(vec3 x){vec3 i=floor(x),f=x-i;float a=9.,b=9.,id=0.;
+ for(int k=-1;k<=1;k++)for(int j=-1;j<=1;j++)for(int l=-1;l<=1;l++){vec3 g=vec3(float(l),float(j),float(k));vec3 o=h3(i+g);
+  vec3 r=g+.5+.38*sin(uTime*.22+6.2831*o)-f;float d=dot(r,r);if(d<a){b=a;a=d;id=o.x;}else if(d<b)b=d;}
+ return vec3(sqrt(a),sqrt(b),id);}
 void main(){
- vec2 p=v*uSpan;float r=length(p);float edge=uSpan/uPx*2.;
- float disc=1.-smoothstep(1.-edge,1.,r);
+ vec2 p=uC+v*uH;float r=length(p);
+ float disc=1.-smoothstep(1.-uE*2.,1.,r);
  vec3 N=vec3(p,sqrt(max(0.,1.-r*r)));
+ float cp=cos(uTilt),sp=sin(uTilt);
+ vec3 M=vec3(N.x,N.y*cp+N.z*sp,N.z*cp-N.y*sp);
  float c=cos(uTurn),s=sin(uTurn);
- vec3 S=vec3(N.x*c-N.z*s,N.y,N.x*s+N.z*c)+uSeed;
+ vec3 U=vec3(M.x*c-M.z*s,M.y,M.x*s+M.z*c);
+ vec3 S=U+uSeed;
  vec3 col;float al=disc;
  if(uKind<.5){
-  float t=uTime*.05;
-  float g=fbm(S*9.+vec3(0.,0.,t*2.))-.5;
-  float big=fbm(S*2.4+vec3(t*.4,0.,0.))-.5;
-  float cell=abs(n(S*26.+t*3.)-.5)*2.;
-  float limb=1.-.62*(1.-N.z);
-  float spot=smoothstep(.62,.72,fbm(S*3.1+3.7))*uDetail*smoothstep(.95,.35,abs(N.y));
-  float bright=limb*(1.12+g*.62+big*.35+cell*.12)*(1.-.75*spot);
-  float fac=smoothstep(.56,.75,fbm(S*7.-t))*(1.-N.z)*.6;
-  col=mix(uA*vec3(1.,.72,.5),uA,clamp(limb*1.1,0.,1.))*(bright+fac);
-  col=mix(col,vec3(1.),clamp((bright-1.)*.8,0.,.55));
-  // the glowing air around it, with streams and arches at the edge
+  float t=uTime*.05;float bright=0.;float limb=1.-.62*(1.-N.z);float faint=0.;
+  if(disc>0.){
+   float big=fbm(S*2.4+vec3(t*.12,0.,0.))-.5;
+   float g=fbm(S*9.+vec3(0.,0.,t*.5))-.5;
+   float net=abs(n(S*26.+t*.6)-.5)*2.;
+   // sunspots: a dark heart, a ragged ring of threads drawn out from it
+   vec3 q=S*3.1+3.7;float f=fbm(q);
+   float cool=uDetail*smoothstep(.95,.35,abs(U.y));
+   float pen=smoothstep(.615,.635,f)*cool,umb=smoothstep(.675,.7,f)*cool;
+   float seen=clamp(1.6-uG*uE*2.2,0.,1.);
+   float gran=0.;
+   if(seen>0.){
+    // hot matter rises in the middle of each cell and sinks in the dark lanes between
+    vec3 w=U*uG+uSeed;w+=(vec3(n(w*1.7),n(w*1.7+9.),n(w*1.7+19.))-.5)*.55;
+    vec3 k=cells(w);float gap=k.y-k.x;float lane=smoothstep(.0,.3,gap);
+    // each cell is a little hotter or cooler than the next, brightest just inside its rim, mottled and streaming within
+    float puff=fine(U,uG*2.4);
+    float flow=n(w*vec3(3.1)+vec3(0.,0.,uTime*.1)+puff*2.4)-.5;
+    float rim=smoothstep(.1,.3,gap)*smoothstep(.75,.3,gap);
+    gran=(lane-.86)*.62+lane*((k.z-.5)*.26+rim*.1+puff*.62+flow*.26);
+    gran+=(1.-lane)*smoothstep(.72,.86,n(U*uG*3.1+uSeed+4.))*smoothstep(.45,.6,f)*uDetail*.8; // bright points in the lanes near spots
+    gran*=seen*uK;
+   }
+   bright=1.+big*.35+(g*.5+net*.1)*(1.-.55*seen*uK)+gran;
+   bright+=fine(U,30.)*.22*(1.-uK*.7);
+   if(pen>0.){
+    vec3 e=vec3(.004,0.,0.);
+    vec3 G=vec3(soft(q+e.xyy*8.),soft(q+e.yxy*8.),soft(q+e.yyx*8.))-soft(q);
+    G-=U*dot(G,U);G=G/max(length(G),1e-6);
+    float F=max(uG*1.1,60.),th=0.;
+    for(int i=-3;i<=3;i++)th+=n((U+G*float(i)*.9/F)*F*1.5+uSeed);
+    th=clamp((th/7.-.5)*3.2,-1.,1.);
+    float ring=.58+.34*th*clamp(1.6-F*uE,0.,1.);
+    float dark=.15+.1*fine(U,uG*.7)+.22*smoothstep(.72,.85,n(U*uG*1.4+uSeed+t))*clamp(1.6-uG*uE*2.,0.,1.);
+    bright=mix(mix(bright,ring,pen),dark,umb);
+   }
+   faint=smoothstep(.56,.75,fbm(S*7.-t*.3))*(1.-N.z)*.6;
+   bright*=limb;
+  }
+  vec3 deep=pow(uA,vec3(1.,1.35,1.8));
+  col=mix(deep*vec3(1.,.74,.5),uA,clamp(bright*1.1-.12,0.,1.))*(bright*.97+faint);
+  col=mix(col,vec3(1.),clamp((bright-1.04)*.8,0.,.5));
   float ang=atan(p.y,p.x);float o=max(r-1.,0.);
   vec3 ring=vec3(cos(ang)*2.2,sin(ang)*2.2,uSeed);
   float ray=.55+.9*fbm(ring*1.6+vec3(0.,0.,t*.6));
@@ -62,18 +114,27 @@ void main(){
  vec3 base;float tex;
  if(uKind<1.5){
   float wob=fbm(S*vec3(2.2,7.,2.2))-.5;
-  float y=N.y+wob*.09;
+  float curl=fine(U*vec3(1.,3.2,1.),14.);
+  float y=U.y+wob*.09+curl*.055;
   float band=sin(y*22.+wob*3.)*.5+.5;
-  float fine=fbm(S*vec3(4.,26.,4.));
-  tex=mix(.5,band*.7+fine*.5,uDetail);
+  float thin=fbm(S*vec3(4.,26.,4.))+curl*1.5;
+  tex=mix(.5,band*.7+thin*.5,uDetail);
   base=mix(uB,uA,clamp(tex,0.,1.));
  }else if(uKind<2.5){
-  float land=fbm(S*2.6);float grit=fbm(S*13.);
+  float grain=fine(U,28.);
+  float land=fbm(S*2.6)+grain*.12;float grit=fbm(S*13.)+grain*.6;
   float pits=smoothstep(.30,.12,abs(n(S*8.)-.5))*smoothstep(.35,.6,n(S*5.+9.));
   tex=clamp((land-.3)*2.2,0.,1.);
-  base=mix(uB,uA,tex)*(.78+.42*grit-.22*pits*uDetail);
+  vec3 LM=vec3(uL.x,uL.y*cp+uL.z*sp,uL.z*cp-uL.y*sp);vec3 Lu=vec3(LM.x*c-LM.z*s,LM.y,LM.x*s+LM.z*c);
+  // craters, ring after smaller ring, their near walls in shade
+  float cr=0.;float f=9.;
+  for(int i=0;i<4;i++){float w=clamp(1.5-f*uE*3.,0.,1.);if(w<=0.)break;
+   vec3 x=U*f+uSeed+float(i)*5.;vec3 b=floor(x);vec3 o=h3(b)*.4+.3;vec3 d=x-b-o;d-=U*dot(d,U);float R=.1+.18*h(b+3.);float q=length(d)/R+grain*.35;
+   if(h(b+7.)>.4){float side=dot(normalize(d+1e-5),Lu);float wall=smoothstep(.45,.85,q)*smoothstep(1.05,.9,q);float lip=smoothstep(.9,1.05,q)*smoothstep(1.7,1.05,q);
+    cr+=w*(wall*-side*.95+lip*side*.4-smoothstep(1.,.6,q)*.1);}f*=2.3;}
+  base=mix(uB,uA,tex)*(.78+.42*grit-.22*pits*uDetail+cr*uDetail*.8);
  }else{
-  float swirl=fbm(S*vec3(1.6,4.2,1.6)+fbm(S*2.1)*1.4);
+  float swirl=fbm(S*vec3(1.6,4.2,1.6)+fbm(S*2.1)*1.4)+fine(U*vec3(1.,2.4,1.),16.)*.3;
   base=mix(uB,uA,clamp(swirl*1.5-.2,0.,1.));
  }
  float limb=.55+.45*N.z;
@@ -84,9 +145,13 @@ void main(){
  gl_FragColor=vec4(min(col,1.)*al,al);
 }`;
 
-export type OrbGl = { canvas: HTMLCanvasElement; /** Half the picture's width, in radii of the world. */ span: (k: OrbKind) => number; draw: (look: OrbLook, radiusPx: number) => void; dispose: () => void };
+export type OrbGl = {
+  /** Draws the world of radius r (dots) centred at x, y, only as much of it as the canvas shows. */
+  paint: (ctx: CanvasRenderingContext2D, look: OrbLook, x: number, y: number, r: number) => void;
+  dispose: () => void;
+};
 
-export function createOrbGl(): OrbGl | null {
+export function createOrbGl(most = 1000): OrbGl | null {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 256;
   const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true });
@@ -109,31 +174,65 @@ export function createOrbGl(): OrbGl | null {
   gl.enableVertexAttribArray(a);
   gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
   const u = (name: string) => gl.getUniformLocation(prog, name);
-  const at = { kind: u("uKind"), detail: u("uDetail"), turn: u("uTurn"), seed: u("uSeed"), time: u("uTime"), span: u("uSpan"), px: u("uPx"), a: u("uA"), b: u("uB"), l: u("uL") };
+  const at = { kind: u("uKind"), detail: u("uDetail"), turn: u("uTurn"), tilt: u("uTilt"), seed: u("uSeed"), time: u("uTime"), span: u("uSpan"), e: u("uE"), g: u("uG"), k: u("uK"), c: u("uC"), h: u("uH"), a: u("uA"), b: u("uB"), l: u("uL") };
   const KIND: Record<OrbKind, number> = { star: 0, gas: 1, rock: 2, cloud: 3 };
-  const span = (k: OrbKind) => (k === "star" ? 2.1 : 1.02);
+  let cap = most;
+  let last = 0;
+  let pace = 16;
+  let spun = 0;
+  let was = 0;
   return {
-    canvas,
-    span,
-    draw(look, radiusPx) {
-      const want = radiusPx * span(look.kind) * 2;
-      const size = want < 200 ? 192 : want < 420 ? 384 : want < 760 ? 640 : 896;
-      if (canvas.width !== size) canvas.width = canvas.height = size;
-      gl.viewport(0, 0, size, size);
+    paint(ctx, look, x, y, r) {
+      const span = look.kind === "star" ? 2.1 : 1.02;
+      const W = ctx.canvas.width;
+      const H = ctx.canvas.height;
+      const x0 = Math.max(0, x - r * span);
+      const x1 = Math.min(W, x + r * span);
+      const y0 = Math.max(0, y - r * span);
+      const y1 = Math.min(H, y + r * span);
+      if (x1 - x0 < 1 || y1 - y0 < 1) return;
+      const now = performance.now();
+      const dt = last ? Math.min(100, now - last) : 16;
+      last = now;
+      // A phone that falls behind gets a slightly softer picture instead of a jerky one.
+      // (Counted only while you move: at rest it is drawn less often on purpose.)
+      const pose = r * 7 + look.turn * 1e4 + (look.tilt ?? 0) * 1e4;
+      if (pose !== was) pace += (dt - pace) * 0.05;
+      was = pose;
+      if (pace > 36 && cap > most * 0.45) {
+        cap *= 0.85;
+        pace = 22;
+      }
+      // Its own slow turn eases off as you come down, so the ground doesn't race past.
+      spun += ((look.rate ?? 0) * dt) / 1000 / Math.max(1, (r / Math.min(W, H)) * 2.4) ** 1.5;
+      const k = Math.min(1, cap / Math.max(x1 - x0, y1 - y0));
+      const cw = Math.min(2048, Math.ceil(((x1 - x0) * k) / 64) * 64);
+      const ch = Math.min(2048, Math.ceil(((y1 - y0) * k) / 64) * 64);
+      if (canvas.width !== cw || canvas.height !== ch) {
+        canvas.width = cw;
+        canvas.height = ch;
+      }
+      gl.viewport(0, 0, cw, ch);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform1f(at.kind, KIND[look.kind]);
       gl.uniform1f(at.detail, look.detail);
-      gl.uniform1f(at.turn, look.turn);
+      gl.uniform1f(at.turn, (look.turn + spun) % (Math.PI * 2));
+      gl.uniform1f(at.tilt, look.tilt ?? 0);
       gl.uniform1f(at.seed, look.seed);
       gl.uniform1f(at.time, look.timeS % 4000);
-      gl.uniform1f(at.span, span(look.kind));
-      gl.uniform1f(at.px, size);
+      gl.uniform1f(at.span, span);
+      gl.uniform1f(at.g, look.grain ?? 0);
+      gl.uniform1f(at.k, look.boil ?? 0);
+      gl.uniform2f(at.c, ((x0 + x1) / 2 - x) / r, (y - (y0 + y1) / 2) / r);
+      gl.uniform2f(at.h, (x1 - x0) / 2 / r, (y1 - y0) / 2 / r);
+      gl.uniform1f(at.e, Math.max((x1 - x0) / cw, (y1 - y0) / ch) / r);
       gl.uniform3f(at.a, look.color[0], look.color[1], look.color[2]);
       gl.uniform3f(at.b, look.color2[0], look.color2[1], look.color2[2]);
       const l = Math.hypot(...look.light) || 1;
       gl.uniform3f(at.l, look.light[0] / l, look.light[1] / l, look.light[2] / l);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      ctx.drawImage(canvas, x0, y0, x1 - x0, y1 - y0);
     },
     dispose: () => gl.getExtension("WEBGL_lose_context")?.loseContext(),
   };

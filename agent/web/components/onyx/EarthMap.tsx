@@ -25,6 +25,7 @@ import {
   type FlightRoute,
 } from "../../lib/aircraft";
 import { NIGHT_STEPS, fmtSolarTime, lightAt, nightBands, solarTimeHours, sublunarPoint, sunElevation } from "../../lib/daynight";
+import { PHOTO_SOURCES, loadPhoto, photoAt } from "../../lib/earthPhotos";
 import type { Ride } from "../../lib/transit";
 import { DRAIN_MAX_M, drainLabel, earthRamp, gaugeBox, reliefHeight, traceCurrents, type CurrentGrid, type Gauge } from "../../lib/earthLayers";
 import { identifyAircraft, identifyOrbit, orbitRows, satcatFor } from "../../lib/skyIdentity";
@@ -79,6 +80,7 @@ function ageLabel(ma: number): string {
 export type MapSat = { name: string; row: GpRow };
 
 type LayerId =
+  | "photos"
   | "roads"
   | "buildings"
   | "transit"
@@ -98,6 +100,7 @@ type LayerId =
   | "snow"
   | "lights";
 const LAYERS: Array<{ id: LayerId; label: string }> = [
+  { id: "photos", label: "Real photos" },
   { id: "roads", label: "Roads" },
   { id: "buildings", label: "Buildings" },
   { id: "transit", label: "Buses & trains" },
@@ -318,6 +321,7 @@ export default function EarthMap({
   const quakesRef = useRef<EarthFeed | null>(null);
   const [layers, setLayers] = useState<Record<LayerId, boolean>>({
     daynight: true,
+    photos: true,
     roads: true,
     buildings: true,
     transit: false,
@@ -354,6 +358,7 @@ export default function EarthMap({
   const gaugesRef = useRef<Gauge[]>([]);
   const ridesRef = useRef<{ sources: string[]; points: Ride[] }>({ sources: [], points: [] });
   const [ridesNote, setRidesNote] = useState("");
+  const [photoNote, setPhotoNote] = useState("");
   /** One tap clears every control off the map. */
   const [bare, setBare] = useState(false);
   const [currentsAt, setCurrentsAt] = useState("");
@@ -431,6 +436,7 @@ export default function EarthMap({
     let alive = true;
     if (!tileProtocolAdded) {
       maplibregl.addProtocol(TILE_CACHE_PROTOCOL, cachedTileLoad);
+      maplibregl.addProtocol("photo", loadPhoto);
       tileProtocolAdded = true;
     }
     const map = new maplibregl.Map({
@@ -443,7 +449,7 @@ export default function EarthMap({
       center,
       zoom: 1.7,
       minZoom: 0.6,
-      maxZoom: 15,
+      maxZoom: 22, // about a car across the whole screen; past the photos' own detail there is nothing more to see
       attributionControl: false,
       dragRotate: false,
       pitchWithRotate: false,
@@ -537,7 +543,7 @@ export default function EarthMap({
           source: "night",
           paint: {
             "fill-color": "#01030c",
-            "fill-opacity": NIGHT_STEP_OPACITY,
+            "fill-opacity": ["interpolate", ["linear"], ["zoom"], 10, NIGHT_STEP_OPACITY, 13, NIGHT_STEP_OPACITY * 0.15], // up close the night stops hiding the ground
             "fill-antialias": false,
           },
         },
@@ -553,6 +559,11 @@ export default function EarthMap({
         },
         firstSymbol,
       );
+      // Real ground, from the sharpest open source for each place, over the drawn map as you come down.
+      for (const s of PHOTO_SOURCES) {
+        map.addSource(`photo-${s.id}`, { type: "raster", tiles: [s.url], tileSize: s.size, minzoom: s.min, maxzoom: s.max, ...(s.box ? { bounds: s.box } : {}) });
+        map.addLayer({ id: `photo-${s.id}`, type: "raster", source: `photo-${s.id}`, minzoom: Math.max(10.5, s.min), layout: { visibility: "none" }, paint: { "raster-opacity": ["interpolate", ["linear"], ["zoom"], 10.5, 0, 12.5, 1], "raster-fade-duration": reduceMotion ? 0 : 250 } }, "night");
+      }
       map.addSource("sun", { type: "geojson", data: empty });
       map.addLayer(
         {
@@ -809,6 +820,9 @@ export default function EarthMap({
         map.addLayer({ id: "street-lights", type: "line", ...street, minzoom: 7, layout: { visibility: "none", "line-cap": "round" }, paint: { "line-color": ["match", ["get", "class"], ["motorway", "trunk"], "#fff2d2", ["primary", "secondary"], "#ffd793", "#ffb45e"], "line-width": ["interpolate", ["linear"], ["zoom"], 7, 0.4, 14, 1.8], "line-dasharray": [0.4, 2.2], "line-opacity": ["interpolate", ["linear"], ["zoom"], 7, 0, 9, 1] } });
         if (map.getLayer("gibs-lights")) map.setPaintProperty("gibs-lights", "raster-opacity", ["interpolate", ["linear"], ["zoom"], 0, 0.95, 7.5, 0.9, 10, 0.12]);
       }
+      if (roads?.source)
+        // Over the photographs the roads are thin lines that bow out once you can see the asphalt itself.
+        map.addLayer({ id: "photo-roads", type: "line", source: roads.source, "source-layer": "transportation", filter: ["match", ["get", "class"], ["motorway", "trunk", "primary", "secondary", "tertiary", "minor"], true, false], minzoom: 11.5, maxzoom: 18.5, layout: { visibility: "none", "line-cap": "round" }, paint: { "line-color": ["match", ["get", "class"], ["motorway", "trunk", "primary"], "#ffd793", "#dff7ea"], "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.6, 16, 1.8], "line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0.5, 16, 0.4, 18.5, 0] } }, "night");
       const built = map.getStyle().layers.find(l => "source-layer" in l && l["source-layer"] === "building") as { source?: string } | undefined;
       const tiles = built?.source ?? roads?.source;
       if (tiles)
@@ -832,6 +846,14 @@ export default function EarthMap({
       root.dataset.ready = "1";
     };
 
+    const sayPhoto = () => {
+      const z = map.getZoom();
+      const c = map.getCenter();
+      if (!layersRef.current.photos || z < 12 || clockState().agesMa != null || clockState().iceKa != null) return setPhotoNote("");
+      const s = photoAt(c.lng, c.lat, z);
+      root.dataset.photo = s.id;
+      setPhotoNote(`photo: ${s.name} · ${s.cm >= 100 ? `${s.cm / 100} m` : `${s.cm} cm`} a dot`);
+    };
     const applyVisibility = () => {
       if (!map.getLayer("planes")) return;
       const L = layersRef.current;
@@ -866,7 +888,16 @@ export default function EarthMap({
         map.setLayoutProperty("seafloor", "visibility", "none");
       }
       for (const id of ["street-glow", "street-lights"]) if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", vis(L.lights && now));
-      if (map.getLayer("buildings-3d")) map.setLayoutProperty("buildings-3d", "visibility", vis(now && L.buildings));
+      const photos = L.photos && now && !drained;
+      for (const s of PHOTO_SOURCES) map.setLayoutProperty(`photo-${s.id}`, "visibility", vis(photos));
+      if (map.getLayer("photo-roads")) map.setLayoutProperty("photo-roads", "visibility", vis(photos && L.roads));
+      if (map.getLayer("buildings-3d")) {
+        // Straight down, a photograph already shows the roofs: the drawn ones rise when you lean the map.
+        const lean = !photos || !!standRef.current || map.getPitch() > 12;
+        map.setLayoutProperty("buildings-3d", "visibility", vis(now && L.buildings && lean));
+        map.setPaintProperty("buildings-3d", "fill-extrusion-opacity", photos && !standRef.current ? 0.55 : 0.94);
+      }
+      sayPhoto();
       for (const id of ["rides", "ride-names"]) map.setLayoutProperty(id, "visibility", vis(L.transit && now));
       if (L.transit && now) loadRides();
       for (const id of ["currents", "currents-bed"]) map.setLayoutProperty(id, "visibility", vis(L.currents && now && !drained));
@@ -1531,6 +1562,8 @@ export default function EarthMap({
     map.on("zoomend", () => loaded && !standRef.current && applyRelief());
     map.on("moveend", () => loaded && loadGauges());
     map.on("moveend", () => loaded && layersRef.current.transit && loadRides());
+    map.on("moveend", () => loaded && sayPhoto());
+    map.on("pitchend", () => loaded && applyVisibility());
     map.on("click", onClick);
     document.addEventListener("visibilitychange", onVisibility);
     // A date picked or time frozen anywhere: redraw the day side, the satellites and the planes.
@@ -1859,7 +1892,7 @@ export default function EarthMap({
                     ? ageLabel(clock.agesMa)
                     : clock.iceKa != null
                       ? iceAgeLabel(clock.iceKa)
-                      : heldNote || status.note || ridesNote || (layers.aircraft ? `${fmtInt(status.aircraft)} aircraft in view${unknownRef.current ? ` · ${unknownRef.current} unidentified` : ""}` : "aircraft hidden")}
+                      : heldNote || status.note || ridesNote || photoNote || (layers.aircraft ? `${fmtInt(status.aircraft)} aircraft in view${unknownRef.current ? ` · ${unknownRef.current} unidentified` : ""}` : "aircraft hidden")}
           </span>
         </div>
         {standing ? (
@@ -1969,11 +2002,11 @@ export default function EarthMap({
             </button>
           </div>
         ) : null}
-        <p className="onyx-orr-hint">{standing ? "drag to look around · the ground and buildings are real shapes, not photos" : pickSpot ? "tap the place you want to stand" : shape ? "slide to stretch the mountains or drain the sea · heights are exaggerated from far away so you can see them" : "drag to move · pinch out to the globe · tap a plane, helicopter, drone, satellite, wreck, quake or gauge"}</p>
+        <p className="onyx-orr-hint">{standing ? "drag to look around · the ground and buildings are real shapes" : pickSpot ? "tap the place you want to stand" : shape ? "slide to stretch the mountains or drain the sea · heights are exaggerated from far away so you can see them" : "drag to move · pinch out to the globe · tap a plane, helicopter, drone, satellite, wreck, quake or gauge"}</p>
         <p className="onyx-orr-credit">
           Aircraft: adsb.lol (<a href={ODBL} target="_blank" rel="noopener noreferrer">ODbL</a>) · Map:{offlineBase ? " Natural Earth ·" : ""} OpenFreeMap © OpenMapTiles ©{" "}
           <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> · Seafloor:
-          GEBCO · Wrecks: NOAA{status.wrecks ? ` (${fmtInt(status.wrecks)}, US charts)` : ""}, not for navigation · Orbits:
+          GEBCO{photoNote ? ` · Photos: ${photoNote.slice(7).split(" · ")[0]}` : ""} · Wrecks: NOAA{status.wrecks ? ` (${fmtInt(status.wrecks)}, US charts)` : ""}, not for navigation · Orbits:
           CelesTrak{layers.relief || layers.heights || sea < 0 || standing ? " · Heights: Terrain Tiles on AWS (GEBCO, SRTM, ETOPO1, USGS and others)" : ""}{layers.currents ? ` · Currents: ${currentsAt || "asking NOAA…"}` : ""}{layers.water ? " · River levels: USGS, zoom in over the US" : ""}{layers.quakes ? " · Earthquakes: USGS" : ""}{layers.aurora ? " · Aurora forecast: NOAA SWPC (OVATION)" : ""}{layers.clouds || layers.rain || layers.snow || layers.lights ? " · Imagery: NASA GIBS (VIIRS, MODIS, GPM IMERG, Black Marble 2016), yesterday's where daily" : ""}{clock.agesMa != null ? " · Ancient coastlines: Müller et al. 2019 via GPlates (EarthByte), CC BY 4.0" : ""}
           {clock.iceKa != null ? " · Heights: Terrain Tiles on AWS (GEBCO, SRTM, ETOPO1 and others) · Sea level: approximate, after Lambeck et al. 2014 and Spratt & Lisiecki 2016" : ""} ·{" "}
           <a href="/credits">Credits</a>

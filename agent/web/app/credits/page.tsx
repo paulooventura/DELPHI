@@ -139,6 +139,9 @@ export default function CreditsPage() {
           GIBS</Out> (VIIRS, MODIS, IMERG and Black Marble 2016). Up close, the night lights follow the streets of OpenStreetMap.
         </li>
         <li>
+          Ground photographs: <Out href="https://s2maps.eu">Sentinel-2 cloudless 2016</Out> by EOX IT Services GmbH (contains modified Copernicus
+          Sentinel data 2016 &amp; 2017, CC BY 4.0); <Out href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</Out> and USDA NAIP; Tennessee DOT Aerial Surveys via TNMap; IGN France
+          (Licence Ouverte 2.0); PNOA, CC BY 4.0 scne.es; Beeldmateriaal Nederland via PDOK (CC BY 4.0); Digitaal Vlaanderen; swisstopo.{" "}
           Buses, trams and trains: live positions shared by WeGo (Nashville), MBTA (Boston), RTD (Denver), SEPTA (Philadelphia),
           Metro Transit (Minneapolis–St. Paul), <Out href="https://developer.entur.no/">Entur</Out> (Norway, NLOD) and{" "}
           <Out href="https://www.digitraffic.fi/en/">Fintraffic / digitraffic.fi</Out> (Finland, CC BY 4.0).{" "}

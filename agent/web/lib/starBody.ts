@@ -12,7 +12,14 @@ export type StarBody = {
   radiusLy: number;
   color: [number, number, number];
   kind: string;
+  /** Boiling cells (granules) that fit in its radius; the Sun has about 700, a red supergiant a few dozen. */
+  grain: number;
+  /** How strongly its surface boils: 1 for the Sun and cooler, fading out for hot stars. */
+  boil: number;
 };
+
+/** How far in you can go: the view ends about three boiling cells across. */
+export const starDepth = (b: { grain: number }) => Math.max(24, Math.min(580, b.grain * 0.66));
 
 export const SUN_RADIUS_LY = 7.3536e-8;
 
@@ -38,5 +45,9 @@ export function starBody(vmag: number, distLy: number, bv: number | null): StarB
   const radius = Math.max(0.008, Math.min(1500, Math.sqrt(lum) * (5772 / tempK) ** 2));
   const heat = tempK > 28000 ? "Blue" : tempK > 9500 ? "Blue-white" : tempK > 7300 ? "White" : tempK > 6000 ? "Yellow-white" : tempK > 5200 ? "Yellow" : tempK > 3800 ? "Orange" : "Red";
   const size = radius > 120 ? "supergiant" : radius > 8 ? "giant" : radius < 0.05 ? "white dwarf" : "star";
-  return { tempK, lum, radius, radiusLy: radius * SUN_RADIUS_LY, color: heatColor(tempK), kind: `${heat} ${size}` };
+  // Cells grow with heat and shrink with gravity; the mass is a rough guess from its light.
+  const mass = radius > 8 && tempK < 5500 ? (lum < 1500 ? 1.3 : lum ** 0.25) : lum ** (1 / 3.5);
+  const grain = Math.max(8, Math.min(1000, 700 * (mass / radius) * (5772 / tempK)));
+  const boil = Math.max(0.12, Math.min(1, (8200 - tempK) / 1500)) * (grain < 100 ? 0.75 : 1);
+  return { grain, boil, tempK, lum, radius, radiusLy: radius * SUN_RADIUS_LY, color: heatColor(tempK), kind: `${heat} ${size}` };
 }

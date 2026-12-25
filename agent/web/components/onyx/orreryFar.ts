@@ -11,7 +11,7 @@ import {
   type ClusterMark, type DiscStar, type Galaxy,
 } from "../../lib/universe";
 import { sunGalacticAngle } from "../../lib/skyOrrery";
-import { SUN_RADIUS_LY, starBody, type StarBody } from "../../lib/starBody";
+import { SUN_RADIUS_LY, starBody, starDepth, type StarBody } from "../../lib/starBody";
 import type { OrbGl } from "./orbGl";
 
 type Far = { list: Galaxy[]; clusters: ClusterMark[] } | null;
@@ -25,6 +25,8 @@ export type FarObject = {
   frame: number;
   /** Half-width of view at its surface, light-years: only for stars, whose true size we can work out. */
   close?: number;
+  /** How many times closer than filling the view you can still go. */
+  deep?: number;
   near: boolean;
   group: boolean;
   card: () => { key: string; title: string; sub: string; rows: Row[] };
@@ -52,9 +54,9 @@ export function farObject(id: string, far: Far, stars: CatalogStar[], years: num
     const name = s.name || `A star in ${CONSTELLATION_NAMES[s.con] ?? s.con}`;
     const b = starBody(s.vmag, s.distLy, s.bv);
     const n = (v: number) => (v >= 100 ? Math.round(v).toLocaleString("en-US") : v >= 10 ? v.toFixed(0) : v.toFixed(1));
-    const known: Row[] = s.bv === null ? [] : [["Surface", `about ${(Math.round(b.tempK / 100) * 100).toLocaleString("en-US")} K (the Sun: 5,800 K)`], ["Size", `about ${n(b.radius)} Suns across`], ["Gives off", `about ${n(b.lum)} times the Sun's light`]];
+    const known: Row[] = s.bv === null ? [] : [["Surface", `about ${(Math.round(b.tempK / 100) * 100).toLocaleString("en-US")} K (the Sun: 5,800 K)`], ["Size", `about ${n(b.radius)} Suns across`], ["Gives off", `about ${n(b.lum)} times the Sun's light`], ["Surface boils in", b.boil > 0.2 ? `cells about ${lengthWords((b.radius * 695_700) / b.grain)} across` : "hardly at all: too hot"]];
     return {
-      name, pos: insideGalaxy(equatorialToGalactic(s.raDeg / 15, s.decDeg), s.distLy, years), frame: Math.max(400, s.distLy * 1.6), close: b.radiusLy * 2.4, near: true, group: true,
+      name, pos: insideGalaxy(equatorialToGalactic(s.raDeg / 15, s.decDeg), s.distLy, years), frame: Math.max(400, s.distLy * 1.6), close: b.radiusLy * 2.4, deep: starDepth(b), near: true, group: true,
       card: () => ({ key: id, title: name, sub: s.bv === null ? "Star in our galaxy" : b.kind, rows: [["Distance", lyLabel(s.distLy)], ["Light left it", `${Math.round(s.distLy).toLocaleString("en-US")} years ago`], ...known, ["Brightness", `mag ${s.vmag.toFixed(2)}`], ["Constellation", CONSTELLATION_NAMES[s.con] ?? s.con]] }),
     };
   }
@@ -132,6 +134,11 @@ type Scene = {
   /** Real time while playing (0 when paused): moves the light along the streams. */
   clockMs: number;
   orb: () => OrbGl | null;
+  /** The viewer's swing around what it looks at, and height above it. */
+  turn: number;
+  tilt: number;
+  /** Told how big the chosen star is on the glass, in dots. */
+  seen: (r: number) => void;
   font: string;
   begin: () => void;
   label: (text: string, x: number, y: number, a: number, color?: string) => boolean;
@@ -404,6 +411,8 @@ export function drawFarScene(o: Scene): void {
   }
 }
 
+const lengthWords = (km: number) => (km >= 2e6 ? `${(km / 1e6).toFixed(0)} million km` : km >= 1000 ? `${(Math.round(km / 100) * 100).toLocaleString("en-US")} km` : `${Math.round(km / 10) * 10} km`);
+
 type Near = { at: Float64Array; abs: Float32Array; tint: string[]; body: StarBody[] };
 const nearCache = new WeakMap<CatalogStar[], Near>();
 function nearStars(stars: CatalogStar[]): Near {
@@ -461,14 +470,13 @@ function neighbours(o: Scene, onScreen: (p: P2, pad?: number) => boolean, labels
   const b = near.body[chosen]!;
   const r = (F * b.radiusLy) / p.depth;
   const orb = r > 5 * dpr ? o.orb() : null;
+  o.seen(r);
   ctx.globalAlpha = alpha;
   const [cr, cg, cb] = b.color;
   if (orb) {
     // Big stars turn slowly and boil in few huge cells; small ones are finer. Cool stars carry spots.
     const spots = b.tempK < 7000 ? Math.min(1, 0.55 + b.radius / 900) : 0.12;
-    orb.draw({ kind: "star", color: [cr / 255, cg / 255, cb / 255], color2: [1, 1, 1], detail: spots, light: [0, 0, 1], turn: performance.now() / (b.radius > 20 ? 240_000 : 60_000), seed: chosen % 61, timeS: performance.now() / 1000 }, Math.min(r, 520 * dpr));
-    const half = r * orb.span("star");
-    ctx.drawImage(orb.canvas, p.x - half, p.y - half, half * 2, half * 2);
+    orb.paint(ctx, { kind: "star", color: [cr / 255, cg / 255, cb / 255], color2: [1, 1, 1], detail: spots, light: [0, 0, 1], turn: o.turn - Math.PI / 2, tilt: o.tilt, rate: b.radius > 20 ? 0.004 : 0.016, grain: b.grain, boil: b.boil, seed: chosen % 61, timeS: performance.now() / 1000 }, p.x, p.y, r);
     // the Sun beside it, at the same scale
     const sunR = (F * SUN_RADIUS_LY) / p.depth;
     if (sunR > 1.5 * dpr || b.radius > 3) {
