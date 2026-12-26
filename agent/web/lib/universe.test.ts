@@ -25,6 +25,17 @@ describe("from the Milky Way to Laniakea", () => {
       expect(Math.min(...g)).toBeLessThan(0.25);
     }
   });
+  it("trails its spiral arms behind the turn", () => {
+    const peak = (r: number, near: number) => {
+      let best = near;
+      for (let d = -0.7; d <= 0.7; d += 0.002) if (armGlow(r, near + d, 0) > armGlow(r, best, 0)) best = near + d;
+      return best;
+    };
+    const inner = peak(25_000, 0);
+    const outer = peak(26_000, inner);
+    // the outer part of an arm sits back along the way the stars came from
+    expect(Math.sign(outer - inner)).toBe(-Math.sign(orbitSweep(25_000, 1e6)));
+  });
   it("puts the galactic centre and Andromeda where they are", () => {
     const c = equatorialToGalactic(17.761, -29.008);
     expect(c.x).toBeGreaterThan(0.9999);

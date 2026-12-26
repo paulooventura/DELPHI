@@ -7,6 +7,7 @@ import { identifyOrbit, orbitRows, satcatFor } from "../../lib/skyIdentity";
 import { loadSkyFigures } from "../../lib/constellationSky";
 import { DEEP_SKY_OBJECTS } from "../../lib/deepSkyCatalog";
 import { INNER_SKY_LY, discStars, lyLabel, readGalaxies, spaceScale, type GalaxiesJson } from "../../lib/universe";
+import { SUPERCLUSTERS } from "../../lib/cosmicWeb";
 import { drawFarScene, farCentre, clusterHeart, farObject } from "./orreryFar";
 import { drawProbe } from "./probeModel";
 import { createDeepGl, type DeepGl } from "./deepGl";
@@ -95,9 +96,11 @@ const EarthMap = dynamic(() => import("./EarthMap"), { ssr: false });
 /** Closest the globe camera comes (Earth radii); pinching past it opens the world map. */
 const EARTH_MIN_DIST = 1.55;
 
-type LevelId = "globe" | "earth" | "inner" | "system" | "galaxy" | "group" | "laniakea";
-/** The three far levels are one scene, in light-years, so zooming from the Milky Way to Laniakea never cuts. */
-const isFar = (l: LevelId) => l === "galaxy" || l === "group" || l === "laniakea";
+type LevelId = "globe" | "earth" | "inner" | "system" | "galaxy" | "group" | "laniakea" | "web" | "edge";
+/** The far levels are one scene, in light-years, so zooming from the Milky Way to the edge of sight never cuts. */
+/** As far out as the view goes, half-width in light-years. */
+const FAR_LIMIT_LY = 75e9;
+const isFar = (l: LevelId) => l === "galaxy" || l === "group" || l === "laniakea" || l === "web" || l === "edge";
 type ScaleMode = "log" | "true";
 /** "earth" is the close-up globe level, in Earth radii with Earth at the origin. */
 type SceneKind = "solar" | "galaxy" | "earth";
@@ -116,6 +119,8 @@ const LEVELS: Array<{
   { id: "galaxy", label: "Galaxy", focus: null, frame: { log: 62_000, true: 62_000 }, pitchDeg: 48 },
   { id: "group", label: "Local Group", focus: null, frame: { log: 1_900_000, true: 1_900_000 }, pitchDeg: 30 },
   { id: "laniakea", label: "Laniakea", focus: null, frame: { log: 330e6, true: 330e6 }, pitchDeg: 24 },
+  { id: "web", label: "Galaxy highways", focus: null, frame: { log: 9e8, true: 9e8 }, pitchDeg: 26 },
+  { id: "edge", label: "Edge of sight", focus: null, frame: { log: 58e9, true: 58e9 }, pitchDeg: 22 },
 ];
 const LEVEL_BY_ID = Object.fromEntries(LEVELS.map(l => [l.id, l])) as Record<LevelId, (typeof LEVELS)[number]>;
 
@@ -176,7 +181,7 @@ const LAYERS: Array<{ id: LayerId; label: string }> = [
 ];
 const ALL_LAYERS = Object.fromEntries(LAYERS.map(l => [l.id, true])) as Record<LayerId, boolean>;
 
-/** gal ids: sun, core, g:<galaxy>, c:<cluster>, d:<nebula or cluster of the Milky Way>, s:<star>. */
+/** gal ids: sun, core, g:<galaxy>, c:<cluster>, w:<supercluster>, d:<nebula or cluster of the Milky Way>, s:<star>. */
 type Sel = { type: "gal"; id: string } | { type: "body"; id: string } | { type: "star"; i: number } | { type: "sat"; i: number };
 type SatData = {
   rows: GpRow[];
@@ -1353,6 +1358,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
             if (g.common || g.cat[0] === "M" || g.home === 1) names.push({ name: g.cat, id: `g:${i}` });
           });
           far.clusters.forEach((c, i) => names.push({ name: c.name, id: `c:${i}` }));
+          SUPERCLUSTERS.forEach((s, i) => s.named && !names.some(n => n.name === s.name) && names.push({ name: s.name, id: `w:${i}` }));
           DEEP_SKY_OBJECTS.forEach((d, i) => INNER_SKY_LY[d.id] && names.push({ name: d.name, id: `d:${i}` }));
           setFarNames(names);
           kick();
@@ -1421,7 +1427,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
         const gap = o.gap ?? 2;
         if (fromUser && f < was && f < gap && f > o.close * 40) return o.close * 1.6 * DIST_PER_FRAME;
         if (fromUser && f > was && f > o.close * 40 && f < gap) return gap * 2 * DIST_PER_FRAME;
-        return clamp(d, (o.close / 2.4 / 1.08 / (o.deep ?? 2)) * DIST_PER_FRAME, 1.1e9 * DIST_PER_FRAME);
+        return clamp(d, (o.close / 2.4 / 1.08 / (o.deep ?? 2)) * DIST_PER_FRAME, FAR_LIMIT_LY * DIST_PER_FRAME);
       }
       if (fromUser && cam.focus?.startsWith("c:") && d < o!.frame * 0.1 * DIST_PER_FRAME) {
         const next = clusterHeart(cam.focus, farRef.current);
@@ -1430,7 +1436,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
           return camRef.current.goalDist;
         }
       }
-      return clamp(d, home ? g * 0.08 : o.frame * (cam.focus?.startsWith("c:") ? 0.08 : 0.22) * DIST_PER_FRAME, 1.1e9 * DIST_PER_FRAME);
+      return clamp(d, home ? g * 0.08 : o.frame * (cam.focus?.startsWith("c:") ? 0.08 : 0.22) * DIST_PER_FRAME, FAR_LIMIT_LY * DIST_PER_FRAME);
     };
 
     /** How big the world in focus is on the glass (css px), and the Sun's scale when it fills the view. */
@@ -2535,7 +2541,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
       if (cam.scene === "galaxy" && cam.fadeDir === 0) {
         // The level chips follow the zoom; with nothing chosen the centre slides to that level's own middle.
         const f = cam.dist / DIST_PER_FRAME;
-        const lv: LevelId = f < 420_000 ? "galaxy" : f < 26e6 ? "group" : "laniakea";
+        const lv: LevelId = f < 420_000 ? "galaxy" : f < 26e6 ? "group" : f < 6e8 ? "laniakea" : f < 6e9 ? "web" : "edge";
         if (lv !== levelRef.current && Math.abs(Math.log(cam.dist / cam.goalDist)) < 0.25) {
           levelRef.current = lv;
           setLevel(lv);
@@ -3066,6 +3072,10 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
               : galaxy
                 ? level === "laniakea"
                   ? "tap a galaxy or cluster to centre it, then pinch in · streams show which way things flow, drawn for the eye"
+                  : level === "web"
+                    ? "superclusters are measured · the highways join neighbours, with galaxies flowing toward each crossing, drawn for the eye"
+                    : level === "edge"
+                      ? "light from past this edge has not had time to reach us · the web here is a likeness, not a map"
                   : "tap anything to centre it, then pinch in to see it close"
                 : "drag to turn · pinch to zoom · tap anything to centre and measure it"}
         </p>
@@ -3073,7 +3083,7 @@ export function SkyOrrery({ onClose, rise = false }: { onClose: () => void; rise
           {globe
             ? `Orbits: CelesTrak${orbitInfo ? ` · from ${dateTimeLabel(new Date(orbitInfo.fetchedAt))}` : ""} · SGP4 via satellite.js · Natural Earth`
             : galaxy
-              ? "Galaxies: OpenNGC · Laniakea after Tully et al. 2014 · shapes and stars drawn from each galaxy's type, size and tilt"
+              ? "Galaxies: OpenNGC · Laniakea after Tully et al. 2014 · superclusters: Atlas of the Universe · shapes and stars drawn from each galaxy's type, size and tilt"
               : "Data: NASA/JPL SSD · Yale Bright Star Catalogue · astronomy-engine"}
           {" · "}
           <a href="/credits">Credits</a>

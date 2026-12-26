@@ -69,6 +69,12 @@ export default function CreditsPage() {
           concentration. The streams, and the stars inside other galaxies, are drawn for the eye.
         </li>
         <li>
+          Galaxy highways: 44 superclusters of Abell clusters, positions and distances (Hubble constant 70 km/s per megaparsec)
+          from the Atlas of the Universe by Richard Powell. The threads of the cosmic web that join them link nearest
+          neighbours and are drawn for the eye. The edge of sight is the observable universe, 46.5 billion light-years
+          away in every direction today; the web shown out there is a likeness.
+        </li>
+        <li>
           Magnetic declination: <Out href="https://www.ncei.noaa.gov/products/world-magnetic-model">NOAA NCEI World Magnetic Model</Out>.
         </li>
       </ul>

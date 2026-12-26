@@ -41,10 +41,10 @@ export function discStars(count: number, seed = 7, radius: number = GALAXY.discR
   return out;
 }
 
-/** How bright a disc star is where the arms are now: 1 on an arm, faint between them. */
+/** How bright a disc star is where the arms are now: 1 on an arm, faint between them. The arms trail: the disc turns clockwise, so their outer ends lag counter-clockwise. */
 export function armGlow(r: number, th: number, years: number, radius: number = GALAXY.discRadiusLy, arms = 4): number {
   const turn = (-TAU * years * ARM_PACE) / GALAXY.galacticYearYears;
-  const phase = arms * (th - turn + Math.log(r / (radius * 0.06)) / ARM_PITCH);
+  const phase = arms * (th - turn - Math.log(r / (radius * 0.06)) / ARM_PITCH);
   const off = Math.abs(((((phase + Math.PI) % TAU) + TAU) % TAU) - Math.PI) / Math.PI;
   return 0.16 + 0.84 * Math.exp(-(off * off) / 0.09);
 }

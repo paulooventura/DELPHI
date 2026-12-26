@@ -11,6 +11,8 @@ import {
   type ClusterMark, type DiscStar, type Galaxy, type GalaxyKind,
 } from "../../lib/universe";
 import { sunGalacticAngle } from "../../lib/skyOrrery";
+import { SUPERCLUSTERS } from "../../lib/cosmicWeb";
+import { drawCosmicWeb } from "./orreryWeb";
 import { SUN_RADIUS_LY, starBody, starDepth, type StarBody } from "../../lib/starBody";
 import { PLACES, SGR_A, galaxyHeart, heartView, starSwarm, sunsLabel, weighed, type Heart, type Place } from "../../lib/skyHeart";
 import { eyeOf, type DeepGl } from "./deepGl";
@@ -100,6 +102,17 @@ export function farObject(id: string, far: Far, stars: CatalogStar[], years: num
       name: d.name, pos: insideGalaxy(equatorialToGalactic(d.ra, d.dec), ly, years), frame: Math.max(1500, ly * 0.9), near: true, group: true,
       ...(place && heart ? { ...inTo(heart), place, inside: place.r * 1.25, gap: Math.min(2, place.r * 0.12) } : {}),
       card: () => ({ key: id, title: d.name, sub: d.kind === "nebula" ? "Nebula in our galaxy" : "Star cluster in our galaxy", rows: [["Known as", d.subtitle ?? "—"], ["Distance", `about ${lyLabel(ly)}`], ...more, ["Light left it", `about ${ly.toLocaleString("en-US")} years ago`], ["Brightness", `mag ${d.mag.toFixed(1)}`]] }),
+    };
+  }
+  if (kind === "w") {
+    const s = SUPERCLUSTERS[i];
+    if (!s) return null;
+    return {
+      name: s.name, pos: fromSunToday(times(s.p, spaceScale(years))), frame: 4.5e8, near: false, group: false,
+      card: () => ({
+        key: id, title: s.name, sub: "Supercluster, a crossing of galaxy highways",
+        rows: [["Distance", `about ${lyLabel(s.dist * spaceScale(years))}`], ["Light left it", `about ${lyLabel(s.dist).replace(" ly", "")} years ago`], ["Constellation", s.within], ["Joined by", "threads of dark matter, gas and galaxies"]],
+      }),
     };
   }
   if (!far) return null;
@@ -225,9 +238,11 @@ export function drawFarScene(o: Scene): void {
   const onScreen = (p: P2, pad = 0) => p.x > -pad && p.x < w + pad && p.y > -pad && p.y < h + pad;
   const labels: Array<{ id: string; text: string; x: number; y: number; a: number; rank: number; r: number }> = [];
 
+  drawCosmicWeb(o, labels, k);
+
   /* Laniakea: its rounded bounds, and streams of light running the way its galaxies flow. */
-  if (frame > 3e7) {
-    const show = Math.min(1, (frame - 3e7) / 8e7) * alpha;
+  if (frame > 3e7 && frame < 9e9) {
+    const show = Math.min(1, (frame - 3e7) / 8e7) * Math.min(1, (9e9 - frame) / 5e9) * alpha;
     const c = fromSunToday(times(LANIAKEA.centre, k));
     const end = fromSunToday(times(LANIAKEA.attractor, k));
     const pc = project(c);
@@ -248,7 +263,7 @@ export function drawFarScene(o: Scene): void {
         ctx.setLineDash([3 * dpr, 6 * dpr]);
         ctx.stroke();
         ctx.setLineDash([]);
-        labels.push({ id: "", text: "Laniakea · about 520 million ly across", x: pc.x, y: Math.max(110 * dpr, pc.y - r - 8 * dpr), a: 0.95 * show, rank: 1e9, r: 0 });
+        labels.push({ id: "", text: frame > 6e8 ? "Laniakea · home" : "Laniakea · about 520 million ly across", x: pc.x, y: Math.max(110 * dpr, pc.y - r - 8 * dpr), a: 0.95 * show, rank: 1e9, r: 0 });
       }
     }
     const e2 = project(end);
@@ -274,14 +289,14 @@ export function drawFarScene(o: Scene): void {
       ctx.stroke();
     }
     ctx.setLineDash([]);
-    if (e2) labels.push({ id: "", text: "Great Attractor", x: e2.x, y: e2.y + 14 * dpr, a: 0.8 * show, rank: 9e8, r: 0 });
+    if (e2 && frame < 6e8) labels.push({ id: "", text: "Great Attractor", x: e2.x, y: e2.y + 14 * dpr, a: 0.8 * show, rank: 9e8, r: 0 });
   }
 
   /* Every catalogued galaxy. */
   const atGalaxy = o.focus?.startsWith("g:") ?? false;
   /** Far outside the Milky Way, its own details are just a speck behind you. */
   const away = Math.hypot(o.target.x, o.target.y, o.target.z) > 300_000;
-  if (far && (frame > 90_000 || atGalaxy)) {
+  if (far && frame < 9e9 && (frame > 90_000 || atGalaxy)) {
     const wide = atGalaxy ? 1 : Math.min(1, (frame - 90_000) / 500_000);
     const buckets: Record<string, number[]> = {};
     far.list.forEach((g, i) => {
@@ -320,7 +335,7 @@ export function drawFarScene(o: Scene): void {
         const rank = `g:${i}` === o.focus ? 8e8 : g.cat === "M31" ? 7e8 : (r / dpr) * 1000 + g.size / 1000;
         labels.push({ id: `g:${i}`, text: galaxyName(g), x: p.x, y: p.y + r + 13 * dpr, a: 0.85 * wide, rank, r });
       }
-      if (r > 1.1 * dpr || frame > 3e6) o.hit(`g:${i}`, p.x, p.y, Math.min(60 * dpr, Math.max(r * 0.6, 3 * dpr)));
+      if (r > 1.1 * dpr || (frame > 3e6 && frame < 6e8)) o.hit(`g:${i}`, p.x, p.y, Math.min(60 * dpr, Math.max(r * 0.6, 3 * dpr)));
     });
     for (const [key, pts] of Object.entries(buckets)) {
       const size = (1 + Number(key[1]) * 0.7) * dpr;
@@ -329,7 +344,7 @@ export function drawFarScene(o: Scene): void {
       for (let n = 0; n < pts.length; n += 2) ctx.fillRect(pts[n]! - size / 2, pts[n + 1]! - size / 2, size, size);
     }
     far.clusters.forEach((c, i) => {
-      if (frame < 6e6 || frame > 2e9) return;
+      if (frame < 6e6 || (frame > 6e8 && `c:${i}` !== o.focus)) return;
       const p = project(fromSunToday(times(c.p, k)));
       if (!p || !onScreen(p)) return;
       const r = Math.max(5 * dpr, (F * 5e6) / p.depth);
@@ -383,7 +398,7 @@ export function drawFarScene(o: Scene): void {
     if (o.focus === "core" && frame < 1100) {
       // the black hole names itself from here
     }
-    else if (frame < 400_000 && !away) labels.push({ id: "core", text: "Sagittarius A* · the black hole at the centre", x: core.x, y: core.y + 18 * dpr, a: 0.85, rank: 6e8, r: 0 });
+    else if (frame < 400_000 && !away) labels.push({ id: "core", text: "Supermassive Black Hole · 4 million Suns", x: core.x, y: core.y + 18 * dpr, a: 0.85, rank: 6e8, r: 0 });
     else labels.push({ id: "core", text: away && frame < 400_000 ? "Milky Way · home, far behind" : "Milky Way · you are here", x: core.x, y: core.y + Math.max(R, 4 * dpr) + 13 * dpr, a: 1, rank: 9.5e8, r: 0 });
   }
 
